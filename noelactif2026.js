@@ -7,7 +7,7 @@ $(function () {
         emergencyStop: false,
         emergencyMessage: "Les Lutins effectuent actuellement une intervention technique. La grande loterie de Noël est temporairement suspendue. Reviens dans quelques instants !",
         albumCompletionBonus: 6,
-        rulesUrl: "https://forum.forumactif.com/t413778-concours-noelactif-2026-la-grande-loterie-de-noel",
+        rulesUrl: "#",
         remoteLog: {
           hostname: "forum.forumactif.com",
           privateForumId: 110,
@@ -505,6 +505,7 @@ $(function () {
           allocations: [],
           pendingAllocation: null,
           pendingJournal: null,
+          pendingJournalQueue: [],
           lastRegistryPostAt: null,
           recoveryRequestSentAt: null,
           manualAdjustments: [],
@@ -524,6 +525,9 @@ $(function () {
           }
           if (!Array.isArray(saved.manualAdjustments)) {
             saved.manualAdjustments = [];
+          }
+          if (!Array.isArray(saved.pendingJournalQueue)) {
+            saved.pendingJournalQueue = [];
           }
 
           return saved;
@@ -799,10 +803,16 @@ $(function () {
         if (!$posts.length) {
           $posts = $(documentNode).find(".postbody");
         }
+        if (!$posts.length) {
+          throw new Error("Le registre ne contient aucun message lisible. Vérification interrompue ; aucun nouvel envoi autorisé.");
+        }
 
         const entries = [];
         $posts.each(function (order) {
-          const text = pageText($(this));
+          const $technical = $(this).find("td").filter(function () {
+            return $(this).text().indexOf("[NOELACTIF 2026 — ROTATION CENTRALE]") !== -1;
+          }).last();
+          const text = pageText($technical.length ? $technical : $(this));
           if (text.indexOf("[NOELACTIF 2026 — ROTATION CENTRALE]") === -1) {
             return;
           }
@@ -826,8 +836,8 @@ $(function () {
           );
           const postIdMatch = postIdSource.match(/p?(\d+)/i);
 
-          if (!idMatch || !dayMatch || !resultMatch || !ticketsMatch) {
-            return;
+          if (!idMatch || !dayMatch || !resultMatch || !ticketsMatch || !tokenMatch) {
+            throw new Error("Un bulletin du registre est incomplet ou illisible. La roue reste bloquée pour éviter un doublon.");
           }
 
           entries.push({
@@ -1170,6 +1180,7 @@ $(function () {
             imported > 0
             || newDepositFound
             || centralGainChanged
+            || (state.history || []).length !== mergedHistory.length
           );
 
           if (shouldRecalculate) {
@@ -1219,6 +1230,23 @@ $(function () {
           if (centralEntries.length) {
             const latestDay = centralEntries[centralEntries.length - 1].day;
             state.lastSpinDay = latestDay;
+            if (state.pendingSpin && centralEntries.some(function (entry) {
+              return Number(entry.day) === Number(state.pendingSpin.day);
+            })) {
+              state.pendingSpin = null;
+            }
+            // Un résultat central confirmé peut réparer un journal manquant,
+            // sans publier une nouvelle rotation ni ajouter de nouveau gain.
+            if (!state.topicId && !state.pendingJournal) {
+              const recoveredEntry = mergedHistory[mergedHistory.length - 1];
+              state.pendingJournal = {
+                kind: "rotation",
+                entry: recoveredEntry,
+                message: makePrivateMessage(recoveredEntry),
+                dueAt: Math.max(Date.now(), Number(state.lastRegistryPostAt) || 0)
+                  + CONFIG.remoteLog.registryCooldownMs
+              };
+            }
             if (CONFIG.testMode) {
               state.simulatedDay = Math.max(state.simulatedDay, latestDay);
             }
@@ -1260,9 +1288,14 @@ $(function () {
           }).promise();
         }
 
-        const token = makeRotationToken();
+        if (!state.pendingSpin) {
+          return $.Deferred().reject("La rotation en attente est introuvable.").promise();
+        }
+        const pending = state.pendingSpin;
+        const token = pending.token || makeRotationToken();
+        pending.token = token;
+        saveState();
         const message = makeRotationRegistryMessage(entry, token);
-        let retried = false;
         let publishedTopicId = CONFIG.remoteLog.rotationTopicId;
 
         function submitRotationMessage() {
@@ -1272,6 +1305,10 @@ $(function () {
               "/post?t=" + publishedTopicId + "&mode=reply"
             );
           }).then(function (formData) {
+            // Persisté AVANT le POST : même après un rechargement, un accusé
+            // perdu ne doit pas provoquer une seconde publication.
+            pending.publicationAttempted = true;
+            saveState();
             return submitForumPost(formData, "", message);
           }).then(function () {
             state.lastRegistryPostAt = Date.now();
@@ -1303,26 +1340,22 @@ $(function () {
           });
         }
 
-        return submitRotationMessage()
-          .then(verifyRotationPublication)
+        return centralRotationsFor(getMember().id, entry.day)
           .then(function (entries) {
             if (entries.length) {
               return entries;
             }
-
-            /*
-             * Forumactif peut interrompre l'envoi lorsqu'une autre réponse a
-             * été publiée entre l'ouverture du formulaire et sa validation.
-             * Le même bulletin et le même jeton sont alors renvoyés une fois,
-             * à partir d'un formulaire neuf.
-             */
-            retried = true;
+            if (pending.publicationAttempted) {
+              return $.Deferred().reject(
+                "Un envoi a déjà été tenté. Sa confirmation reste incertaine : aucune republication automatique. Contacte les Lutins si la vérification reste bloquée."
+              ).promise();
+            }
             return submitRotationMessage().then(verifyRotationPublication);
           })
           .then(function (entries) {
             if (!entries.length) {
               return $.Deferred().reject(
-                "La rotation n’apparaît pas dans le registre central après la relance automatique."
+                "L’envoi n’est pas encore confirmé dans le registre. Le résultat est conservé ; le prochain essai vérifiera seulement cet envoi."
               ).promise();
             }
 
@@ -1330,10 +1363,8 @@ $(function () {
               accepted: entries[0].token === token,
               canonical: entries[0],
               topicId: publishedTopicId,
-              mode: retried
-                ? "registre central des rotations — relance automatique"
-                : "registre central des rotations",
-              retried: retried
+              mode: "registre central des rotations",
+              retried: false
             };
           });
       }
@@ -1541,6 +1572,10 @@ $(function () {
 
         return getPostingForm("/post?f=" + CONFIG.remoteLog.privateForumId + "&mode=newtopic")
           .then(function (formData) {
+            if (state.pendingJournal) {
+              state.pendingJournal.privatePostAttempted = true;
+              saveState();
+            }
             return submitForumPost(formData, subject, makePrivateMessage(entry));
           })
           .then(function (result) {
@@ -1551,6 +1586,9 @@ $(function () {
               ).promise();
             }
 
+            state.topicId = result.topicId;
+            state.journalOwnerId = member.id;
+            saveState();
             return verifyJournalTopic(result.topicId, member)
               .then(function () {
                 state.topicId = result.topicId;
@@ -1581,6 +1619,10 @@ $(function () {
 
         return verifyJournalTopic(state.topicId, member)
           .then(function (formData) {
+            if (state.pendingJournal) {
+              state.pendingJournal.privatePostAttempted = true;
+              saveState();
+            }
             return submitForumPost(formData, "", message);
           })
           .then(function () {
@@ -1599,7 +1641,10 @@ $(function () {
           return createJournalTopic(entry, false);
         }
 
-        return replyToJournal(entry).catch(function () {
+        return replyToJournal(entry).catch(function (error) {
+          if (state.pendingJournal && state.pendingJournal.privatePostAttempted) {
+            return $.Deferred().reject(error).promise();
+          }
           /*
            * Le membre ne peut pas consulter le sujet privé. Si Forumactif refuse
            * malgré tout l'accès direct au formulaire de réponse, une nouvelle
@@ -1851,6 +1896,7 @@ $(function () {
       function pageText($element) {
         const $copy = $element.clone();
         $copy.find("br").replaceWith("\n");
+        $copy.find("p, div, tr, td, li").append("\n");
         return $copy.text()
           .replace(/\u00a0/g, " ")
           .replace(/\r/g, "")
@@ -1883,15 +1929,23 @@ $(function () {
         const pageLimit = Number(maximumPages) || 50;
 
         function next() {
-          if (!pending.length || pages.length >= pageLimit) {
+          if (!pending.length) {
             return $.Deferred().resolve(pages).promise();
+          }
+          if (pages.length >= pageLimit) {
+            return $.Deferred().reject("La limite de pagination est atteinte. Lecture incomplète : opération interrompue par sécurité.").promise();
           }
           const url = pending.shift();
           if (visited[url]) {
             return next();
           }
           visited[url] = true;
-          return $.get(url).then(function (html) {
+          return $.ajax({ url: url, method: "GET", cache: false }).then(function (html) {
+            const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
+            const error = detectForumError(html);
+            if (error || parsed.querySelector("input[name='password']")) {
+              return $.Deferred().reject(error || "Le registre demande une connexion ; sa lecture n’est pas confirmée.").promise();
+            }
             pages.push(html);
             paginatedUrls(html, matcher).forEach(function (pageUrl) {
               if (!visited[pageUrl] && pending.indexOf(pageUrl) === -1) {
@@ -2485,11 +2539,24 @@ $(function () {
       }
 
       function schedulePendingJournalPublication() {
+        if (!state.pendingJournal && (state.pendingJournalQueue || []).length) {
+          state.pendingJournal = state.pendingJournalQueue.shift();
+          saveState();
+        }
         if (!state.pendingJournal) {
           if (pendingJournalTimer) {
             window.clearTimeout(pendingJournalTimer);
             pendingJournalTimer = null;
           }
+          return;
+        }
+        if (state.pendingJournal.suspended) {
+          $("#noelactif-private-log").text(
+            state.pendingJournal.message
+            + "\n\nCopie privée conservée en attente. L’envoi précédent n’a pas été confirmé. "
+            + "Contacte les Lutins ; ne relance pas la roue pour créer le journal.\n"
+            + (state.pendingJournal.lastError || "")
+          );
           return;
         }
 
@@ -2514,8 +2581,8 @@ $(function () {
 
           publication
             .done(function (result) {
-              const message = state.pendingJournal.message;
-              const kind = state.pendingJournal.kind;
+              const message = pending.message;
+              const kind = pending.kind;
               state.pendingJournal = null;
               saveState();
               $("#noelactif-private-log").text(
@@ -2536,8 +2603,12 @@ $(function () {
               render();
             })
             .fail(function (error) {
-              const kind = state.pendingJournal.kind;
-              state.pendingJournal = null;
+              const kind = pending.kind;
+              pending.retryCount = (Number(pending.retryCount) || 0) + 1;
+              pending.suspended = Boolean(pending.privatePostAttempted)
+                || pending.retryCount >= 3;
+              pending.dueAt = Date.now() + 30000;
+              pending.lastError = String(error);
               saveState();
               render();
               if (kind === "rotation") {
@@ -2555,6 +2626,9 @@ $(function () {
             })
             .always(function () {
               journalPublicationInProgress = false;
+              if (!state.pendingJournal || !state.pendingJournal.suspended) {
+                schedulePendingJournalPublication();
+              }
             });
         }, delay);
       }
@@ -2826,6 +2900,7 @@ $(function () {
           spinning
           || centralSyncInProgress
           || state.lastSpinDay === state.simulatedDay
+          || centrallyBlockedSpinDay === state.simulatedDay
           || !rotationWindowIsOpen()
         ) {
           return;
@@ -2872,6 +2947,9 @@ $(function () {
                 return entry.day === Number(state.simulatedDay);
               })) {
                 centrallyBlockedSpinDay = state.simulatedDay;
+                synchronizeParticipationFromCentral().done(function () {
+                  render();
+                });
                 return;
               }
 
@@ -2953,8 +3031,11 @@ $(function () {
             .done(function (publication) {
               if (!publication.accepted) {
                 centrallyCheckedSpinDay = null;
-                state.pendingSpin = null;
+                centrallyBlockedSpinDay = Number(entry.day);
                 saveState();
+                synchronizeParticipationFromCentral().done(function () {
+                  render();
+                });
                 $("#noelactif-result").hide();
                 $("#noelactif-private-log").text(
                   "ROTATION REFUSÉE\n\n"
@@ -2968,16 +3049,25 @@ $(function () {
                 return;
               }
 
+              // Une confirmation tardive reprend les données réellement
+              // publiées, notamment l’horodatage original.
+              if (publication.canonical) {
+                entry.timestamp = publication.canonical.timestamp;
+                entry.label = publication.canonical.label;
+                entry.tickets = publication.canonical.tickets;
+                entry.bonusTickets = publication.canonical.bonusTickets || 0;
+                entry.balance = state.balance + rotationTotalTickets(entry);
+              }
               state.balance = entry.balance;
               state.rotation = entry.rotation;
-              state.lastSpinDay = state.simulatedDay;
+              state.lastSpinDay = entry.day;
               state.pendingSpin = null;
               state.history.push({
                 ...entry,
                 publicationMode: publication.mode,
                 topicId: publication.topicId
               });
-              state.pendingJournal = remoteLoggingIsAvailable()
+              const journalCopy = remoteLoggingIsAvailable()
                 ? {
                   kind: "rotation",
                   entry: entry,
@@ -2986,6 +3076,14 @@ $(function () {
                     + CONFIG.remoteLog.registryCooldownMs
                 }
                 : null;
+              if (journalCopy) {
+                if (state.pendingJournal) {
+                  state.pendingJournalQueue = state.pendingJournalQueue || [];
+                  state.pendingJournalQueue.push(journalCopy);
+                } else {
+                  state.pendingJournal = journalCopy;
+                }
+              }
               saveState();
 
               $("#noelactif-result-text").text(result.label);
@@ -3455,12 +3553,20 @@ $(function () {
               topicId: publication.topicId
             });
             state.pendingAllocation = null;
-            state.pendingJournal = remoteLoggingIsAvailable()
+            const journalCopy = remoteLoggingIsAvailable()
               ? {
                 message: message,
                 dueAt: state.lastRegistryPostAt + CONFIG.remoteLog.registryCooldownMs
               }
               : null;
+            if (journalCopy) {
+              if (state.pendingJournal) {
+                state.pendingJournalQueue = state.pendingJournalQueue || [];
+                state.pendingJournalQueue.push(journalCopy);
+              } else {
+                state.pendingJournal = journalCopy;
+              }
+            }
             saveState();
             render();
           })
