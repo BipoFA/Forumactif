@@ -147,6 +147,7 @@ $(function () {
       let centrallyBlockedSpinDay = null;
       let centralSyncInProgress = false;
       let centralRewardTickets = [];
+      let centralVerificationError = "";
 
       function memberFromProfileHref(username, profileHref) {
         const href = String(profileHref || "");
@@ -804,7 +805,12 @@ $(function () {
           $posts = $(documentNode).find(".postbody");
         }
         if (!$posts.length) {
-          throw new Error("Le registre ne contient aucun message lisible. Vérification interrompue ; aucun nouvel envoi autorisé.");
+          // Certains rendus ne fournissent pas les conteneurs habituels.
+          // Lire les bulletins techniques directement quand ils sont présents.
+          $posts = $(documentNode).find("td").filter(function () {
+            return $(this).text().indexOf("[NOELACTIF 2026 — ROTATION CENTRALE]") !== -1
+              && !$(this).find("td").length;
+          });
         }
 
         const entries = [];
@@ -836,8 +842,10 @@ $(function () {
           );
           const postIdMatch = postIdSource.match(/p?(\d+)/i);
 
-          if (!idMatch || !dayMatch || !resultMatch || !ticketsMatch || !tokenMatch) {
-            throw new Error("Un bulletin du registre est incomplet ou illisible. La roue reste bloquée pour éviter un doublon.");
+          if (!idMatch || !dayMatch || !resultMatch || !ticketsMatch) {
+            // Comme dans la version initiale, ignorer un bloc sans bulletin
+            // exploitable au lieu de bloquer tous les participants.
+            return;
           }
 
           entries.push({
@@ -1944,7 +1952,10 @@ $(function () {
             const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
             const error = detectForumError(html);
             if (error || parsed.querySelector("input[name='password']")) {
-              return $.Deferred().reject(error || "Le registre demande une connexion ; sa lecture n’est pas confirmée.").promise();
+              return $.Deferred().reject(
+                (error || "Le registre demande une connexion ; sa lecture n’est pas confirmée.")
+                + " Page : " + url
+              ).promise();
             }
             pages.push(html);
             paginatedUrls(html, matcher).forEach(function (pageUrl) {
@@ -2792,6 +2803,8 @@ $(function () {
               ? "Les rotations sont terminées. Les hottes sont désormais ouvertes."
               : "Les 25 jours de participation sont terminés."
           );
+        } else if (centralVerificationError) {
+          $("#noelactif-status").text(centralVerificationError);
         } else if (hasPendingSpin) {
           $("#noelactif-status").text("Le résultat est conservé : relance l’envoi vers Forumactif.");
         } else if (centrallyBlockedSpinDay === state.simulatedDay) {
@@ -2942,6 +2955,7 @@ $(function () {
 
           canonicalCentralRotationsFor(getMember().id)
             .done(function (entries) {
+              centralVerificationError = "";
               centralRewardTickets = collectionTicketsFromEntries(entries);
               if (entries.some(function (entry) {
                 return entry.day === Number(state.simulatedDay);
@@ -2958,11 +2972,14 @@ $(function () {
               spinWheel();
             })
             .fail(function (error) {
-              $("#noelactif-status").text(
+              centralVerificationError = (
                 "Impossible de vérifier le registre des rotations : "
                 + String(error)
                 + " La roue reste bloquée par sécurité."
+                + " Référence : vérification du membre ID " + getMember().id + "."
               );
+              $("#noelactif-status").text(centralVerificationError);
+              $("#noelactif-private-log").text(centralVerificationError);
             })
             .always(function () {
               if (centrallyCheckedSpinDay !== state.simulatedDay) {
