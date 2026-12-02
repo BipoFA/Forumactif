@@ -503,6 +503,7 @@ $(function () {
           topicId: null,
           journalOwnerId: null,
           pendingSpin: null,
+          unresolvedSpins: [],
           allocations: [],
           pendingAllocation: null,
           pendingJournal: null,
@@ -529,6 +530,9 @@ $(function () {
           }
           if (!Array.isArray(saved.pendingJournalQueue)) {
             saved.pendingJournalQueue = [];
+          }
+          if (!Array.isArray(saved.unresolvedSpins)) {
+            saved.unresolvedSpins = [];
           }
 
           return saved;
@@ -719,10 +723,10 @@ $(function () {
         );
       }
 
-      function makeRotationToken() {
+      function makeRotationToken(day) {
         return [
           getMember().id,
-          state.simulatedDay,
+          Number(day || state.simulatedDay),
           Date.now(),
           Math.random().toString(36).slice(2, 12)
         ].join("-");
@@ -1296,11 +1300,11 @@ $(function () {
           }).promise();
         }
 
-        if (!state.pendingSpin) {
+        if (!state.pendingSpin || Number(state.pendingSpin.day) !== Number(entry.day)) {
           return $.Deferred().reject("La rotation en attente est introuvable.").promise();
         }
         const pending = state.pendingSpin;
-        const token = pending.token || makeRotationToken();
+        const token = pending.token || makeRotationToken(entry.day);
         pending.token = token;
         saveState();
         const message = makeRotationRegistryMessage(entry, token);
@@ -2907,6 +2911,30 @@ $(function () {
         renderAllocation();
       }
 
+      function archiveStalePendingSpin(day) {
+        if (!state.pendingSpin || Number(state.pendingSpin.day) === Number(day)) {
+          return false;
+        }
+        // Conserver la tentative originale, sans la republier sous une autre
+        // date. Une rotation déjà centrale reste récupérable par synchronisation.
+        state.unresolvedSpins = state.unresolvedSpins || [];
+        state.unresolvedSpins.push(state.pendingSpin);
+        state.pendingSpin = null;
+        centrallyCheckedSpinDay = null;
+        saveState();
+        return true;
+      }
+
+      function readableLotteryError(error) {
+        if (typeof error === "string") return error;
+        if (error && error.message) return error.message;
+        const status = error && Number(error.status);
+        const detail = error && error.statusText;
+        return "Échec de la requête" + (status ? " HTTP " + status : " réseau")
+          + (detail ? " (" + detail + ")" : "")
+          + (error && error.responseURL ? " — " + error.responseURL : "");
+      }
+
       function spinWheel() {
         synchronizeParticipationDay();
         if (
@@ -2918,6 +2946,7 @@ $(function () {
         ) {
           return;
         }
+        archiveStalePendingSpin(state.simulatedDay);
 
         if (!state.forumUrl) {
           openForumModal(false);
@@ -2947,6 +2976,7 @@ $(function () {
           remoteLoggingIsAvailable()
           && centrallyCheckedSpinDay !== state.simulatedDay
         ) {
+          const checkedDay = Number(state.simulatedDay);
           spinning = true;
           render();
           $("#noelactif-status").text(
@@ -2956,6 +2986,13 @@ $(function () {
           canonicalCentralRotationsFor(getMember().id)
             .done(function (entries) {
               centralVerificationError = "";
+              synchronizeParticipationDay();
+              if (Number(state.simulatedDay) !== checkedDay) {
+                centrallyCheckedSpinDay = null;
+                spinning = false;
+                window.setTimeout(spinWheel, 0);
+                return;
+              }
               centralRewardTickets = collectionTicketsFromEntries(entries);
               if (entries.some(function (entry) {
                 return entry.day === Number(state.simulatedDay);
@@ -2974,7 +3011,7 @@ $(function () {
             .fail(function (error) {
               centralVerificationError = (
                 "Impossible de vérifier le registre des rotations : "
-                + String(error)
+                + readableLotteryError(error)
                 + " La roue reste bloquée par sécurité."
                 + " Référence : vérification du membre ID " + getMember().id + "."
               );
@@ -3005,6 +3042,7 @@ $(function () {
           };
           saveState();
         }
+        const spinDay = Number(state.pendingSpin.day);
 
         const segmentAngle = 360 / CONFIG.wheel.length;
         const targetCenter = (result.index * segmentAngle) + (segmentAngle / 2);
@@ -3027,13 +3065,13 @@ $(function () {
             ? CONFIG.albumCompletionBonus
             : 0;
           const entry = {
-            day: state.simulatedDay,
+            day: spinDay,
             rotation: state.rotation + 1,
             label: result.label,
             tickets: result.tickets,
             bonusTickets: bonusTickets,
             balance: state.balance + result.tickets + bonusTickets,
-            dateLabel: String(state.simulatedDay).padStart(2, "0") + "/12/2026",
+            dateLabel: String(spinDay).padStart(2, "0") + "/12/2026",
             timestamp: new Date().toLocaleString("fr-FR"),
             completesAlbum: completesAlbum
           };
@@ -3137,7 +3175,7 @@ $(function () {
               $("#noelactif-private-log").text(
                 makePrivateMessage(entry)
                 + "\n\nÉCHEC DE LA PUBLICATION\n"
-                + String(error)
+                + readableLotteryError(error)
                 + "\n\nLe résultat reste en attente et sera réutilisé au prochain essai. "
                 + "Aucun ticket n’a été crédité."
               );
@@ -3654,7 +3692,7 @@ $(function () {
               render();
               $("#noelactif-status").text(
                 "La synchronisation automatique est momentanément indisponible : "
-                + String(error)
+                + readableLotteryError(error)
                 + " Une vérification sera tout de même effectuée avant la rotation."
               );
             });
