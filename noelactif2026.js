@@ -1181,11 +1181,20 @@ $(function () {
         render();
         $status.text("Synchronisation avec le registre des Lutins…");
 
+        const canReadPrivateRegistry = isDebugOwner();
+        // Le registre des hottes est réservé à l’équipe. Son absence n’est
+        // jamais interprétée comme une absence de dépôts pour un membre.
+        const depositRead = canReadPrivateRegistry
+          ? fetchRegistryPages()
+          : $.Deferred().resolve(null).promise();
         return $.when(
           canonicalCentralRotationsFor(member.id),
-          fetchRegistryPages()
+          depositRead
         ).then(function (centralEntries, registryPages) {
           centralRewardTickets = collectionTicketsFromEntries(centralEntries);
+          const previousRotationTotal = (state.history || []).reduce(function (total, entry) {
+            return total + rotationTotalTickets(entry);
+          }, 0);
           const localByDay = {};
           (state.history || []).forEach(function (entry) {
             if (!localByDay[Number(entry.day)]) {
@@ -1236,7 +1245,7 @@ $(function () {
 
           const depositedKeys = {};
           const memberDeposits = [];
-          registryPages.forEach(function (html) {
+          (registryPages || []).forEach(function (html) {
             registryEntriesFromPage(html).forEach(function (entry) {
               if (entry.id === Number(member.id)) {
                 memberDeposits.push(entry);
@@ -1249,7 +1258,7 @@ $(function () {
             });
           });
 
-          const keys = Object.keys(depositedKeys);
+          const keys = canReadPrivateRegistry ? Object.keys(depositedKeys) : validatedPrizeKeys();
           const previousValidatedKeys = validatedPrizeKeys();
           const newDepositFound = keys.some(function (key) {
             return previousValidatedKeys.indexOf(key) === -1;
@@ -1293,14 +1302,20 @@ $(function () {
               }, 0)
               : null;
 
-            state.balance = Math.max(
+            if (!canReadPrivateRegistry) {
+              // Ajouter seulement l’écart des rotations confirmées : conserver
+              // le solde existant, ses dépenses et ses ajustements manuels.
+              state.balance = Math.max(0, (Number(state.balance) || 0) + won - previousRotationTotal);
+            } else {
+              state.balance = Math.max(
               0,
               lastDeposit
                 ? lastDeposit.remainingBalance
                   + gainsAfterLastDeposit
                   + manualAfterLastDeposit
                 : won + manuallyAdded - allocationCost(keys)
-            );
+              );
+            }
           }
 
           state.history = mergedHistory;
@@ -1333,7 +1348,7 @@ $(function () {
             }
           }
 
-          if (keys.length) {
+          if (canReadPrivateRegistry && keys.length) {
             state.allocations = [{
               keys: keys,
               cost: allocationCost(keys),
