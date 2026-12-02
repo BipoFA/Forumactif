@@ -1654,6 +1654,32 @@ $(function () {
         });
       }
 
+      function prepareJournalPostingForm(formData) {
+        const forumId = Number(CONFIG.remoteLog.privateForumId);
+        if (!Number.isInteger(forumId) || forumId <= 0) {
+          throw new Error("Le forum de destination du journal n’est pas valide.");
+        }
+        const action = new URL(formData.action || "/post", window.location.origin);
+        if (action.origin !== window.location.origin || !/^\/post(?:\.php)?$/i.test(action.pathname)) {
+          throw new Error("Adresse de publication du journal inattendue : envoi annulé.");
+        }
+        // Le formulaire peut contenir des valeurs par défaut ou plusieurs
+        // champs f. Le POST doit viser explicitement le forum configuré,
+        // indépendamment de ces valeurs et des paramètres de son action.
+        ["f", "t", "p", "mode"].forEach(function (name) { action.searchParams.delete(name); });
+        action.searchParams.set("f", String(forumId));
+        action.searchParams.set("mode", "newtopic");
+        let fields = (formData.fields || []).filter(function (field) {
+          return field.name !== "t" && field.name !== "p";
+        });
+        fields = setField(fields, "f", String(forumId));
+        fields = setField(fields, "mode", "newtopic");
+        return {
+          action: action.pathname + action.search,
+          fields: fields
+        };
+      }
+
       function createJournalTopic(entry, isFallback) {
         const member = getMember();
         const subject = "[Noëlactif 2026] Journal — "
@@ -1664,11 +1690,12 @@ $(function () {
 
         return getPostingForm("/post?f=" + CONFIG.remoteLog.privateForumId + "&mode=newtopic")
           .then(function (formData) {
+            const journalForm = prepareJournalPostingForm(formData);
             if (state.pendingJournal) {
               state.pendingJournal.privatePostAttempted = true;
               saveState();
             }
-            return submitForumPost(formData, subject, makePrivateMessage(entry));
+            return submitForumPost(journalForm, subject, makePrivateMessage(entry));
           })
           .then(function (result) {
             if (!result.topicId) {
