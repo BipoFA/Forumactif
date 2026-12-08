@@ -7,7 +7,7 @@ $(function () {
         emergencyStop: false,
         emergencyMessage: "Les Lutins effectuent actuellement une intervention technique. La grande loterie de Noël est temporairement suspendue. Reviens dans quelques instants !",
         albumCompletionBonus: 6,
-        rulesUrl: "#",
+        rulesUrl: "/t413778-concours-noelactif-2026-la-grande-loterie-de-noel",
         remoteLog: {
           hostname: "forum.forumactif.com",
           privateForumId: 110,
@@ -21,6 +21,7 @@ $(function () {
           recoveryTopicId: 413333,
           recoveryTopicUrl: "/t413333-noelactif-2026-registre-des-demandes-de-restauration",
           registryCooldownMs: 11000,
+          readIntervalMs: 1200,
           enabled: true
         },
         debugOwners: [
@@ -148,6 +149,69 @@ $(function () {
       let centralSyncInProgress = false;
       let centralRewardTickets = [];
       let centralVerificationError = "";
+      let forumReadQueue = $.Deferred().resolve().promise();
+      let lastForumReadAt = 0;
+      let forumPauseUntil = 0;
+      let forumPauseTimer = null;
+
+      function currentForumPause() {
+        try {
+          forumPauseUntil = Math.max(forumPauseUntil,
+            Number(localStorage.getItem(CONFIG.storageKey + "_http429_until")) || 0);
+        } catch (error) { /* La pause en mémoire reste active. */ }
+        return forumPauseUntil;
+      }
+
+      function forumPauseError() {
+        const error = new Error("Le serveur demande une pause jusqu’à "
+          + new Date(currentForumPause()).toLocaleTimeString("fr-FR")
+          + ". Patiente sans actualiser la page ; tes résultats sont conservés.");
+        error.status = 429;
+        return error;
+      }
+
+      function noteForumRateLimit(xhr) {
+        if (Number(xhr && xhr.status) !== 429) return xhr;
+        const header = xhr.getResponseHeader ? xhr.getResponseHeader("Retry-After") : "";
+        let until = /^\d+$/.test(String(header || "").trim())
+          ? Date.now() + Number(header) * 1000 : Date.parse(header || "");
+        if (!Number.isFinite(until) || until <= Date.now()) until = Date.now() + 60000;
+        forumPauseUntil = Math.max(currentForumPause(), until);
+        try {
+          localStorage.setItem(CONFIG.storageKey + "_http429_until", String(forumPauseUntil));
+        } catch (error) { /* Conserver la pause en mémoire. */ }
+        if (forumPauseTimer) window.clearTimeout(forumPauseTimer);
+        forumPauseTimer = window.setTimeout(function () {
+          forumPauseTimer = null;
+          centralVerificationError = "";
+          render(); // Réactiver l’interface seulement, sans nouvelle requête.
+        }, Math.min(2147483647, Math.max(0, forumPauseUntil - Date.now()) + 50));
+        return forumPauseError();
+      }
+
+      function forumGet(url) {
+        function execute() {
+          if (currentForumPause() > Date.now()) {
+            return $.Deferred().reject(forumPauseError()).promise();
+          }
+          const result = $.Deferred();
+          const wait = Math.max(0, lastForumReadAt + CONFIG.remoteLog.readIntervalMs - Date.now());
+          window.setTimeout(function () {
+            if (currentForumPause() > Date.now()) {
+              result.reject(forumPauseError());
+              return;
+            }
+            lastForumReadAt = Date.now();
+            $.ajax({url: url, method: "GET", cache: false, timeout: 20000})
+              .done(function (html) { result.resolve(html); })
+              .fail(function (xhr) { result.reject(noteForumRateLimit(xhr)); });
+          }, wait);
+          return result.promise();
+        }
+        const request = forumReadQueue.then(execute, execute);
+        forumReadQueue = request.then(function () {}, function () {});
+        return request;
+      }
 
       function memberFromProfileHref(username, profileHref) {
         const href = String(profileHref || "");
@@ -221,7 +285,7 @@ $(function () {
           return memberRequest;
         }
 
-        memberRequest = $.get("/popup_help.forum?l=miscvars")
+        memberRequest = forumGet("/popup_help.forum?l=miscvars")
           .then(function (html) {
             const usernameHtml = extractForumVariable(html, "USERNAME");
             const userLinkHtml = extractForumVariable(html, "USERLINK");
@@ -503,6 +567,7 @@ $(function () {
           topicId: null,
           journalOwnerId: null,
           pendingSpin: null,
+          unresolvedSpins: [],
           allocations: [],
           pendingAllocation: null,
           pendingJournal: null,
@@ -529,6 +594,9 @@ $(function () {
           }
           if (!Array.isArray(saved.pendingJournalQueue)) {
             saved.pendingJournalQueue = [];
+          }
+          if (!Array.isArray(saved.unresolvedSpins)) {
+            saved.unresolvedSpins = [];
           }
 
           return saved;
@@ -719,10 +787,10 @@ $(function () {
         );
       }
 
-      function makeRotationToken() {
+      function makeRotationToken(day) {
         return [
           getMember().id,
-          state.simulatedDay,
+          Number(day || state.simulatedDay),
           Date.now(),
           Math.random().toString(36).slice(2, 12)
         ].join("-");
@@ -996,7 +1064,7 @@ $(function () {
             }
 
             const successorUrl = "/viewtopic.php?t=" + successorId;
-            return $.get(successorUrl).then(function (successorHtml) {
+            return forumGet(successorUrl).then(function (successorHtml) {
               if (!validRotationRegistrySuccessor(successorHtml)) {
                 return finish(numericTopicId);
               }
@@ -1015,6 +1083,7 @@ $(function () {
 
       function fetchRotationRegistryPages() {
         return resolveRotationRegistryChain().then(function (chain) {
+          chain.pages.activeTopicId = chain.activeTopicId;
           return chain.pages;
         });
       }
@@ -1038,6 +1107,7 @@ $(function () {
             });
           });
 
+          entries.activeTopicId = pages.activeTopicId;
           return entries.sort(function (a, b) {
             if (a.postId !== b.postId) {
               return a.postId - b.postId;
@@ -1111,11 +1181,20 @@ $(function () {
         render();
         $status.text("Synchronisation avec le registre des Lutins…");
 
+        const canReadPrivateRegistry = isDebugOwner();
+        // Le registre des hottes est réservé à l’équipe. Son absence n’est
+        // jamais interprétée comme une absence de dépôts pour un membre.
+        const depositRead = canReadPrivateRegistry
+          ? fetchRegistryPages()
+          : $.Deferred().resolve(null).promise();
         return $.when(
           canonicalCentralRotationsFor(member.id),
-          fetchRegistryPages()
+          depositRead
         ).then(function (centralEntries, registryPages) {
           centralRewardTickets = collectionTicketsFromEntries(centralEntries);
+          const previousRotationTotal = (state.history || []).reduce(function (total, entry) {
+            return total + rotationTotalTickets(entry);
+          }, 0);
           const localByDay = {};
           (state.history || []).forEach(function (entry) {
             if (!localByDay[Number(entry.day)]) {
@@ -1166,7 +1245,7 @@ $(function () {
 
           const depositedKeys = {};
           const memberDeposits = [];
-          registryPages.forEach(function (html) {
+          (registryPages || []).forEach(function (html) {
             registryEntriesFromPage(html).forEach(function (entry) {
               if (entry.id === Number(member.id)) {
                 memberDeposits.push(entry);
@@ -1179,7 +1258,7 @@ $(function () {
             });
           });
 
-          const keys = Object.keys(depositedKeys);
+          const keys = canReadPrivateRegistry ? Object.keys(depositedKeys) : validatedPrizeKeys();
           const previousValidatedKeys = validatedPrizeKeys();
           const newDepositFound = keys.some(function (key) {
             return previousValidatedKeys.indexOf(key) === -1;
@@ -1223,14 +1302,20 @@ $(function () {
               }, 0)
               : null;
 
-            state.balance = Math.max(
+            if (!canReadPrivateRegistry) {
+              // Ajouter seulement l’écart des rotations confirmées : conserver
+              // le solde existant, ses dépenses et ses ajustements manuels.
+              state.balance = Math.max(0, (Number(state.balance) || 0) + won - previousRotationTotal);
+            } else {
+              state.balance = Math.max(
               0,
               lastDeposit
                 ? lastDeposit.remainingBalance
                   + gainsAfterLastDeposit
                   + manualAfterLastDeposit
                 : won + manuallyAdded - allocationCost(keys)
-            );
+              );
+            }
           }
 
           state.history = mergedHistory;
@@ -1263,7 +1348,7 @@ $(function () {
             }
           }
 
-          if (keys.length) {
+          if (canReadPrivateRegistry && keys.length) {
             state.allocations = [{
               keys: keys,
               cost: allocationCost(keys),
@@ -1296,23 +1381,20 @@ $(function () {
           }).promise();
         }
 
-        if (!state.pendingSpin) {
+        if (!state.pendingSpin || Number(state.pendingSpin.day) !== Number(entry.day)) {
           return $.Deferred().reject("La rotation en attente est introuvable.").promise();
         }
         const pending = state.pendingSpin;
-        const token = pending.token || makeRotationToken();
+        const token = pending.token || makeRotationToken(entry.day);
         pending.token = token;
         saveState();
         const message = makeRotationRegistryMessage(entry, token);
         let publishedTopicId = CONFIG.remoteLog.rotationTopicId;
 
         function submitRotationMessage() {
-          return resolveRotationRegistryChain().then(function (chain) {
-            publishedTopicId = chain.activeTopicId;
-            return getPostingForm(
-              "/post?t=" + publishedTopicId + "&mode=reply"
-            );
-          }).then(function (formData) {
+          // La vérification juste avant cet envoi a déjà résolu le sujet actif.
+          return getPostingForm("/post?t=" + publishedTopicId + "&mode=reply")
+          .then(function (formData) {
             // Persisté AVANT le POST : même après un rechargement, un accusé
             // perdu ne doit pas provoquer une seconde publication.
             pending.publicationAttempted = true;
@@ -1350,6 +1432,7 @@ $(function () {
 
         return centralRotationsFor(getMember().id, entry.day)
           .then(function (entries) {
+            publishedTopicId = Number(entries.activeTopicId) || CONFIG.remoteLog.rotationTopicId;
             if (entries.length) {
               return entries;
             }
@@ -1469,11 +1552,7 @@ $(function () {
       }
 
       function getPostingForm(url) {
-        return $.ajax({
-          url: url,
-          method: "GET",
-          cache: false
-        }).then(function (html) {
+        return forumGet(url).then(function (html) {
           const error = detectForumError(html);
           if (error) {
             return $.Deferred().reject("Forumactif refuse l’accès au formulaire : " + error).promise();
@@ -1547,6 +1626,9 @@ $(function () {
       }
 
       function submitForumPost(formData, subject, message) {
+        if (currentForumPause() > Date.now()) {
+          return $.Deferred().reject(forumPauseError()).promise();
+        }
         let fields = formData.fields;
         fields = setField(fields, "subject", subject || "");
         fields = setField(fields, "message", message);
@@ -1567,7 +1649,35 @@ $(function () {
             html: html,
             topicId: extractTopicId(html, xhr)
           };
+        }, function (xhr) {
+          return $.Deferred().reject(noteForumRateLimit(xhr)).promise();
         });
+      }
+
+      function prepareJournalPostingForm(formData) {
+        const forumId = Number(CONFIG.remoteLog.privateForumId);
+        if (!Number.isInteger(forumId) || forumId <= 0) {
+          throw new Error("Le forum de destination du journal n’est pas valide.");
+        }
+        const action = new URL(formData.action || "/post", window.location.origin);
+        if (action.origin !== window.location.origin || !/^\/post(?:\.php)?$/i.test(action.pathname)) {
+          throw new Error("Adresse de publication du journal inattendue : envoi annulé.");
+        }
+        // Le formulaire peut contenir des valeurs par défaut ou plusieurs
+        // champs f. Le POST doit viser explicitement le forum configuré,
+        // indépendamment de ces valeurs et des paramètres de son action.
+        ["f", "t", "p", "mode"].forEach(function (name) { action.searchParams.delete(name); });
+        action.searchParams.set("f", String(forumId));
+        action.searchParams.set("mode", "newtopic");
+        let fields = (formData.fields || []).filter(function (field) {
+          return field.name !== "t" && field.name !== "p";
+        });
+        fields = setField(fields, "f", String(forumId));
+        fields = setField(fields, "mode", "newtopic");
+        return {
+          action: action.pathname + action.search,
+          fields: fields
+        };
       }
 
       function createJournalTopic(entry, isFallback) {
@@ -1580,11 +1690,12 @@ $(function () {
 
         return getPostingForm("/post?f=" + CONFIG.remoteLog.privateForumId + "&mode=newtopic")
           .then(function (formData) {
+            const journalForm = prepareJournalPostingForm(formData);
             if (state.pendingJournal) {
               state.pendingJournal.privatePostAttempted = true;
               saveState();
             }
-            return submitForumPost(formData, subject, makePrivateMessage(entry));
+            return submitForumPost(journalForm, subject, makePrivateMessage(entry));
           })
           .then(function (result) {
             if (!result.topicId) {
@@ -1921,6 +2032,12 @@ $(function () {
               url.origin === window.location.origin
               && matcher(url)
             ) {
+              const keys = Array.from(url.searchParams.keys());
+              const allowed = ["t", "f", "start", "highlight", "highlightst", "theme_id", "_"];
+              if (keys.some(function (key) { return allowed.indexOf(key) === -1; })) return;
+              ["highlight", "highlightst", "theme_id", "_"].forEach(function (key) {
+                url.searchParams.delete(key);
+              });
               urls.push(url.pathname + url.search);
             }
           } catch (error) {
@@ -1928,6 +2045,17 @@ $(function () {
           }
         });
         return urls;
+      }
+
+      function paginationKey(address) {
+        const url = new URL(address, window.location.origin);
+        const pretty = url.pathname.match(/^\/([tf])(\d+)(?:p(\d+))?(?:-|$)/i);
+        const kind = pretty ? pretty[1].toLowerCase()
+          : url.pathname.indexOf("/viewtopic") !== -1 ? "t"
+          : url.pathname.indexOf("/viewforum") !== -1 ? "f" : "";
+        const id = pretty ? pretty[2] : url.searchParams.get(kind);
+        return kind && id ? kind + id + ":" + Number(url.searchParams.get("start") || (pretty && pretty[3]) || 0)
+          : url.pathname + url.search;
       }
 
       function fetchPaginatedPages(startUrl, matcher, maximumPages) {
@@ -1944,11 +2072,12 @@ $(function () {
             return $.Deferred().reject("La limite de pagination est atteinte. Lecture incomplète : opération interrompue par sécurité.").promise();
           }
           const url = pending.shift();
-          if (visited[url]) {
+          const key = paginationKey(url);
+          if (visited[key]) {
             return next();
           }
-          visited[url] = true;
-          return $.ajax({ url: url, method: "GET", cache: false }).then(function (html) {
+          visited[key] = true;
+          return forumGet(url).then(function (html) {
             const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
             const error = detectForumError(html);
             if (error || parsed.querySelector("input[name='password']")) {
@@ -1959,7 +2088,9 @@ $(function () {
             }
             pages.push(html);
             paginatedUrls(html, matcher).forEach(function (pageUrl) {
-              if (!visited[pageUrl] && pending.indexOf(pageUrl) === -1) {
+              if (!visited[paginationKey(pageUrl)] && !pending.some(function (queued) {
+                return paginationKey(queued) === paginationKey(pageUrl);
+              })) {
                 pending.push(pageUrl);
               }
             });
@@ -2453,34 +2584,9 @@ $(function () {
       }
 
       function fetchRegistryPages() {
-        const pending = [CONFIG.remoteLog.registryTopicUrl];
-        const visited = {};
-        const pages = [];
-        const maximumPages = 50;
-
-        function next() {
-          if (!pending.length || pages.length >= maximumPages) {
-            return $.Deferred().resolve(pages).promise();
-          }
-
-          const url = pending.shift();
-          if (visited[url]) {
-            return next();
-          }
-          visited[url] = true;
-
-          return $.get(url).then(function (html) {
-            pages.push(html);
-            registryPageUrls(html).forEach(function (pageUrl) {
-              if (!visited[pageUrl] && pending.indexOf(pageUrl) === -1) {
-                pending.push(pageUrl);
-              }
-            });
-            return next();
-          });
-        }
-
-        return next();
+        return fetchPaginatedPages(CONFIG.remoteLog.registryTopicUrl, function (url) {
+          return rotationRegistryMatcher(url, CONFIG.remoteLog.registryTopicId);
+        }, 50);
       }
 
       function buildRegistryLists(pages) {
@@ -2615,11 +2721,12 @@ $(function () {
             })
             .fail(function (error) {
               const kind = pending.kind;
-              pending.retryCount = (Number(pending.retryCount) || 0) + 1;
+              const rateLimited = currentForumPause() > Date.now();
+              pending.retryCount = (Number(pending.retryCount) || 0) + (rateLimited ? 0 : 1);
               pending.suspended = Boolean(pending.privatePostAttempted)
                 || pending.retryCount >= 3;
-              pending.dueAt = Date.now() + 30000;
-              pending.lastError = String(error);
+              pending.dueAt = Math.max(Date.now() + 30000, currentForumPause());
+              pending.lastError = readableLotteryError(error);
               saveState();
               render();
               if (kind === "rotation") {
@@ -2733,6 +2840,14 @@ $(function () {
 
       function render() {
         synchronizeParticipationDay();
+        const serverPaused = currentForumPause() > Date.now();
+        if (serverPaused && !forumPauseTimer) {
+          forumPauseTimer = window.setTimeout(function () {
+            forumPauseTimer = null;
+            centralVerificationError = "";
+            render();
+          }, Math.min(2147483647, currentForumPause() - Date.now() + 50));
+        }
         renderDebugPanel();
         $("#noelactif-balance").text(state.balance);
         $("#noelactif-spins").text(state.rotation);
@@ -2773,6 +2888,7 @@ $(function () {
             "disabled",
             spinning
             || centralSyncInProgress
+            || serverPaused
             || alreadyPlayed
             || !eventStarted
             || eventFinished
@@ -2785,6 +2901,8 @@ $(function () {
               ? "Événement terminé"
               : alreadyPlayed
                 ? "Rotation déjà effectuée"
+                : serverPaused
+                  ? "Serveur temporairement limité"
                 : hasPendingSpin
                   ? "Réessayer l’envoi"
                   : "Faire tourner la roue"
@@ -2803,6 +2921,8 @@ $(function () {
               ? "Les rotations sont terminées. Les hottes sont désormais ouvertes."
               : "Les 25 jours de participation sont terminés."
           );
+        } else if (serverPaused) {
+          $("#noelactif-status").text(forumPauseError().message);
         } else if (centralVerificationError) {
           $("#noelactif-status").text(centralVerificationError);
         } else if (hasPendingSpin) {
@@ -2907,6 +3027,30 @@ $(function () {
         renderAllocation();
       }
 
+      function archiveStalePendingSpin(day) {
+        if (!state.pendingSpin || Number(state.pendingSpin.day) === Number(day)) {
+          return false;
+        }
+        // Conserver la tentative originale, sans la republier sous une autre
+        // date. Une rotation déjà centrale reste récupérable par synchronisation.
+        state.unresolvedSpins = state.unresolvedSpins || [];
+        state.unresolvedSpins.push(state.pendingSpin);
+        state.pendingSpin = null;
+        centrallyCheckedSpinDay = null;
+        saveState();
+        return true;
+      }
+
+      function readableLotteryError(error) {
+        if (typeof error === "string") return error;
+        if (error && error.message) return error.message;
+        const status = error && Number(error.status);
+        const detail = error && error.statusText;
+        return "Échec de la requête" + (status ? " HTTP " + status : " réseau")
+          + (detail ? " (" + detail + ")" : "")
+          + (error && error.responseURL ? " — " + error.responseURL : "");
+      }
+
       function spinWheel() {
         synchronizeParticipationDay();
         if (
@@ -2918,6 +3062,7 @@ $(function () {
         ) {
           return;
         }
+        archiveStalePendingSpin(state.simulatedDay);
 
         if (!state.forumUrl) {
           openForumModal(false);
@@ -2947,6 +3092,7 @@ $(function () {
           remoteLoggingIsAvailable()
           && centrallyCheckedSpinDay !== state.simulatedDay
         ) {
+          const checkedDay = Number(state.simulatedDay);
           spinning = true;
           render();
           $("#noelactif-status").text(
@@ -2956,6 +3102,13 @@ $(function () {
           canonicalCentralRotationsFor(getMember().id)
             .done(function (entries) {
               centralVerificationError = "";
+              synchronizeParticipationDay();
+              if (Number(state.simulatedDay) !== checkedDay) {
+                centrallyCheckedSpinDay = null;
+                spinning = false;
+                window.setTimeout(spinWheel, 0);
+                return;
+              }
               centralRewardTickets = collectionTicketsFromEntries(entries);
               if (entries.some(function (entry) {
                 return entry.day === Number(state.simulatedDay);
@@ -2974,7 +3127,7 @@ $(function () {
             .fail(function (error) {
               centralVerificationError = (
                 "Impossible de vérifier le registre des rotations : "
-                + String(error)
+                + readableLotteryError(error)
                 + " La roue reste bloquée par sécurité."
                 + " Référence : vérification du membre ID " + getMember().id + "."
               );
@@ -3005,6 +3158,7 @@ $(function () {
           };
           saveState();
         }
+        const spinDay = Number(state.pendingSpin.day);
 
         const segmentAngle = 360 / CONFIG.wheel.length;
         const targetCenter = (result.index * segmentAngle) + (segmentAngle / 2);
@@ -3027,13 +3181,13 @@ $(function () {
             ? CONFIG.albumCompletionBonus
             : 0;
           const entry = {
-            day: state.simulatedDay,
+            day: spinDay,
             rotation: state.rotation + 1,
             label: result.label,
             tickets: result.tickets,
             bonusTickets: bonusTickets,
             balance: state.balance + result.tickets + bonusTickets,
-            dateLabel: String(state.simulatedDay).padStart(2, "0") + "/12/2026",
+            dateLabel: String(spinDay).padStart(2, "0") + "/12/2026",
             timestamp: new Date().toLocaleString("fr-FR"),
             completesAlbum: completesAlbum
           };
@@ -3137,7 +3291,7 @@ $(function () {
               $("#noelactif-private-log").text(
                 makePrivateMessage(entry)
                 + "\n\nÉCHEC DE LA PUBLICATION\n"
-                + String(error)
+                + readableLotteryError(error)
                 + "\n\nLe résultat reste en attente et sera réutilisé au prochain essai. "
                 + "Aucun ticket n’a été crédité."
               );
@@ -3654,7 +3808,7 @@ $(function () {
               render();
               $("#noelactif-status").text(
                 "La synchronisation automatique est momentanément indisponible : "
-                + String(error)
+                + readableLotteryError(error)
                 + " Une vérification sera tout de même effectuée avant la rotation."
               );
             });
