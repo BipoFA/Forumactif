@@ -4,7 +4,7 @@ $(function () {
       const CONFIG = {
         storageKey: "noelactif2026_forum_production_v1",
         testMode: false,
-        emergencyStop: true,
+        emergencyStop: false,
         emergencyMessage: "Les Lutins effectuent actuellement une intervention technique. La grande loterie de Noël est temporairement suspendue. Reviens dans quelques instants !",
         albumCompletionBonus: 6,
         rulesUrl: "/t413778-concours-noelactif-2026-la-grande-loterie-de-noel",
@@ -978,10 +978,14 @@ $(function () {
               this.getAttribute("href"),
               window.location.origin
             );
-            const candidateId = Number(url.searchParams.get("t"));
+            const prettyTopicMatch = url.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|\/|$)/i);
+            const candidateId = prettyTopicMatch
+              ? Number(prettyTopicMatch[1])
+              : (/^\/viewtopic(?:\.php)?\/?$/i.test(url.pathname)
+                ? Number(url.searchParams.get("t"))
+                : 0);
             if (
               url.origin === window.location.origin
-              && url.pathname.indexOf("/viewtopic") !== -1
               && candidateId
               && candidateId !== Number(currentTopicId)
             ) {
