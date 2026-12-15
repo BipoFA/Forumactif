@@ -4,7 +4,7 @@ $(function () {
       const CONFIG = {
         storageKey: "noelactif2026_forum_production_v1",
         testMode: false,
-        emergencyStop: true,
+        emergencyStop: false,
         emergencyMessage: "Les Lutins effectuent actuellement une intervention technique. La grande loterie de Noël est temporairement suspendue. Reviens dans quelques instants !",
         albumCompletionBonus: 6,
         rulesUrl: "/t413778-concours-noelactif-2026-la-grande-loterie-de-noel",
@@ -936,6 +936,7 @@ $(function () {
 
       function rotationSuccessorTopicId(pages, currentTopicId) {
         let latestPost = null;
+        let latestSplitPost = null;
 
         pages.forEach(function (html, pageOrder) {
           const documentNode = new DOMParser().parseFromString(
@@ -961,9 +962,21 @@ $(function () {
                 element: this
               };
             }
+
+            // Le lien de division reste dans son message d'origine, meme
+            // si un administrateur publie ensuite dans le sujet verrouille.
+            const postText = $post.text().normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "");
+            if (
+              /ce sujet a ete automatiquement divise/i.test(postText)
+              && (!latestSplitPost || postId > latestSplitPost.id)
+            ) {
+              latestSplitPost = { id: postId, element: this };
+            }
           });
         });
 
+        latestPost = latestSplitPost || latestPost;
         if (!latestPost) {
           return null;
         }
@@ -1022,6 +1035,9 @@ $(function () {
         const topics = [];
         const pages = [];
         const maximumTopics = 20;
+        // Division reelle verifiee : conserver l'ancien pour l'historique,
+        // mais ne plus jamais l'utiliser comme sujet actif.
+        const knownSuccessors = { 413364: 414159 };
 
         function finish(activeTopicId) {
           return {
@@ -1059,10 +1075,8 @@ $(function () {
             });
             Array.prototype.push.apply(pages, topicPages);
 
-            const successorId = rotationSuccessorTopicId(
-              topicPages,
-              numericTopicId
-            );
+            const successorId = knownSuccessors[numericTopicId]
+              || rotationSuccessorTopicId(topicPages, numericTopicId);
             if (!successorId || visited[successorId]) {
               return finish(numericTopicId);
             }
@@ -1070,11 +1084,12 @@ $(function () {
             const successorUrl = "/viewtopic.php?t=" + successorId;
             return forumGet(successorUrl).then(function (successorHtml) {
               if (!validRotationRegistrySuccessor(successorHtml)) {
-                return finish(numericTopicId);
+                return $.Deferred().reject(
+                  "La continuation du registre t" + successorId
+                  + " ne peut pas etre validee. Aucun envoi vers l'ancien registre n'est autorise."
+                ).promise();
               }
               return follow(successorId, successorUrl);
-            }, function () {
-              return finish(numericTopicId);
             });
           });
         }
@@ -1399,6 +1414,7 @@ $(function () {
           // La vérification juste avant cet envoi a déjà résolu le sujet actif.
           return getPostingForm("/post?t=" + publishedTopicId + "&mode=reply")
           .then(function (formData) {
+            formData = prepareCentralRotationPostingForm(formData, publishedTopicId);
             // Persisté AVANT le POST : même après un rechargement, un accusé
             // perdu ne doit pas provoquer une seconde publication.
             pending.publicationAttempted = true;
@@ -1656,6 +1672,41 @@ $(function () {
         }, function (xhr) {
           return $.Deferred().reject(noteForumRateLimit(xhr)).promise();
         });
+      }
+
+      function prepareCentralRotationPostingForm(formData, topicId) {
+        const target = Number(topicId);
+        const action = new URL(formData.action || "/post", window.location.origin);
+        if (
+          !Number.isInteger(target) || target <= 0
+          || action.origin !== window.location.origin
+          || !/^\/post(?:\.php)?$/i.test(action.pathname)
+        ) {
+          throw new Error("Destination du registre invalide : aucun envoi effectue.");
+        }
+        const ids = (formData.fields || []).filter(function (field) {
+          return field.name === "t";
+        }).map(function (field) { return Number(field.value); });
+        if (action.searchParams.has("t")) {
+          ids.push(Number(action.searchParams.get("t")));
+        }
+        if (ids.some(function (id) { return id !== target; })) {
+          throw new Error(
+            "Le formulaire ne vise pas le registre attendu t" + target
+            + ". Envoi annule pour eviter une publication dans l'ancien sujet."
+          );
+        }
+        ["f", "t", "p", "mode"].forEach(function (name) {
+          action.searchParams.delete(name);
+        });
+        action.searchParams.set("t", String(target));
+        action.searchParams.set("mode", "reply");
+        let fields = (formData.fields || []).filter(function (field) {
+          return field.name !== "f" && field.name !== "p";
+        });
+        fields = setField(fields, "t", String(target));
+        fields = setField(fields, "mode", "reply");
+        return { action: action.pathname + action.search, fields: fields };
       }
 
       function prepareJournalPostingForm(formData) {
