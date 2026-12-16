@@ -935,82 +935,68 @@ $(function () {
       }
 
       function rotationSuccessorTopicId(pages, currentTopicId) {
-        let latestPost = null;
-        let latestSplitPost = null;
+        let latestNotice = null;
 
         pages.forEach(function (html, pageOrder) {
           const documentNode = new DOMParser().parseFromString(
-            String(html || ""),
-            "text/html"
+            String(html || ""), "text/html"
           );
           let $posts = $(documentNode).find(".post");
-          if (!$posts.length) {
-            $posts = $(documentNode).find(".postbody");
-          }
+          if (!$posts.length) $posts = $(documentNode).find(".postbody");
 
           $posts.each(function (postOrder) {
             const $post = $(this);
+            let $content = $post.find(".content").first();
+            if (!$content.length) $content = $post.find(".postbody").first();
+            if (!$content.length) $content = $post;
+            const $message = $content.clone();
+            $message.find(".signature, .signature_div, blockquote, .quote").remove();
+
+            const noticePattern = /ce sujet a ete automatiquement divise/i;
+            const normalize = function (text) {
+              return String(text || "").normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+            };
+            if (!noticePattern.test(normalize($message.text()))) return;
+
             const rawId = String($post.attr("id") || "");
             const idMatch = rawId.match(/(?:^|[^0-9])p?(\d+)(?:$|[^0-9])/i);
-            const postId = idMatch
-              ? Number(idMatch[1])
-              : (pageOrder * 10000) + postOrder;
+            const postId = idMatch ? Number(idMatch[1]) : pageOrder * 10000 + postOrder;
+            if (latestNotice && postId <= latestNotice.id) return;
 
-            if (!latestPost || postId > latestPost.id) {
-              latestPost = {
-                id: postId,
-                element: this
-              };
+            // Seul un lien APRES l'avis de division peut servir de suite.
+            // Les liens du message, du profil et de la signature sont exclus.
+            let precedingText = "";
+            let successorId = null;
+            const walker = documentNode.createTreeWalker($message[0], 5);
+            let node;
+            while ((node = walker.nextNode())) {
+              if (node.nodeType === 3) {
+                precedingText += node.nodeValue || "";
+                continue;
+              }
+              if (node.tagName !== "A" || !noticePattern.test(normalize(precedingText))) continue;
+              try {
+                const url = new URL(node.getAttribute("href"), window.location.origin);
+                const pretty = url.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|\/|$)/i);
+                const id = pretty ? Number(pretty[1])
+                  : (/^\/viewtopic(?:\.php)?\/?$/i.test(url.pathname)
+                    ? Number(url.searchParams.get("t")) : 0);
+                if (url.origin === window.location.origin && id && id !== Number(currentTopicId)) {
+                  successorId = id;
+                  break;
+                }
+              } catch (error) {
+                // Un lien invalide ne doit pas devenir une continuation.
+              }
             }
-
-            // Le lien de division reste dans son message d'origine, meme
-            // si un administrateur publie ensuite dans le sujet verrouille.
-            const postText = $post.text().normalize("NFD")
-              .replace(/[\u0300-\u036f]/g, "");
-            if (
-              /ce sujet a ete automatiquement divise/i.test(postText)
-              && (!latestSplitPost || postId > latestSplitPost.id)
-            ) {
-              latestSplitPost = { id: postId, element: this };
-            }
+            latestNotice = { id: postId, successorId: successorId };
           });
         });
 
-        latestPost = latestSplitPost || latestPost;
-        if (!latestPost) {
-          return null;
-        }
-
-        let successorId = null;
-        $(latestPost.element).find("a[href]").each(function () {
-          if (successorId !== null) {
-            return;
-          }
-          try {
-            const url = new URL(
-              this.getAttribute("href"),
-              window.location.origin
-            );
-            const prettyTopicMatch = url.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|\/|$)/i);
-            const candidateId = prettyTopicMatch
-              ? Number(prettyTopicMatch[1])
-              : (/^\/viewtopic(?:\.php)?\/?$/i.test(url.pathname)
-                ? Number(url.searchParams.get("t"))
-                : 0);
-            if (
-              url.origin === window.location.origin
-              && candidateId
-              && candidateId !== Number(currentTopicId)
-            ) {
-              successorId = candidateId;
-            }
-          } catch (error) {
-            // Les liens non standard sont ignorés.
-          }
-        });
-
-        return successorId;
+        return latestNotice ? latestNotice.successorId : null;
       }
+
 
       function validRotationRegistrySuccessor(html) {
         const documentNode = new DOMParser().parseFromString(
