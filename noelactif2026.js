@@ -672,10 +672,24 @@ $(function () {
         return { ...CONFIG.wheel[0], index: 0 };
       }
 
+      // Compensation exceptionnelle : le jour de participation est celui
+      // déterminé au départ de la rotation, en heure de Paris.
+      function lutinsBonusForDay(day) {
+        return Number(day) === 20 ? 1 : 0;
+      }
+
+      function recordedLutinsBonus(entry) {
+        // Ne pas compter un ancien historique local comme déjà crédité
+        // tant que le bonus n'y est pas explicitement enregistré.
+        return entry && lutinsBonusForDay(entry.day)
+          && Number(entry.lutinsBonusTickets) === 1 ? 1 : 0;
+      }
+
       function rotationTotalTickets(entry) {
         return (
           (Number(entry && entry.tickets) || 0)
           + (Number(entry && entry.bonusTickets) || 0)
+          + recordedLutinsBonus(entry)
         );
       }
 
@@ -766,6 +780,9 @@ $(function () {
           "Résultat : " + entry.label,
           "Tickets remportés : " + entry.tickets,
           "Bonus album : " + (Number(entry.bonusTickets) || 0),
+          ...(recordedLutinsBonus(entry)
+            ? ["Bonus exceptionnel du 20 décembre : 1 ticket offert par Lutins"]
+            : []),
           "Numéro de rotation : " + entry.rotation,
           "Solde après rotation : " + entry.balance
         ].join("\n");
@@ -859,6 +876,9 @@ $(function () {
           "Résultat : " + entry.label,
           "Tickets remportés : " + entry.tickets,
           "Bonus album : " + (Number(entry.bonusTickets) || 0),
+          ...(recordedLutinsBonus(entry)
+            ? ["Bonus exceptionnel du 20 décembre : 1 ticket offert par Lutins"]
+            : []),
           "Album complété : " + (entry.completesAlbum ? "OUI" : "NON"),
           "Jeton technique : " + token,
           "[/td][/tr][/table]"
@@ -925,6 +945,9 @@ $(function () {
             label: resultMatch[1].trim(),
             tickets: Number(ticketsMatch[1]),
             bonusTickets: bonusMatch ? Number(bonusMatch[1]) : 0,
+            // Une rotation enregistrée le 20 est éligible même si elle
+            // provient d'une ancienne version du script encore en cache.
+            lutinsBonusTickets: lutinsBonusForDay(dayMatch[1]),
             completesAlbum: albumMatch ? albumMatch[1].toUpperCase() === "OUI" : false,
             timestamp: timestampMatch ? timestampMatch[1].trim() : "",
             token: tokenMatch ? tokenMatch[1].trim() : "",
@@ -1230,6 +1253,7 @@ $(function () {
               label: entry.label,
               tickets: entry.tickets,
               bonusTickets: entry.bonusTickets || 0,
+              lutinsBonusTickets: recordedLutinsBonus(entry),
               completesAlbum: Boolean(entry.completesAlbum),
               balance: 0,
               dateLabel: String(entry.day).padStart(2, "0") + "/12/2026",
@@ -2217,6 +2241,9 @@ $(function () {
             label: resultMatch[1].trim(),
             tickets: Number(ticketsMatch[1]),
             bonusTickets: bonusMatch ? Number(bonusMatch[1]) : 0,
+            // Une rotation enregistrée le 20 est éligible même si elle
+            // provient d'une ancienne version du script encore en cache.
+            lutinsBonusTickets: lutinsBonusForDay(dayMatch[1]),
             timestamp: timestampMatch ? timestampMatch[1].trim() : "",
             dateLabel: String(Number(dayMatch[1])).padStart(2, "0") + "/12/2026"
           });
@@ -2501,6 +2528,7 @@ $(function () {
                   label: entry.label,
                   tickets: entry.tickets,
                   bonusTickets: entry.bonusTickets || 0,
+                  lutinsBonusTickets: recordedLutinsBonus(entry),
                   timestamp: entry.timestamp,
                   dateLabel: String(entry.day).padStart(2, "0") + "/12/2026"
                 };
@@ -3002,6 +3030,16 @@ $(function () {
             sortAt: rotationAt !== null ? rotationAt : fallbackAt
           });
 
+          if (recordedLutinsBonus(entry)) {
+            inventoryItems.push({
+              type: "manualBonus",
+              dateLabel: historyDateLabel(entry),
+              label: "Bonus : Ticket offert par Lutins",
+              tickets: 1,
+              sortAt: (rotationAt !== null ? rotationAt : fallbackAt) + 2
+            });
+          }
+
           if (Number(entry.bonusTickets) > 0) {
             inventoryItems.push({
               type: "albumBonus",
@@ -3230,13 +3268,15 @@ $(function () {
           const bonusTickets = completesAlbum
             ? CONFIG.albumCompletionBonus
             : 0;
+          const lutinsBonusTickets = lutinsBonusForDay(spinDay);
           const entry = {
             day: spinDay,
             rotation: state.rotation + 1,
             label: result.label,
             tickets: result.tickets,
             bonusTickets: bonusTickets,
-            balance: state.balance + result.tickets + bonusTickets,
+            lutinsBonusTickets: lutinsBonusTickets,
+            balance: state.balance + result.tickets + bonusTickets + lutinsBonusTickets,
             dateLabel: String(spinDay).padStart(2, "0") + "/12/2026",
             timestamp: new Date().toLocaleString("fr-FR"),
             completesAlbum: completesAlbum
@@ -3277,6 +3317,7 @@ $(function () {
                 entry.label = publication.canonical.label;
                 entry.tickets = publication.canonical.tickets;
                 entry.bonusTickets = publication.canonical.bonusTickets || 0;
+                entry.lutinsBonusTickets = recordedLutinsBonus(publication.canonical);
                 entry.balance = state.balance + rotationTotalTickets(entry);
               }
               state.balance = entry.balance;
