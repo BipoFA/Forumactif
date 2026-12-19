@@ -5,11 +5,19 @@
   if (!cfg || cfg.enabled !== true || !['xoumi.forumactif.com','forum.forumactif.com'].includes(location.hostname) || /^\/admin(?:\/|$)/.test(location.pathname)) return;
   if (window.__faTeamLoaderStarted) return;
   window.__faTeamLoaderStarted = true;
-  const base = new URL('./', document.currentScript.src);
+  const loaderUrl = new URL(document.currentScript.src);
+  const base = new URL('./', loaderUrl);
+  const requestedVersion = loaderUrl.searchParams.get('v') || '';
+  const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
+  const assetUrl = path => {
+    const url = new URL(path, base);
+    url.searchParams.set('v', version);
+    return url;
+  };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
   if (base.href !== allowedBase) return;
   const script = path => new Promise((resolve,reject) => {
-    const el = document.createElement('script'); el.src = new URL(path,base).href;
+    const el = document.createElement('script'); el.src = assetUrl(path).href;
     el.onload = resolve; el.onerror = () => reject(new Error('Module indisponible : '+path));
     document.head.appendChild(el);
   });
@@ -21,7 +29,7 @@
     try {
       await script('config.js');
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
-        const response = await fetch(new URL('html/'+route+'.html',base),{credentials:'omit',cache:'no-cache'});
+        const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
         if (!response.ok) throw new Error('Page indisponible');
         const html = await response.text();
         const fragment = document.createElement('template'); fragment.innerHTML = html;
