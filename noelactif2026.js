@@ -14,8 +14,10 @@ $(function () {
           privateForumUrl: "/f110-signalements-d-archives",
           publicForumId: 5,
           publicForumUrl: "/f5-discussions-generales",
-          rotationTopicId: 413364,
-          rotationTopicUrl: "/t413364-noelactif-2026-participation-des-membres",
+          rotationTopicId: 414159,
+          rotationTopicUrl: "/t414159-noelactif-2026-participation-des-membres",
+          rotationArchiveTopicId: 413364,
+          rotationArchiveTopicUrl: "/t413364-noelactif-2026-participation-des-membres",
           registryTopicId: 413332,
           registryTopicUrl: "/t413332-noelactif-2026-registre-des-hottes-du-pere-noel",
           recoveryTopicId: 413333,
@@ -1016,7 +1018,7 @@ $(function () {
         );
       }
 
-      function resolveRotationRegistryChain() {
+      function resolveRotationRegistryChain(includeArchive) {
         const visited = {};
         const topics = [];
         const pages = [];
@@ -1039,11 +1041,10 @@ $(function () {
             !numericTopicId
             || visited[numericTopicId]
             || topics.length >= maximumTopics
+            || (!includeArchive && numericTopicId === CONFIG.remoteLog.rotationArchiveTopicId)
           ) {
-            return $.Deferred().resolve(
-              finish(topics.length
-                ? topics[topics.length - 1].id
-                : CONFIG.remoteLog.rotationTopicId)
+            return $.Deferred().reject(
+              "La chaîne des registres est invalide ou incomplète. Aucun envoi autorisé."
             ).promise();
           }
 
@@ -1055,6 +1056,15 @@ $(function () {
             },
             150
           ).then(function (topicPages) {
+            // Le premier registre actif et chaque continuation doivent être
+            // identifiés. Réutiliser la première page déjà lue, sans GET en double.
+            if (numericTopicId !== CONFIG.remoteLog.rotationArchiveTopicId
+                && !validRotationRegistrySuccessor(topicPages[0])) {
+              return $.Deferred().reject(
+                "La continuation du registre t" + numericTopicId
+                + " ne peut pas etre validee. Aucun envoi vers l'ancien registre n'est autorise."
+              ).promise();
+            }
             topics.push({
               id: numericTopicId,
               url: topicUrl
@@ -1063,31 +1073,27 @@ $(function () {
 
             const successorId = knownSuccessors[numericTopicId]
               || rotationSuccessorTopicId(topicPages, numericTopicId);
-            if (!successorId || visited[successorId]) {
+            if (!successorId) {
               return finish(numericTopicId);
             }
 
-            const successorUrl = "/viewtopic.php?t=" + successorId;
-            return forumGet(successorUrl).then(function (successorHtml) {
-              if (!validRotationRegistrySuccessor(successorHtml)) {
-                return $.Deferred().reject(
-                  "La continuation du registre t" + successorId
-                  + " ne peut pas etre validee. Aucun envoi vers l'ancien registre n'est autorise."
-                ).promise();
-              }
-              return follow(successorId, successorUrl);
-            });
+            const successorUrl = successorId === CONFIG.remoteLog.rotationTopicId
+              ? CONFIG.remoteLog.rotationTopicUrl
+              : "/viewtopic.php?t=" + successorId;
+            return follow(successorId, successorUrl);
           });
         }
 
+        // Les rotations quotidiennes ne consultent plus les archives.
+        // Seule la restauration administrative demande l'historique complet.
         return follow(
-          CONFIG.remoteLog.rotationTopicId,
-          CONFIG.remoteLog.rotationTopicUrl
+          includeArchive ? CONFIG.remoteLog.rotationArchiveTopicId : CONFIG.remoteLog.rotationTopicId,
+          includeArchive ? CONFIG.remoteLog.rotationArchiveTopicUrl : CONFIG.remoteLog.rotationTopicUrl
         );
       }
 
-      function fetchRotationRegistryPages() {
-        return resolveRotationRegistryChain().then(function (chain) {
+      function fetchRotationRegistryPages(includeArchive) {
+        return resolveRotationRegistryChain(includeArchive === true).then(function (chain) {
           chain.pages.activeTopicId = chain.activeTopicId;
           return chain.pages;
         });
@@ -1327,7 +1333,10 @@ $(function () {
           state.rotation = mergedHistory.length;
           if (centralEntries.length) {
             const latestDay = centralEntries[centralEntries.length - 1].day;
-            state.lastSpinDay = latestDay;
+            // Une lecture partielle ne doit pas faire reculer le dernier jour
+            // déjà enregistré dans le navigateur ou restauré par les Lutins.
+            state.lastSpinDay = Math.max(Number(state.lastSpinDay) || 0,
+              Number(mergedHistory[mergedHistory.length - 1].day) || 0);
             if (state.pendingSpin && centralEntries.some(function (entry) {
               return Number(entry.day) === Number(state.pendingSpin.day);
             })) {
@@ -2391,7 +2400,7 @@ $(function () {
         return $.when(
           fetchPaginatedPages(CONFIG.remoteLog.privateForumUrl, forumMatcher),
           fetchRegistryPages(),
-          fetchRotationRegistryPages()
+          fetchRotationRegistryPages(true)
         ).then(function (forumResult, registryResult, rotationResult) {
           const forumPages = forumResult;
           const registryPages = registryResult;
