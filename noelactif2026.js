@@ -672,17 +672,65 @@ $(function () {
         return { ...CONFIG.wheel[0], index: 0 };
       }
 
-      // Compensation exceptionnelle : le jour de participation est celui
-      // déterminé au départ de la rotation, en heure de Paris.
-      function lutinsBonusForDay(day) {
-        return Number(day) === 20 ? 1 : 0;
+      // Calendrier exceptionnel des 20 à 25 décembre. Le jour d'une
+      // rotation est fixé au départ, en heure de Paris. Les gains de la
+      // roue et le bonus album restent distincts des cadeaux des Lutins.
+      function lutinsBonusForDay(day, tickets) {
+        const gain = Number(tickets);
+        switch (Number(day)) {
+          case 20: return 1;
+          case 21: return gain === 1 ? 3 : 0;
+          case 22: return Math.max(0, 5 - gain);
+          case 24: return gain;
+          case 25: return 5;
+          default: return 0;
+        }
+      }
+
+      function validKardoBonus(value) {
+        const amount = Number(value);
+        return Number.isInteger(amount) && amount >= 1 && amount <= 5;
       }
 
       function recordedLutinsBonus(entry) {
-        // Ne pas compter un ancien historique local comme déjà crédité
-        // tant que le bonus n'y est pas explicitement enregistré.
-        return entry && lutinsBonusForDay(entry.day)
-          && Number(entry.lutinsBonusTickets) === 1 ? 1 : 0;
+        // Compter seulement le bonus effectivement inscrit dans l'état local.
+        // Un ancien historique sans ce champ sera complété par la synchronisation.
+        if (!entry || !CONFIG.wheel.some(function (reward) {
+          return Number(reward.tickets) === Number(entry.tickets);
+        })) {
+          return 0;
+        }
+        const amount = Number(entry.lutinsBonusTickets);
+        if (Number(entry.day) === 23) {
+          return validKardoBonus(amount) ? amount : 0;
+        }
+        return amount === lutinsBonusForDay(entry.day, entry.tickets) ? amount : 0;
+      }
+
+      function lutinsBonusFromRecord(text, day, tickets, memberId) {
+        // Les jours déterministes sont vérifiables même pour une rotation
+        // publiée avec une ancienne version du script, encore en cache.
+        if (Number(day) !== 23) {
+          return lutinsBonusForDay(day, tickets);
+        }
+        const match = String(text || "").match(
+          /(?:^|\n)\s*Bonus exceptionnel du 23 décembre\s*:\s*(\d+)\s+tickets?\s+offerts?\s+par Lutins(?:\s|$)/i
+        );
+        if (match && validKardoBonus(match[1])) {
+          return Number(match[1]);
+        }
+        // Un ancien script ne publiait pas le cadeau mystère. Dans ce cas
+        // seulement, une valeur de secours stable par compte garantit que
+        // le registre et le journal produisent le même résultat, sans reroll.
+        return 1 + (parseInt(recoveryHash("kardo-noelactif-2026|" + Number(memberId)), 36) % 5);
+      }
+
+      function lutinsBonusMessage(entry) {
+        const amount = recordedLutinsBonus(entry);
+        return amount ? [
+          "Bonus exceptionnel du " + Number(entry.day) + " décembre : " + amount
+          + (amount === 1 ? " ticket offert" : " tickets offerts") + " par Lutins"
+        ] : [];
       }
 
       function rotationTotalTickets(entry) {
@@ -780,9 +828,7 @@ $(function () {
           "Résultat : " + entry.label,
           "Tickets remportés : " + entry.tickets,
           "Bonus album : " + (Number(entry.bonusTickets) || 0),
-          ...(recordedLutinsBonus(entry)
-            ? ["Bonus exceptionnel du 20 décembre : 1 ticket offert par Lutins"]
-            : []),
+          ...lutinsBonusMessage(entry),
           "Numéro de rotation : " + entry.rotation,
           "Solde après rotation : " + entry.balance
         ].join("\n");
@@ -876,9 +922,7 @@ $(function () {
           "Résultat : " + entry.label,
           "Tickets remportés : " + entry.tickets,
           "Bonus album : " + (Number(entry.bonusTickets) || 0),
-          ...(recordedLutinsBonus(entry)
-            ? ["Bonus exceptionnel du 20 décembre : 1 ticket offert par Lutins"]
-            : []),
+          ...lutinsBonusMessage(entry),
           "Album complété : " + (entry.completesAlbum ? "OUI" : "NON"),
           "Jeton technique : " + token,
           "[/td][/tr][/table]"
@@ -945,9 +989,9 @@ $(function () {
             label: resultMatch[1].trim(),
             tickets: Number(ticketsMatch[1]),
             bonusTickets: bonusMatch ? Number(bonusMatch[1]) : 0,
-            // Une rotation enregistrée le 20 est éligible même si elle
-            // provient d'une ancienne version du script encore en cache.
-            lutinsBonusTickets: lutinsBonusForDay(dayMatch[1]),
+            lutinsBonusTickets: lutinsBonusFromRecord(
+              text, dayMatch[1], ticketsMatch[1], idMatch[1]
+            ),
             completesAlbum: albumMatch ? albumMatch[1].toUpperCase() === "OUI" : false,
             timestamp: timestampMatch ? timestampMatch[1].trim() : "",
             token: tokenMatch ? tokenMatch[1].trim() : "",
@@ -2241,9 +2285,9 @@ $(function () {
             label: resultMatch[1].trim(),
             tickets: Number(ticketsMatch[1]),
             bonusTickets: bonusMatch ? Number(bonusMatch[1]) : 0,
-            // Une rotation enregistrée le 20 est éligible même si elle
-            // provient d'une ancienne version du script encore en cache.
-            lutinsBonusTickets: lutinsBonusForDay(dayMatch[1]),
+            lutinsBonusTickets: lutinsBonusFromRecord(
+              text, dayMatch[1], ticketsMatch[1], idMatch[1]
+            ),
             timestamp: timestampMatch ? timestampMatch[1].trim() : "",
             dateLabel: String(Number(dayMatch[1])).padStart(2, "0") + "/12/2026"
           });
@@ -3030,12 +3074,13 @@ $(function () {
             sortAt: rotationAt !== null ? rotationAt : fallbackAt
           });
 
-          if (recordedLutinsBonus(entry)) {
+          const lutinsBonus = recordedLutinsBonus(entry);
+          if (lutinsBonus) {
             inventoryItems.push({
               type: "manualBonus",
               dateLabel: historyDateLabel(entry),
-              label: "Bonus : Ticket offert par Lutins",
-              tickets: 1,
+              label: "Bonus : " + (lutinsBonus === 1 ? "Ticket offert" : "Tickets offerts") + " par Lutins",
+              tickets: lutinsBonus,
               sortAt: (rotationAt !== null ? rotationAt : fallbackAt) + 2
             });
           }
@@ -3247,6 +3292,17 @@ $(function () {
           saveState();
         }
         const spinDay = Number(state.pendingSpin.day);
+        // Le cadeau du 23 est tiré UNE fois et sauvegardé avant l'animation,
+        // comme le résultat de la roue. Un renvoi ne fait jamais un autre tirage.
+        if (spinDay === 23) {
+          if (!validKardoBonus(state.pendingSpin.lutinsBonusTickets)) {
+            state.pendingSpin.lutinsBonusTickets = 1 + Math.floor(Math.random() * 5);
+            saveState();
+          }
+        }
+        const lutinsBonusTickets = spinDay === 23
+          ? Number(state.pendingSpin.lutinsBonusTickets)
+          : lutinsBonusForDay(spinDay, result.tickets);
 
         const segmentAngle = 360 / CONFIG.wheel.length;
         const targetCenter = (result.index * segmentAngle) + (segmentAngle / 2);
@@ -3268,7 +3324,6 @@ $(function () {
           const bonusTickets = completesAlbum
             ? CONFIG.albumCompletionBonus
             : 0;
-          const lutinsBonusTickets = lutinsBonusForDay(spinDay);
           const entry = {
             day: spinDay,
             rotation: state.rotation + 1,
