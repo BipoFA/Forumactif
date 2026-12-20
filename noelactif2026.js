@@ -589,6 +589,7 @@ $(function () {
         ).prop("hidden", !CONFIG.testMode);
 
         if (authorized) {
+          ensureFinalDrawPanel();
           $(".noelactif-admin-details > .noelactif-note").text(
             CONFIG.testMode
               ? "Espace technique réservé à l’équipe de test autorisée. "
@@ -3105,6 +3106,7 @@ $(function () {
         let deposits = 0;
         const privateTokens = new Set();
         const anomalies = { rejected: 0, missingRegistry: 0, manual: 0 };
+        const anomalyDetails = [];
 
         pages.forEach(function (html) {
           registryEntriesFromPage(html).forEach(function (entry) {
@@ -3135,9 +3137,16 @@ $(function () {
               .forEach(function (e) { if (!byDay[e.day]) byDay[e.day] = e; });
             const ledger = publicDepositLedger(rotationPages, id, Object.values(byDay), publicEntries);
             anomalies.rejected += ledger.rejected.length;
-            if (ledger.manualTotal > 0) anomalies.manual += 1;
+            ledger.rejected.forEach(function (e) { anomalyDetails.push("Dépôt écarté — ID " + id + " — " + e.token); });
+            if (ledger.manualTotal > 0) {
+              anomalies.manual += 1;
+              anomalyDetails.push("Crédit manuel à contrôler — ID " + id + " — " + ledger.manualTotal + " ticket(s)");
+            }
             ledger.accepted.forEach(function (e) {
-              if (!privateTokens.has(e.token)) anomalies.missingRegistry += 1;
+              if (!privateTokens.has(e.token)) {
+                anomalies.missingRegistry += 1;
+                anomalyDetails.push("Copie privée manquante — ID " + id + " — " + e.token);
+              }
               deposits += 1;
               e.keys.forEach(function (k) { lists[k][id] = { id: id, username: e.username }; });
             });
@@ -3162,7 +3171,433 @@ $(function () {
         });
 
         buildRegistryLists.anomalies = anomalies;
+        buildRegistryLists.anomalyDetails = anomalyDetails;
+        buildRegistryLists.candidates = Object.keys(lists).reduce(function (result, key) {
+          result[key] = Object.values(lists[key]).sort(function (a, b) { return a.id - b.id; });
+          return result;
+        }, {});
         return deposits;
+      }
+
+
+      // V18 — Tirage final, indépendant de la roue et des dépôts.
+      // Une seule publication privée, aucune publication publique automatique.
+      const FINAL_DRAW_KEYS = ["gold", "silver", "bronze", "badge"];
+      const FINAL_DRAW_LABELS = {gold:"Hotte d’or", silver:"Hotte d’argent", bronze:"Hotte de bronze", badge:"Hotte souvenir"};
+      const FINAL_DRAW_CREDITS = {gold:1200, silver:1000, bronze:800};
+      const FINAL_DRAW_START = new Date("2027-01-01T00:00:00+01:00").getTime();
+      const FINAL_DRAW_PENDING_KEY = CONFIG.storageKey + "_final_draw_v18";
+      const FINAL_DRAW_CONFIRMED_KEY = FINAL_DRAW_PENDING_KEY + "_confirmed";
+      const FINAL_DRAW_MARKER = "[NOELACTIF 2026 — TIRAGE FINAL]";
+      let finalDrawSnapshot = null;
+      let finalDrawOfficial = null;
+      let finalDrawSimulation = null;
+      let finalDrawBusy = false;
+      let finalDrawConflict = false;
+
+      function finalDrawIsOpen() {
+        return !CONFIG.testMode && Date.now() >= FINAL_DRAW_START;
+      }
+
+      function finalDrawCanPublish() {
+        // Un seul responsable du lancement : les autres Lutins peuvent contrôler
+        // le registre et simuler le tirage, mais ne déclenchent pas le tirage définitif.
+        return isDebugOwner() && getMember().id === 112158 &&
+          remoteLoggingIsAvailable() && finalDrawIsOpen();
+      }
+
+      function finalDrawRandomIndex(length) {
+        if (!Number.isSafeInteger(length) || length < 1 || length > 0x100000000) throw new Error("Liste de tirage invalide.");
+        if (!window.crypto || !window.crypto.getRandomValues) throw new Error("Générateur aléatoire sécurisé indisponible.");
+        const range = 0x100000000;
+        const limit = range - (range % length);
+        const value = new Uint32Array(1);
+        do { window.crypto.getRandomValues(value); } while (value[0] >= limit);
+        return value[0] % length;
+      }
+
+      function finalDrawCanonicalLists(lists) {
+        const result = {};
+        FINAL_DRAW_KEYS.forEach(function (key) {
+          const seen = new Set();
+          if (!lists || !Array.isArray(lists[key])) throw new Error("Liste de hotte incomplète.");
+          result[key] = lists[key].map(function (entry) {
+            if (!entry || !Number.isSafeInteger(Number(entry.id)) || Number(entry.id) <= 0 ||
+                typeof entry.username !== "string" || !entry.username.trim() || entry.username.length > 200) {
+              throw new Error("Participant non identifiable.");
+            }
+            return { id: Number(entry.id), username: entry.username.trim() };
+          }).filter(function (entry) {
+            if (seen.has(entry.id)) return false;
+            seen.add(entry.id); return true;
+          }).sort(function (a,b) { return a.id - b.id; });
+        });
+        return result;
+      }
+
+      function finalDrawCompute(lists, randomIndex) {
+        const candidates = finalDrawCanonicalLists(lists);
+        const used = new Set();
+        const winners = {};
+        ["gold","silver","bronze"].forEach(function (key) {
+          const pool = candidates[key].filter(function (entry) { return !used.has(entry.id); });
+          const index = pool.length ? (randomIndex || finalDrawRandomIndex)(pool.length) : -1;
+          if (pool.length && (!Number.isInteger(index) || index < 0 || index >= pool.length)) throw new Error("Index de tirage invalide.");
+          winners[key] = pool.length ? pool[index] : null;
+          if (winners[key]) used.add(winners[key].id);
+        });
+        return { candidates: candidates, winners: winners,
+          souvenir: candidates.badge.filter(function (entry) { return !used.has(entry.id); }) };
+      }
+
+      function finalDrawValidate(payload) {
+        if (!payload || payload.v !== 1 || payload.kind !== "noelactif-2026-final-draw" ||
+            payload.by !== 112158 || !/^final26-[a-f0-9]{32}$/.test(payload.token || "") ||
+            !Number.isFinite(Date.parse(payload.at)) || Date.parse(payload.at) < FINAL_DRAW_START ||
+            !payload.winners || !payload.anomalies) throw new Error("Bulletin final invalide.");
+        const lists = finalDrawCanonicalLists(payload.candidates);
+        if (JSON.stringify(lists) !== JSON.stringify(payload.candidates)) throw new Error("Listes finales non canoniques.");
+        const used = new Set();
+        ["gold","silver","bronze"].forEach(function (key) {
+          const pool = lists[key].filter(function (a) { return !used.has(a.id); });
+          const winner = payload.winners[key];
+          if (!pool.length) {
+            if (winner !== null) throw new Error("Gagnant sans candidat.");
+            return;
+          }
+          if (!winner || !pool.some(function (a) { return a.id === winner.id && a.username === winner.username; })) {
+            throw new Error("Gagnant non éligible ou déjà récompensé.");
+          }
+          used.add(winner.id);
+        });
+        const souvenir = lists.badge.filter(function (entry) { return !used.has(entry.id); });
+        if (JSON.stringify(souvenir) !== JSON.stringify(payload.souvenir)) throw new Error("Liste souvenir incorrecte.");
+        return payload;
+      }
+
+      function finalDrawEncode(payload) {
+        return window.btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      }
+
+      function finalDrawDecode(value) {
+        return finalDrawValidate(JSON.parse(decodeURIComponent(escape(window.atob(value)))));
+      }
+
+      function finalDrawAuthorIsBipo($post) {
+        // Les informations de profil sont hors du contenu éditable du message.
+        const $profile = $post.children(".postprofile").add($post.children(".inner").children(".postprofile")).first();
+        const $name = $profile.find("dt strong, .postprofile-name").first();
+        if (!$name.length) throw new Error("Auteur du bulletin de tirage non identifiable : vérification manuelle indispensable.");
+        if ($name.text().trim().toLowerCase() !== "bipo") return false;
+        const link = $name.find("a[href], a").first().attr("href") || $name.closest("a[href]").attr("href");
+        if (link) {
+          const url = new URL(link, window.location.origin);
+          return url.origin === window.location.origin && /^\/u112158(?:[-/]|$)/.test(url.pathname);
+        }
+        // Le Forum des Forums peut masquer les liens de profil ; le pseudo
+        // exact est alors le seul champ auteur visible dans ce rendu.
+        return true;
+      }
+
+      function finalDrawRead(pages) {
+        const records = [];
+        const seen = new Set();
+        (pages || []).forEach(function (html) {
+          if (String(html).indexOf("TIRAGE FINAL]") < 0) return;
+          const doc = new DOMParser().parseFromString(String(html), "text/html");
+          $(doc).find(".post").each(function () {
+            const $post = $(this);
+            const $body = $post.find(".postbody").first();
+            const $copy = ($body.length ? $body : $post).clone();
+            $copy.find("blockquote,.quote,.signature,.signature_div").remove();
+            const text = pageText($copy);
+            if (!text.includes(FINAL_DRAW_MARKER)) return;
+            if (!finalDrawAuthorIsBipo($post)) return; // ne pas accepter les bulletins écrits par un membre ordinaire
+            const postId = Number(String($post.attr("id") || "").replace(/^p/, ""));
+            const m = text.match(/(?:^|\n)\s*Données du tirage\s*:\s*([A-Za-z0-9+/=]+)\s*(?:\n|$)/);
+            if (!Number.isSafeInteger(postId) || postId < 1 || !m) throw new Error("Bulletin officiel illisible : vérification manuelle indispensable.");
+            if (seen.has(postId)) return;
+            seen.add(postId);
+            records.push({ postId: postId, payload: finalDrawDecode(m[1]) });
+          });
+        });
+        records.sort(function (a,b) { return a.postId - b.postId; });
+        return { official: records[0] || null, conflict: records.length > 1 &&
+          records.some(function (r) { return finalDrawEncode(r.payload) !== finalDrawEncode(records[0].payload); }) };
+      }
+
+      function finalDrawSafeName(name) {
+        return String(name).replace(/[\[\]]/g, function (c) { return c === "[" ? "［" : "］"; }).replace(/[\r\n]/g, " ");
+      }
+
+      function finalDrawBBCode(payload) {
+        const lines = ["[center][size=20][color=#961613][b] LES GAGNANTS DE NOËLACTIF 2026 [/b][/color][/size][/center]", "",
+          "Les Lutins ont procédé aux trois tirages au sort de la grande loterie de Noël !", ""];
+        ["gold","silver","bronze"].forEach(function (key) {
+          const winner = payload.winners[key];
+          lines.push("[b]" + FINAL_DRAW_LABELS[key] + " — " + FINAL_DRAW_CREDITS[key].toLocaleString("fr-FR") + " crédits[/b]",
+            winner ? "[url=https://forum.forumactif.com/u" + winner.id + "][b]" + finalDrawSafeName(winner.username) + "[/b][/url]" : "Aucun participant éligible restant.", "");
+        });
+        lines.push("[b]Hotte souvenir — badge Noëlactif 2026[/b]",
+          payload.souvenir.length ? payload.souvenir.map(function (entry) {
+            return "[url=https://forum.forumactif.com/u" + entry.id + "]" + finalDrawSafeName(entry.username) + "[/url]";
+          }).join(", ") : "Aucun badge souvenir distinct à attribuer.", "", "Félicitations à tous les participants !");
+        return lines.join("\n");
+      }
+
+      function finalDrawMessage(payload) {
+        return [FINAL_DRAW_MARKER, "Tirage officiel — archive privée de l’équipe",
+          "Date du tirage : " + payload.at, "Jeton du tirage : " + payload.token,
+          "Données du tirage : " + finalDrawEncode(payload)].join("\n");
+      }
+
+      function finalDrawPending() {
+        const raw = localStorage.getItem(FINAL_DRAW_PENDING_KEY);
+        if (!raw) return null;
+        const pending = JSON.parse(raw);
+        finalDrawValidate(pending.payload);
+        if (typeof pending.attempted !== "boolean") throw new Error("Tirage local illisible.");
+        return pending;
+      }
+
+      function finalDrawSavePending(pending) {
+        localStorage.setItem(FINAL_DRAW_PENDING_KEY, JSON.stringify(pending));
+      }
+
+      function finalDrawCheckRegistry(pages) {
+        // La lecture d’une page de connexion ou d’une erreur ne doit jamais lever le verrou.
+        if (!Array.isArray(pages) || !pages.length || !pages.some(function (html) {
+          return new DOMParser().parseFromString(String(html), "text/html").querySelector(".post");
+        })) throw new Error("Registre privé sans messages lisibles.");
+        // Une division du registre privé n'a pas la même chaîne que le registre public.
+        // Ne pas décider sur une archive incomplète : l'équipe doit alors indiquer la suite.
+        if (rotationSuccessorTopicId(pages, CONFIG.remoteLog.registryTopicId) ||
+            pages.some(function (html) {
+              const doc = new DOMParser().parseFromString(String(html), "text/html");
+              return $(doc).find(".post .content, .postbody").toArray().some(function (node) {
+                const $copy = $(node).clone();
+                $copy.find("blockquote,.quote,.signature,.signature_div").remove();
+                return /ce sujet a ete automatiquement divise/i.test($copy.text().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," "));
+              });
+            })) throw new Error("Registre privé divisé : la suite doit être contrôlée avant tout tirage.");
+        const result = finalDrawRead(pages);
+        const previous = localStorage.getItem(FINAL_DRAW_CONFIRMED_KEY);
+        if (previous) {
+          const remembered = finalDrawValidate(JSON.parse(previous));
+          if (!result.official || finalDrawEncode(remembered) !== finalDrawEncode(result.official.payload)) {
+            finalDrawConflict = true;
+            throw new Error("Un tirage déjà confirmé a disparu ou a changé dans le registre. Aucun nouveau tirage autorisé.");
+          }
+        }
+        finalDrawOfficial = result.official;
+        finalDrawConflict = result.conflict;
+        if (finalDrawOfficial && !finalDrawConflict) {
+          localStorage.setItem(FINAL_DRAW_CONFIRMED_KEY, JSON.stringify(finalDrawOfficial.payload));
+          const pending = finalDrawPending();
+          if (pending && pending.payload.token === finalDrawOfficial.payload.token) localStorage.removeItem(FINAL_DRAW_PENDING_KEY);
+        }
+        return result;
+      }
+
+      function finalDrawAnalyze() {
+        return $.when(fetchRegistryPages(), fetchRotationRegistryPages()).then(function (pages, rotationPages) {
+          finalDrawCheckRegistry(pages);
+          buildRegistryLists(pages, rotationPages);
+          finalDrawSnapshot = {
+            candidates: finalDrawCanonicalLists(buildRegistryLists.candidates),
+            anomalies: $.extend({}, buildRegistryLists.anomalies)
+          };
+          $("#noelactif-final-anomaly-details").text((buildRegistryLists.anomalyDetails || []).join("\n") || "Aucune anomalie de ce type détectée.");
+          return finalDrawSnapshot;
+        });
+      }
+
+      function finalDrawFingerprint(snapshot) {
+        return JSON.stringify(snapshot);
+      }
+
+      function finalDrawCreate(snapshot) {
+        const calc = finalDrawCompute(snapshot.candidates);
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return finalDrawValidate({
+          v: 1, kind: "noelactif-2026-final-draw", by: 112158,
+          at: new Date().toISOString(),
+          token: "final26-" + Array.from(bytes, function (n) { return n.toString(16).padStart(2, "0"); }).join(""),
+          candidates: calc.candidates, anomalies: snapshot.anomalies, winners: calc.winners, souvenir: calc.souvenir
+        });
+      }
+
+      function finalDrawPublish(pending) {
+        if (!finalDrawCanPublish() || finalDrawOfficial || finalDrawConflict || pending.attempted ||
+            currentForumPause() > Date.now() || registryCooldownRemaining() > 0 ||
+            journalPublicationInProgress || allocationPublicationInProgress || (state.pendingJournal && !state.pendingJournal.suspended) || (state.pendingJournalQueue || []).length) {
+          throw new Error("Publication non autorisée ou délai de sécurité actif.");
+        }
+        return getPostingForm("/post?t=" + CONFIG.remoteLog.registryTopicId + "&mode=reply").then(function (formData) {
+          formData = prepareCentralRotationPostingForm(formData, CONFIG.remoteLog.registryTopicId);
+          if (!finalDrawCanPublish() || currentForumPause() > Date.now() || registryCooldownRemaining() > 0 ||
+              journalPublicationInProgress || allocationPublicationInProgress || (state.pendingJournal && !state.pendingJournal.suspended) || (state.pendingJournalQueue || []).length) throw new Error("Publication momentanément indisponible.");
+          // Le tirage est figé AVANT la requête ; un accusé perdu n'autorise aucun autre POST.
+          pending.attempted = true;
+          finalDrawSavePending(pending);
+          state.lastRegistryPostAt = Date.now(); saveState();
+          return submitForumPost(formData, "", finalDrawMessage(pending.payload));
+        }).then(function () {
+          state.lastRegistryPostAt = Date.now(); saveState();
+          const wait = $.Deferred();
+          window.setTimeout(wait.resolve, 1500);
+          return wait.promise();
+        }).then(function () {
+          return fetchRegistryPages().then(finalDrawCheckRegistry);
+        });
+      }
+
+      function finalDrawRender() {
+        const $panel = $("#noelactif-final-draw");
+        if (!$panel.length) return;
+        let pending = null, localError = false;
+        try { pending = finalDrawPending(); } catch (error) { localError = true; }
+        const report = finalDrawOfficial && finalDrawOfficial.payload;
+        const chosen = report || (pending && pending.payload) || finalDrawSimulation;
+        const lists = (report && report.candidates) || (pending && pending.payload.candidates) ||
+          (finalDrawSimulation && finalDrawSimulation.candidates) || (finalDrawSnapshot && finalDrawSnapshot.candidates);
+        FINAL_DRAW_KEYS.forEach(function (key) {
+          $panel.find("[data-final-count='" + key + "']").text(lists ? lists[key].length + " participant(s)" : "—");
+          const winner = chosen && chosen.winners[key];
+          $panel.find("[data-final-winner='" + key + "']").text(key === "badge"
+            ? (chosen ? chosen.souvenir.length + " badge(s) bleu(s)" : "Sans tirage")
+            : chosen ? (winner ? winner.username + " — ID " + winner.id : "Aucun éligible") : "—");
+        });
+        const anomaly = finalDrawSnapshot && finalDrawSnapshot.anomalies;
+        $panel.find("#noelactif-final-anomalies").text(anomaly
+          ? "Dépôts écartés : " + anomaly.rejected + " ; copies privées manquantes : " + anomaly.missingRegistry + " ; crédits manuels à vérifier : " + anomaly.manual + "."
+          : "Analyse préalable des deux registres nécessaire.");
+        $panel.find("#noelactif-final-window").text((finalDrawIsOpen() ? "Période de tirage ouverte." : "Tirage officiel disponible le 1er janvier 2027 à 00h00 (Paris).") + " Lancement officiel réservé à Bipo ; contrôle et simulation accessibles à l’équipe.");
+        $panel.find("#noelactif-final-mode").text(finalDrawConflict ? "CONFLIT : vérification manuelle obligatoire"
+          : report ? "TIRAGE OFFICIEL ENREGISTRÉ — message n° " + finalDrawOfficial.postId
+          : pending ? "TIRAGE FIGÉ — " + (pending.attempted ? "confirmation en attente, aucun renvoi" : "publication à confirmer")
+          : finalDrawSimulation ? (finalDrawSimulation.fictional ? "SIMULATION FICTIVE — aucun résultat officiel" : "SIMULATION — aucun résultat officiel") : "Aucun résultat chargé");
+        $panel.find("#noelactif-final-analyze").prop("disabled", finalDrawBusy);
+        $panel.find("#noelactif-final-simulate").prop("disabled", finalDrawBusy || !finalDrawSnapshot || Boolean(report) || Boolean(pending) || finalDrawConflict);
+        $panel.find("#noelactif-final-demo").prop("disabled", finalDrawBusy || Boolean(report) || Boolean(pending) || finalDrawConflict || localError);
+        $panel.find("#noelactif-final-official").prop("disabled", finalDrawBusy || !finalDrawCanPublish() ||
+          !finalDrawSnapshot || Boolean(report) || finalDrawConflict || localError || Boolean(pending && pending.attempted))
+          .text(pending ? "Publier le tirage déjà figé" : "Lancer les trois tirages au sort");
+        $panel.find("#noelactif-final-export").prop("disabled", !report || finalDrawConflict);
+        $panel.find("#noelactif-final-bbcode").prop("hidden", !report || finalDrawConflict).val(report && !finalDrawConflict ? finalDrawBBCode(report) : "");
+        if (localError) $panel.find("#noelactif-final-status").text("Tirage local illisible : arrêt de sécurité.");
+      }
+
+      function finalDrawRunAction(action) {
+        if (!isDebugOwner() || finalDrawBusy) return;
+        finalDrawBusy = true; finalDrawRender();
+        const $status = $("#noelactif-final-status").text("Vérification en cours…");
+        $.Deferred().resolve().then(action).done(function (message) {
+          $status.text(message || "Vérification terminée.");
+        }).fail(function (err) {
+          $status.text("Opération interrompue : " + readableLotteryError(err) + ". Aucun nouveau tirage automatique.");
+        }).always(function () {
+          finalDrawBusy = false; finalDrawRender();
+        });
+      }
+
+      function ensureFinalDrawPanel() {
+        if ($("#noelactif-final-draw").length) { finalDrawRender(); return; }
+        const $host = $("#noelactif-debug-panel").first();
+        if (!$host.length) return;
+        const $panel = $("<section>", { id:"noelactif-final-draw" }).css({marginTop:"16px", padding:"14px", border:"1px solid #c9953e",borderRadius:"8px"});
+        $("<h3>").text("Tirages au sort — Noëlactif 2026").appendTo($panel);
+        $("<p>", {id:"noelactif-final-window",class:"noelactif-note"}).appendTo($panel);
+        const $table = $("<table>").css({width:"100%",margin:"10px 0"}).appendTo($panel);
+        const colors={gold:"#B8860B",silver:"#808080",bronze:"#8B4513",badge:"#961613"};
+        const images={gold:"15",silver:"14",bronze:"16",badge:"13"};
+        FINAL_DRAW_KEYS.forEach(function (key) {
+          const $row = $("<tr>").appendTo($table);
+          $("<td>").append($("<img>",{src:"https://i38.servimg.com/u/f38/11/01/36/00/hotte-"+images[key]+".png",width:45,height:45,alt:FINAL_DRAW_LABELS[key]})).appendTo($row);
+          $("<td>").append($("<b>").css("color",colors[key]).text(FINAL_DRAW_LABELS[key]),
+            $("<div>").text(key==="badge"?"Badge souvenir":FINAL_DRAW_CREDITS[key]+" crédits")).appendTo($row);
+          $("<td>",{"data-final-count":key}).text("—").appendTo($row);
+          $("<td>",{"data-final-winner":key}).text("—").appendTo($row);
+        });
+        $("<p>",{id:"noelactif-final-anomalies",class:"noelactif-note"}).appendTo($panel);
+        const $details=$("<details>").appendTo($panel);
+        $("<summary>").text("Détail des anomalies à contrôler").appendTo($details);
+        $("<pre>",{id:"noelactif-final-anomaly-details"}).css({whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:"200px",overflow:"auto"}).text("Analyse nécessaire.").appendTo($details);
+        $("<p>",{id:"noelactif-final-mode"}).css({fontWeight:"bold"}).appendTo($panel);
+        const $actions=$("<div>").css({display:"flex",flexWrap:"wrap",gap:"8px"}).appendTo($panel);
+        function button(id,label,fn) {
+          return $("<button>",{type:"button",id:id,class:"noelactif-button"}).text(label).on("click",fn).appendTo($actions);
+        }
+        button("noelactif-final-analyze","Analyser les registres",function () {
+          finalDrawRunAction(function () {
+            finalDrawSnapshot=null; finalDrawSimulation=null;
+            return finalDrawAnalyze().then(function () { return "Registres analysés. Vérifie les anomalies avant le tirage officiel."; });
+          });
+        });
+        button("noelactif-final-demo","Simuler avec des exemples fictifs",function () {
+          if (!isDebugOwner() || finalDrawBusy || finalDrawOfficial || finalDrawPending() || finalDrawConflict) return;
+          const a={id:900000001,username:"Lutin fictif A"}, b={id:900000002,username:"Lutin fictif B"},
+            c={id:900000003,username:"Lutin fictif C"}, d={id:900000004,username:"Lutin fictif D"};
+          finalDrawSimulation=finalDrawCompute({gold:[a,b],silver:[a,b,c],bronze:[a,b,c,d],badge:[a,b,c,d]});
+          finalDrawSimulation.fictional=true;
+          finalDrawRender();
+          $("#noelactif-final-status").text("Exemples inventés, sans aucun compte réel, sans publication et sans attribution.");
+        });
+        button("noelactif-final-simulate","Simuler les trois tirages",function () {
+          if (!isDebugOwner() || !finalDrawSnapshot || finalDrawBusy || finalDrawOfficial || finalDrawPending() || finalDrawConflict) return;
+          finalDrawSimulation=finalDrawCompute(finalDrawSnapshot.candidates);
+          finalDrawRender();
+          $("#noelactif-final-status").text("Simulation locale uniquement : aucune publication ni attribution.");
+        });
+        button("noelactif-final-official","Lancer les trois tirages au sort",function () {
+          if (!finalDrawCanPublish() || !finalDrawSnapshot || finalDrawBusy || finalDrawOfficial || finalDrawConflict) return;
+          const original = finalDrawFingerprint(finalDrawSnapshot);
+          if (!window.confirm("Confirmer le tirage officiel ?\nOrdre : or, argent, bronze.\nLes gagnants précédents sont exclus.\nConfirme uniquement après avoir contrôlé les anomalies et les ajouts manuels. Les résultats seront enregistrés dans le registre privé des hottes.")) return;
+          finalDrawRunAction(function () {
+            function operation() {
+              return finalDrawAnalyze().then(function (snapshot) {
+                if (finalDrawOfficial || finalDrawConflict) return "Un tirage est déjà présent dans le registre. Aucun nouveau tirage.";
+                if (finalDrawFingerprint(snapshot) !== original) throw new Error("Les listes ont changé : contrôler à nouveau avant de tirer.");
+                let pending = finalDrawPending();
+                if (pending && pending.attempted) return "Envoi déjà tenté : vérifier le registre, ne pas refaire le tirage.";
+                if (pending && finalDrawFingerprint({candidates:pending.payload.candidates,anomalies:pending.payload.anomalies}) !== original) throw new Error("Le tirage figé ne correspond plus aux listes : intervention manuelle.");
+                if (!finalDrawCanPublish() || currentForumPause() > Date.now() || registryCooldownRemaining() > 0 || journalPublicationInProgress || allocationPublicationInProgress || (state.pendingJournal && !state.pendingJournal.suspended) || (state.pendingJournalQueue || []).length) throw new Error("Attends la fin des publications ou de la pause serveur.");
+                if (!pending) {
+                  if (!["gold","silver","bronze"].some(function (key) { return snapshot.candidates[key].length; })) throw new Error("Aucun candidat aux hottes de crédits : contrôle manuel nécessaire.");
+                  pending = {payload:finalDrawCreate(snapshot),attempted:false};
+                  finalDrawSavePending(pending);
+                }
+                finalDrawSimulation=null;
+                return finalDrawPublish(pending).then(function (result) {
+                  return result.conflict ? "Plusieurs bulletins différents : ne publie pas d’annonce ; contrôle manuel."
+                    : result.official ? "Tirage officiel confirmé dans le registre privé."
+                    : "Message non confirmé : les résultats sont figés, vérifie le registre sans relancer.";
+                });
+              });
+            }
+            // Verrou inter-onglets quand disponible. Les autres appareils ne sont
+            // pas atomiquement verrouillables ; le registre est vérifié à nouveau.
+            if (window.navigator.locks && window.navigator.locks.request) {
+              return window.navigator.locks.request(FINAL_DRAW_PENDING_KEY, operation);
+            }
+            return operation();
+          });
+        });
+        button("noelactif-final-export","Exporter les résultats",function () {
+          if (!isDebugOwner() || !finalDrawOfficial || finalDrawConflict) return;
+          const payload=finalDrawOfficial.payload;
+          const blob=new Blob([JSON.stringify({postId:finalDrawOfficial.postId, ...payload, bbcode:finalDrawBBCode(payload)},null,2)],{type:"application/json;charset=utf-8"});
+          const url=URL.createObjectURL(blob);
+          const $link=$("<a>",{href:url,download:"noelactif-2026-tirage-final.json"}).appendTo("body");
+          $link.get(0).click();
+          $link.remove();
+          window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
+        });
+        $("<p>",{id:"noelactif-final-status",class:"noelactif-note",role:"status"}).appendTo($panel);
+        $("<textarea>",{id:"noelactif-final-bbcode",readonly:true,rows:10,hidden:true, "aria-label":"BBCode de l’annonce des gagnants"}).css({width:"100%",marginTop:"10px"}).appendTo($panel);
+        $host.append($panel);
+        finalDrawRender();
       }
 
       function registryCooldownRemaining() {
