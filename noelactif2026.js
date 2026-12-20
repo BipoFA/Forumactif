@@ -336,6 +336,7 @@ $(function () {
       let centrallyCheckedSpinDay = null;
       let centrallyBlockedSpinDay = null;
       let centralSyncInProgress = false;
+      let allocationPublicationInProgress = false;
       let centralRewardTickets = [];
       let centralVerificationError = "";
       let forumReadQueue = $.Deferred().resolve().promise();
@@ -761,6 +762,7 @@ $(function () {
           pendingAllocation: null,
           pendingJournal: null,
           pendingJournalQueue: [],
+          unresolvedJournalCopies: [],
           lastRegistryPostAt: null,
           recoveryRequestSentAt: null,
           manualAdjustments: [],
@@ -1268,7 +1270,7 @@ $(function () {
         return (
           /noelactif\s*2026/i.test(heading)
           && /participation\s+des\s+membres/i.test(heading)
-          && /NOELACTIF 2026\s*[—-]\s*ROTATION CENTRALE/i.test(text)
+          && /NOELACTIF 2026\s*[—-]\s*(?:ROTATION CENTRALE|DÉPÔT CENTRAL)/i.test(text)
         );
       }
 
@@ -1422,13 +1424,19 @@ $(function () {
             }
           });
 
-          return Object.keys(canonicalByDay)
+          const canonical = Object.keys(canonicalByDay)
             .map(function (day) {
               return canonicalByDay[day];
             })
             .sort(function (a, b) {
               return a.day - b.day;
             });
+          if (allocationWindowIsOpen() || allocationWindowIsPast() || state.pendingAllocation ||
+              pages.some(function (html) { return String(html).indexOf("DÉPÔT CENTRAL") >= 0; })) {
+            canonical.publicLedger = publicDepositLedger(pages, memberId, canonical);
+          }
+          canonical.activeTopicId = pages.activeTopicId;
+          return canonical;
         });
       }
 
@@ -1518,7 +1526,7 @@ $(function () {
           const memberDeposits = [];
           (registryPages || []).forEach(function (html) {
             registryEntriesFromPage(html).forEach(function (entry) {
-              if (entry.id === Number(member.id)) {
+              if (entry.id === Number(member.id) && !entry.publicToken) {
                 memberDeposits.push(entry);
                 Object.keys(entry.tags).forEach(function (key) {
                   if (entry.tags[key]) {
@@ -1606,7 +1614,7 @@ $(function () {
             // sans publier une nouvelle rotation ni ajouter de nouveau gain.
             // L'import de l'archive seule ne doit pas créer un ancien
             // message de journal sur un appareil qui vient d'être connecté.
-            if (!state.topicId && !state.pendingJournal
+            if (!allocationWindowIsOpen() && !allocationPublicationInProgress && !state.topicId && !state.pendingJournal
                 && centralEntries.some(function (entry) { return !entry.archived; })) {
               const recoveredEntry = mergedHistory[mergedHistory.length - 1];
               state.pendingJournal = {
@@ -1625,7 +1633,7 @@ $(function () {
             }
           }
 
-          if (canReadPrivateRegistry && keys.length) {
+          if (canReadPrivateRegistry && keys.length && !centralEntries.publicLedger) {
             state.allocations = [{
               keys: keys,
               cost: allocationCost(keys),
@@ -1635,8 +1643,13 @@ $(function () {
             }];
           }
 
+          if (centralEntries.publicLedger) {
+            reconcilePublicDeposits(centralEntries.publicLedger, centralEntries, keys);
+          }
           saveState();
           return {
+            publicLedger: centralEntries.publicLedger,
+            activeTopicId: centralEntries.activeTopicId,
             imported: imported,
             rotations: mergedHistory.length,
             balance: state.balance,
@@ -1993,13 +2006,13 @@ $(function () {
         };
       }
 
-      function createJournalTopic(entry, isFallback) {
+      function createJournalTopic(entry, isFallback, message) {
         const member = getMember();
         const subject = "[Noëlactif 2026] Journal — "
           + member.username
           + " — ID "
           + member.id
-          + (isFallback ? " — secours jour " + entry.day : "");
+          + (isFallback ? (entry ? " — secours jour " + entry.day : " — secours dépôt") : "");
 
         return getPostingForm("/post?f=" + CONFIG.remoteLog.privateForumId + "&mode=newtopic")
           .then(function (formData) {
@@ -2008,7 +2021,7 @@ $(function () {
               state.pendingJournal.privatePostAttempted = true;
               saveState();
             }
-            return submitForumPost(journalForm, subject, makePrivateMessage(entry));
+            return submitForumPost(journalForm, subject, message || makePrivateMessage(entry));
           })
           .then(function (result) {
             if (!result.topicId) {
@@ -2064,16 +2077,16 @@ $(function () {
           });
       }
 
-      function publishPrivateLog(entry) {
+      function publishPrivateLog(entry, message) {
         if (!remoteLoggingIsAvailable()) {
           return $.Deferred().resolve({ mode: "simulation locale", topicId: null }).promise();
         }
 
         if (!state.topicId) {
-          return createJournalTopic(entry, false);
+          return createJournalTopic(entry, false, message);
         }
 
-        return replyToJournal(entry).catch(function (error) {
+        return replyToJournal(entry, message).catch(function (error) {
           if (state.pendingJournal && state.pendingJournal.privatePostAttempted) {
             return $.Deferred().reject(error).promise();
           }
@@ -2085,7 +2098,7 @@ $(function () {
           state.topicId = null;
           state.journalOwnerId = null;
           saveState();
-          return createJournalTopic(entry, true);
+          return createJournalTopic(entry, true, message);
         });
       }
 
@@ -2150,6 +2163,171 @@ $(function () {
         return day + "/12/2026";
       }
 
+      // V16 : un dépôt public vérifiable, puis deux copies privées.
+      // Aucun lien du forum bénéficiaire ni motif d'ajout manuel n'est public.
+      function publicDepositEntries(pages) {
+        const entries = [];
+        (pages || []).forEach(function (html) {
+          if (String(html).indexOf("CENTRAL]") < 0) return;
+          const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+          let $posts = $(doc).find(".post");
+          if (!$posts.length) $posts = $(doc).find(".postbody");
+          $posts.each(function () {
+            const $post = $(this);
+            const $copy = $post.clone();
+            $copy.find("blockquote,.quote,.signature,.signature_div").remove();
+            const t = pageText($copy);
+            const marker = "[NOELACTIF 2026 — DÉPÔT CENTRAL]";
+            if (t.indexOf(marker) < 0) return;
+            const body = t.slice(t.indexOf(marker) + marker.length);
+            function field(label) {
+              const m = body.match(new RegExp("(?:^|\\n)\\s*" + label + "\\s*:\\s*([^\\n]+)"));
+              return m ? m[1].trim() : "";
+            }
+            const id = Number(field("Identifiant"));
+            const token = field("Jeton du dépôt");
+            const keys = field("Hottes").split(",").map(function (k) { return k.trim(); });
+            const cost = Number(field("Tickets déposés"));
+            const manual = field("Crédit manuel cumulé");
+            const manualTotal = Number(manual);
+            const postIdSource = String($post.attr("id") || $post.find("[id^='p']").first().attr("id")
+              || $post.find("a[name^='p']").first().attr("name") || "");
+            const postMatch = postIdSource.match(/^p?(\d+)$/i);
+            if (!Number.isSafeInteger(id) || id < 1 || !postMatch
+                || !new RegExp("^" + id + "-depot-[0-9]+-[a-z0-9]+$").test(token)
+                || !keys.length || keys.some(function (k) { return !CONFIG.prizes[k]; })
+                || new Set(keys).size !== keys.length || cost !== allocationCost(keys)
+                || !/^\d+$/.test(manual) || !Number.isSafeInteger(manualTotal) || manualTotal < 0) return;
+            entries.push({ id: id, username: field("Membre") || "Membre", token: token,
+              keys: keys, cost: cost, manualTotal: manualTotal, postId: Number(postMatch[1]),
+              submittedAt: field("Date du dépôt") });
+          });
+        });
+        return entries;
+      }
+
+      function publicDepositLedger(pages, memberId, rotations, parsedEntries) {
+        const total = rotations.reduce(function (sum, entry) { return sum + rotationTotalTickets(entry); }, 0);
+        const accepted = [], rejected = [], seen = new Set(), keys = new Set();
+        let spent = 0, manualTotal = 0;
+        (parsedEntries || publicDepositEntries(pages)).filter(function (e) { return e.id === Number(memberId); })
+          .sort(function (a,b) { return a.postId - b.postId; }).forEach(function (e) {
+            if (seen.has(e.token)) return;
+            seen.add(e.token);
+            const credit = Math.max(manualTotal, e.manualTotal);
+            if (e.keys.some(function (k) { return keys.has(k); }) || spent + e.cost > total + credit) {
+              rejected.push(e);
+              return;
+            }
+            e.balanceBefore = total + credit - spent;
+            e.balanceAfter = e.balanceBefore - e.cost;
+            accepted.push(e);
+            e.keys.forEach(function (k) { keys.add(k); });
+            spent += e.cost;
+            manualTotal = credit;
+          });
+        return { accepted: accepted, rejected: rejected, keys: Array.from(keys), spent: spent, manualTotal: manualTotal };
+      }
+
+      function publicAllocationState(e) {
+        return { keys: e.keys, cost: e.cost, publicToken: e.token, submittedAt: e.submittedAt,
+          publicationMode: "registre général confirmé", topicId: CONFIG.remoteLog.rotationTopicId };
+      }
+
+      function manualCreditTotal() {
+        return (state.manualAdjustments || []).reduce(function (sum, entry) {
+          return sum + (Number(entry.tickets) || 0);
+        }, 0);
+      }
+
+      function queueAllocationCopies(pending) {
+        const base = Math.max(Date.now(), Number(state.lastRegistryPostAt) || 0);
+        state.pendingJournalQueue = state.pendingJournalQueue || [];
+        ["allocationRegistry", "allocationJournal"].forEach(function (kind, i) {
+          state.pendingJournalQueue.push({ kind: kind, message: pending.privateMessage,
+            publicToken: pending.token, dueAt: base + (i + 1) * CONFIG.remoteLog.registryCooldownMs });
+        });
+      }
+
+      function reconcilePublicDeposits(ledger, rotations, privateKeys) {
+        const pending = state.pendingAllocation;
+        if (pending && pending.token) {
+          const confirmed = ledger.accepted.find(function (e) { return e.token === pending.token; });
+          if (confirmed) {
+            pending.privateMessage = pending.privateMessage
+              .replace(/Solde avant le dépôt : \d+ tickets/, "Solde avant le dépôt : " + confirmed.balanceBefore + " tickets")
+              .replace(/Solde restant : \d+ tickets/, "Solde restant : " + confirmed.balanceAfter + " tickets");
+            queueAllocationCopies(pending);
+            state.pendingAllocation = null;
+          } else if (ledger.rejected.some(function (e) { return e.token === pending.token; })) {
+            state.pendingAllocation = null;
+          }
+        }
+        // Avant la période des hottes, garder strictement le solde V15.
+        if (!ledger.accepted.length && !ledger.rejected.length && !allocationWindowIsOpen()
+              && !allocationWindowIsPast()) return;
+        const legacy = (state.allocations || []).filter(function (e) { return !e.publicToken; });
+        const legacyKeys = Array.from(new Set(legacy.reduce(function (a,e) { return a.concat(e.keys || []); }, []).concat(
+          isDebugOwner() ? privateKeys || [] : []))).filter(function (k) { return ledger.keys.indexOf(k) < 0; });
+        state.allocations = (legacyKeys.length ? [{ keys: legacyKeys, cost: allocationCost(legacyKeys),
+          publicationMode: "dépôts antérieurs" }] : []).concat(ledger.accepted.map(publicAllocationState));
+        const official = rotations.reduce(function (sum,e) { return sum + rotationTotalTickets(e); }, 0);
+        state.balance = Math.max(0, official + Math.max(manualCreditTotal(), ledger.manualTotal) - ledger.spent - allocationCost(legacyKeys));
+      }
+
+      function makePublicDepositMessage(pending) {
+        const member = getMember();
+        const illustrations = {
+          gold: { image: "hotte-15.png", label: "Hotte d’or", color: "#B8860B" },
+          silver: { image: "hotte-14.png", label: "Hotte d’argent", color: "#808080" },
+          bronze: { image: "hotte-16.png", label: "Hotte de bronze", color: "#8B4513" },
+          badge: { image: "hotte-13.png", label: "Hotte souvenir", color: "#961613" }
+        };
+        const cells = ["gold", "silver", "bronze", "badge"].filter(function (key) {
+          return pending.keys.indexOf(key) !== -1;
+        }).map(function (key) {
+          const hotte = illustrations[key];
+          const cost = CONFIG.prizes[key].cost;
+          return [
+            "[td style=\"padding:0 8px; text-align:center;\"][img(45px,45px)]https://i38.servimg.com/u/f38/11/01/36/00/" + hotte.image + "[/img]",
+            "[color=" + hotte.color + "][b]" + hotte.label + "[/b][/color]",
+            "[size=12]" + cost + (cost === 1 ? " ticket" : " tickets") + "[/size][/td]"
+          ].join("\n");
+        });
+        const date = new Date(pending.date);
+        const displayDate = Number.isFinite(date.getTime())
+          ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" }).format(date)
+          : String(pending.date);
+        return [
+          "[table style=\"width:100%; max-width:650px; height:380px; margin:auto; border:2px solid #c9953e; border-radius:8px; background-image:url(https://i.servimg.com/u/f38/11/01/36/00/call_a10.png); background-position:center; background-size:cover; background-repeat:no-repeat;\"][tr][td style=\"height:88px; padding:0 55px; color:#ffe4a3; vertical-align:middle;\"]",
+          "[center][size=18] [b]UN NOUVEAU DÉPÔT DANS LES HOTTES ![/b] [/size][/center]",
+          "[/td][/tr][tr][td style=\"height:225px; padding:0 68px; color:#392313; vertical-align:middle;\"]",
+          "[center][size=16][color=#176238][b]" + member.username + "[/b][/color] vient de déposer ses tickets dans les hottes du Père Noël ![/size]",
+          "",
+          "[size=18][color=#961613][b] " + pending.cost + (pending.cost === 1 ? " ticket déposé" : " tickets déposés") + " [/b][/color][/size]",
+          "",
+          "[table style=\"margin:10px auto;\"][tr]",
+          ...cells,
+          "[/tr][/table]",
+          "",
+          "[size=12][color=#8a6a43][i]Les Lutins ont soigneusement consigné son dépôt dans le grand registre de l’atelier.[/i][/color][/size][/center]",
+          "[/td][/tr][tr][td style=\"height:67px; padding:6px 75px 28px; color:#8a6a43; vertical-align:top;\"]",
+          "[center][size=10][color=#8a6a43]Dépôt enregistré le " + displayDate + ".[/color][/size][/center]",
+          "[/td][/tr][/table]",
+          "",
+          "[table style=\"display:none; width:0; height:0; margin:0; padding:0;\"][tr][td style=\"display:none; color:#fff4d2; font-size:1px; line-height:0;\"]",
+          "[NOELACTIF 2026 — DÉPÔT CENTRAL]",
+          "Membre : " + member.username,
+          "Identifiant : " + member.id,
+          "Date du dépôt : " + pending.date,
+          "Hottes : " + pending.keys.join(","),
+          "Tickets déposés : " + pending.cost,
+          "Crédit manuel cumulé : " + pending.manualTotal,
+          "Jeton du dépôt : " + pending.token,
+          "[/td][/tr][/table]"
+        ].join("\n");
+      }
+
       function makeAllocationMessage(keys, cost) {
         const member = getMember();
         const lines = [
@@ -2189,6 +2367,11 @@ $(function () {
           "/post?t=" + CONFIG.remoteLog.registryTopicId + "&mode=reply"
         )
           .then(function (formData) {
+            formData = prepareCentralRotationPostingForm(formData, CONFIG.remoteLog.registryTopicId);
+            if (state.pendingJournal) {
+              state.pendingJournal.privatePostAttempted = true;
+              saveState();
+            }
             return submitForumPost(formData, "", message);
           })
           .then(function () {
@@ -2299,6 +2482,7 @@ $(function () {
           const usernameMatch = text.match(/Membre\s*:\s*([^\n]+)/i);
           const idMatch = text.match(/Identifiant\s*:\s*(\d+)/i);
           const depositDateMatch = text.match(/Date du dépôt\s*:\s*([^\n]+)/i);
+          const publicTokenMatch = text.match(/Jeton du dépôt\s*:\s*([^\s]+)/i);
           const remainingMatch = text.match(/Solde restant\s*:\s*(\d+)\s*tickets?/i);
           if (!usernameMatch || !idMatch) {
             return;
@@ -2306,6 +2490,7 @@ $(function () {
 
           entries.push({
             username: usernameMatch[1].trim(),
+            publicToken: publicTokenMatch ? publicTokenMatch[1] : "",
             id: Number(idMatch[1]),
             depositAt: depositDateMatch
               ? parseForumDateTime(depositDateMatch[1])
@@ -2791,7 +2976,7 @@ $(function () {
             const memberDeposits = [];
             registryPages.forEach(function (html) {
               registryEntriesFromPage(html).forEach(function (entry) {
-                if (entry.id === Number(memberId)) {
+                if (entry.id === Number(memberId) && !entry.publicToken) {
                   memberDeposits.push(entry);
                   Object.keys(entry.tags).forEach(function (key) {
                     if (entry.tags[key]) {
@@ -2801,7 +2986,9 @@ $(function () {
                 }
               });
             });
-            const keys = Object.keys(depositedKeys);
+            const ledger = publicDepositLedger(rotationPages, memberId, history);
+            const legacyKeys = Object.keys(depositedKeys).filter(function (k) { return ledger.keys.indexOf(k) < 0; });
+            const keys = legacyKeys.concat(ledger.keys);
             const won = history.reduce(function (total, entry) {
               return total + rotationTotalTickets(entry);
             }, 0);
@@ -2840,6 +3027,7 @@ $(function () {
             restoredState.simulatedDay = lastDay;
             restoredState.balance = Math.max(
               0,
+              ledger.accepted.length ? won + Math.max(manuallyAdded, ledger.manualTotal) - deposited :
               lastDeposit
                 ? lastDeposit.remainingBalance
                   + gainsAfterLastDeposit
@@ -2871,13 +3059,13 @@ $(function () {
             });
             restoredState.manualAdjustments = manualAdjustments;
             if (keys.length) {
-              restoredState.allocations = [{
-                keys: keys,
-                cost: deposited,
+              restoredState.allocations = (legacyKeys.length ? [{
+                keys: legacyKeys,
+                cost: allocationCost(legacyKeys),
                 submittedAt: new Date().toISOString(),
                 publicationMode: "registre central restauré",
                 topicId: CONFIG.remoteLog.registryTopicId
-              }];
+              }] : []).concat(ledger.accepted.map(publicAllocationState));
             }
 
             return {
@@ -2892,6 +3080,7 @@ $(function () {
               rotations: history.length,
               won: won,
               manuallyAdded: manuallyAdded,
+              publicManualCredit: ledger.manualTotal,
               deposited: deposited,
               balance: restoredState.balance,
               hottes: keys.length
@@ -2906,7 +3095,7 @@ $(function () {
         }, 50);
       }
 
-      function buildRegistryLists(pages) {
+      function buildRegistryLists(pages, rotationPages) {
         const lists = {
           gold: {},
           silver: {},
@@ -2914,9 +3103,12 @@ $(function () {
           badge: {}
         };
         let deposits = 0;
+        const privateTokens = new Set();
+        const anomalies = { rejected: 0, missingRegistry: 0, manual: 0 };
 
         pages.forEach(function (html) {
           registryEntriesFromPage(html).forEach(function (entry) {
+            if (rotationPages && entry.publicToken) { privateTokens.add(entry.publicToken); return; }
             deposits += 1;
             Object.keys(lists).forEach(function (key) {
               if (entry.tags[key]) {
@@ -2929,6 +3121,28 @@ $(function () {
           });
         });
 
+        if (rotationPages) {
+          const publicEntries = publicDepositEntries(rotationPages);
+          const rotations = {};
+          rotationPages.forEach(function (html) {
+            rotationEntriesFromPage(html).forEach(function (e) {
+              (rotations[e.id] || (rotations[e.id] = [])).push(e);
+            });
+          });
+          Array.from(new Set(publicEntries.map(function (e) { return e.id; }))).forEach(function (id) {
+            const byDay = {};
+            archivedRotationEntriesFor(id).concat(rotations[id] || []).sort(function (a,b) { return a.postId - b.postId; })
+              .forEach(function (e) { if (!byDay[e.day]) byDay[e.day] = e; });
+            const ledger = publicDepositLedger(rotationPages, id, Object.values(byDay), publicEntries);
+            anomalies.rejected += ledger.rejected.length;
+            if (ledger.manualTotal > 0) anomalies.manual += 1;
+            ledger.accepted.forEach(function (e) {
+              if (!privateTokens.has(e.token)) anomalies.missingRegistry += 1;
+              deposits += 1;
+              e.keys.forEach(function (k) { lists[k][id] = { id: id, username: e.username }; });
+            });
+          });
+        }
         Object.keys(lists).forEach(function (key) {
           const members = Object.keys(lists[key]).map(function (id) {
             return lists[key][id];
@@ -2947,6 +3161,7 @@ $(function () {
           $("[data-registry-list='" + key + "']").text(output);
         });
 
+        buildRegistryLists.anomalies = anomalies;
         return deposits;
       }
 
@@ -2984,6 +3199,15 @@ $(function () {
           }
           return;
         }
+        if (state.pendingJournal.suspended && (state.pendingJournal.publicToken ||
+            (state.pendingJournalQueue.length && (allocationWindowIsOpen() || allocationWindowIsPast())))) {
+          state.unresolvedJournalCopies = state.unresolvedJournalCopies || [];
+          state.unresolvedJournalCopies.push(state.pendingJournal);
+          state.pendingJournal = null;
+          saveState();
+          schedulePendingJournalPublication();
+          return;
+        }
         if (state.pendingJournal.suspended) {
           $("#noelactif-private-log").text(
             state.pendingJournal.message
@@ -2998,9 +3222,17 @@ $(function () {
           return;
         }
 
-        const delay = Math.max(0, Number(state.pendingJournal.dueAt) - Date.now());
+        const delay = Math.max(0, Number(state.pendingJournal.dueAt) - Date.now(),
+          state.pendingJournal.publicToken ? registryCooldownRemaining() : 0,
+          state.pendingJournal.publicToken ? currentForumPause() - Date.now() : 0);
         pendingJournalTimer = window.setTimeout(function () {
           pendingJournalTimer = null;
+          if (allocationPublicationInProgress || (state.pendingJournal.publicToken &&
+              (registryCooldownRemaining() > 0 || currentForumPause() > Date.now()))) {
+            state.pendingJournal.dueAt = Math.max(Date.now() + 1000, currentForumPause());
+            schedulePendingJournalPublication();
+            return;
+          }
           journalPublicationInProgress = true;
 
           const pending = state.pendingJournal;
@@ -3009,14 +3241,29 @@ $(function () {
               "Enregistrement du résultat dans ton journal…"
             );
           }
+          if (pending.publicToken && pending.privatePostAttempted) {
+            pending.suspended = true;
+            saveState();
+            journalPublicationInProgress = false;
+            schedulePendingJournalPublication();
+            return;
+          }
+          // Horodater aussi les échecs : aucun nouvel envoi à moins de 11 s.
+          if (pending.publicToken) {
+            state.lastRegistryPostAt = Date.now();
+            saveState();
+          }
           const publication = pending.kind === "rotation"
             ? publishPrivateLog(pending.entry)
-            : replyToJournal(null, pending.message);
+            : pending.kind === "allocationRegistry"
+              ? publishRegistryLog(pending.message)
+              : publishPrivateLog(null, pending.message);
 
           publication
             .done(function (result) {
               const message = pending.message;
               const kind = pending.kind;
+              if (pending.publicToken) state.lastRegistryPostAt = Date.now();
               state.pendingJournal = null;
               saveState();
               $("#noelactif-private-log").text(
@@ -3044,6 +3291,7 @@ $(function () {
                 || pending.retryCount >= 3;
               pending.dueAt = Math.max(Date.now() + 30000, currentForumPause());
               pending.lastError = readableLotteryError(error);
+              if (pending.publicToken) state.lastRegistryPostAt = Date.now();
               saveState();
               render();
               if (kind === "rotation") {
@@ -3061,9 +3309,7 @@ $(function () {
             })
             .always(function () {
               journalPublicationInProgress = false;
-              if (!state.pendingJournal || !state.pendingJournal.suspended) {
-                schedulePendingJournalPublication();
-              }
+              schedulePendingJournalPublication();
             });
         }, delay);
       }
@@ -3077,8 +3323,19 @@ $(function () {
         const allValidated = validated.length === Object.keys(CONFIG.prizes).length;
         const cooldownRemaining = registryCooldownRemaining();
         const cooldownSeconds = Math.ceil(cooldownRemaining / 1000);
-        const pendingAllocationJournal = state.pendingJournal
-          && state.pendingJournal.kind !== "rotation";
+        const pendingAllocationJournal = (state.pendingJournal && state.pendingJournal.kind !== "rotation")
+          || (state.pendingJournalQueue || []).some(function (p) { return !!p.publicToken; });
+        const waitingDeposit = !!state.pendingAllocation;
+        const $depositButton = $("#noelactif-submit-allocation");
+        if ($depositButton.data("noelactif-original-label") === undefined) {
+          $depositButton.data("noelactif-original-label", $depositButton.html());
+        }
+        if (waitingDeposit) {
+          $depositButton.text("Vérifier le dépôt en attente").data("noelactif-deposit-waiting", true);
+        } else if ($depositButton.data("noelactif-deposit-waiting")) {
+          $depositButton.html($depositButton.data("noelactif-original-label"))
+            .data("noelactif-deposit-waiting", false);
+        }
 
         synchronizeRegistryCountdown(cooldownRemaining);
         schedulePendingJournalPublication();
@@ -3097,22 +3354,27 @@ $(function () {
         $("#noelactif-submit-allocation").prop(
           "disabled",
           !isOpen
-          || allValidated
-          || !keys.length
-          || cost > state.balance
-          || cooldownRemaining > 0
-          || Boolean(pendingAllocationJournal)
+          || allocationPublicationInProgress || centralSyncInProgress || journalPublicationInProgress
+          || currentForumPause() > Date.now()
+          || (!waitingDeposit && (allValidated || !keys.length || cost > state.balance
+            || cooldownRemaining > 0 || Boolean(pendingAllocationJournal)))
         );
 
-        if (pendingAllocationJournal && cooldownRemaining > 0 && isOpen) {
+        if (waitingDeposit && isOpen) {
+          $("#noelactif-allocation-state").text("Dépôt en attente : vérifier son enregistrement avant tout nouvel envoi.");
+        } else if (pendingAllocationJournal && cooldownRemaining > 0 && isOpen) {
           $("#noelactif-allocation-state").text(
-            "Le dépôt est enregistré dans le registre central. Copie dans ton journal privé dans "
+            "Le dépôt est enregistré dans le registre central. Copies dans les registres privés : prochain envoi dans "
             + cooldownSeconds
             + (cooldownSeconds > 1 ? " secondes." : " seconde.")
           );
         } else if (pendingAllocationJournal && isOpen) {
           $("#noelactif-allocation-state").text(
-            "Publication du dépôt dans ton journal privé…"
+            "Publication des copies privées du dépôt…"
+          );
+        } else if ((state.unresolvedJournalCopies || []).some(function (p) { return !!p.publicToken; }) && isOpen) {
+          $("#noelactif-allocation-state").text(
+            "Ton dépôt est confirmé dans le registre général. Une copie privée reste à contrôler par les Lutins."
           );
         } else if (cooldownRemaining > 0 && isOpen) {
           $("#noelactif-allocation-state").text(
@@ -3735,14 +3997,17 @@ $(function () {
         );
         $button.prop("disabled", true);
 
-        fetchRegistryPages()
-          .done(function (pages) {
-            const deposits = buildRegistryLists(pages);
+        $.when(fetchRegistryPages(), fetchRotationRegistryPages())
+          .done(function (pages, rotationPages) {
+            const deposits = buildRegistryLists(pages, rotationPages);
             $("#noelactif-registry-status").text(
               deposits
               + " dépôt(s) analysé(s) sur "
               + pages.length
-              + " page(s). Les doublons sont retirés grâce à l’identifiant du membre."
+              + " page(s) privées + registre général. Les doublons sont retirés grâce à l’identifiant du membre. "
+              + (buildRegistryLists.anomalies ? "Dépôts publics écartés : " + buildRegistryLists.anomalies.rejected
+                + " ; copies privées manquantes : " + buildRegistryLists.anomalies.missingRegistry
+                + " ; membres avec crédit manuel à contrôler : " + buildRegistryLists.anomalies.manual + "." : "")
             );
             $analysis.get(0).scrollIntoView({
               behavior: "smooth",
@@ -3866,6 +4131,9 @@ $(function () {
               + " hotte(s). Solde restauré : "
               + result.balance
               + " ticket(s)."
+              + (result.publicManualCredit > result.manuallyAdded
+                ? " Attention : le crédit manuel déclaré au registre général dépasse les ajouts retrouvés dans les journaux. Vérifie ce compte avant d’utiliser le code."
+                : "")
             );
           })
           .fail(function (error) {
@@ -3958,10 +4226,20 @@ $(function () {
             return;
           }
 
+          const savedDeposit = state.pendingAllocation;
+          const savedCopies = [state.pendingJournal].concat(state.pendingJournalQueue || []).filter(function (p) { return p && p.publicToken; });
+          const savedUnresolved = state.unresolvedJournalCopies || [];
+          const savedCooldown = state.lastRegistryPostAt;
+          if (allocationPublicationInProgress || journalPublicationInProgress) throw new Error("Un envoi est en cours ; patiente avant la restauration.");
           state = $.extend(true, defaultState(), payload.state);
           state.pendingSpin = null;
-          state.pendingAllocation = null;
-          state.lastRegistryPostAt = null;
+          state.pendingAllocation = savedDeposit || null;
+          if (savedCopies.length) {
+            state.pendingJournal = savedCopies.shift();
+            state.pendingJournalQueue = savedCopies;
+          }
+          state.unresolvedJournalCopies = savedUnresolved;
+          state.lastRegistryPostAt = savedCooldown || null;
           currentRotation = 0;
           $("#noelactif-wheel")
             .css("transition", "none")
@@ -3991,107 +4269,98 @@ $(function () {
       $("input[name='noelactif-prize']").on("change", renderAllocation);
 
       $("#noelactif-submit-allocation").on("click", function () {
-        if (!allocationWindowIsOpen()) {
+        if (!allocationWindowIsOpen() || allocationPublicationInProgress || centralSyncInProgress
+            || journalPublicationInProgress || currentForumPause() > Date.now()) return;
+        if (!state.forumUrl) { openForumModal(false); return; }
+        if (!memberIsIdentified() && window.location.hostname === CONFIG.remoteLog.hostname) {
+          resolveForumMember().done(function () { $("#noelactif-submit-allocation").trigger("click"); });
           return;
         }
-
-        if (!state.forumUrl) {
-          openForumModal(false);
-          return;
-        }
-
-        if (registryCooldownRemaining() > 0) {
-          renderAllocation();
-          return;
-        }
-
-        if (
-          window.location.hostname === CONFIG.remoteLog.hostname
-          && !memberIsIdentified()
-        ) {
-          $("#noelactif-allocation-state").text(
-            "Identification du membre en cours…"
-          );
-          resolveForumMember()
-            .done(function () {
-              $("#noelactif-submit-allocation").trigger("click");
-            })
-            .fail(function (error) {
-              $("#noelactif-allocation-state").text(
-                "Impossible d’identifier le membre : " + String(error)
-              );
-            });
-          return;
-        }
-
         const keys = newlySelectedPrizeKeys();
         const cost = allocationCost(keys);
-
-        if (!keys.length || cost > state.balance) {
-          renderAllocation();
+        const oldPending = state.pendingAllocation;
+        const $status = $("#noelactif-allocation-state");
+        if (oldPending && !oldPending.token) {
+          $status.text("Un ancien dépôt non confirmé est en attente. Contacte les Lutins avant toute nouvelle validation.");
           return;
         }
-
-        const summary = keys.map(function (key) {
-          return "• " + CONFIG.prizes[key].label + " (" + CONFIG.prizes[key].cost + " tickets)";
-        }).join("\n");
-
-        if (!window.confirm(
-          "Confirmer le dépôt de ces tickets ?\n\n"
-          + summary
-          + "\n\nTickets à déposer : "
-          + cost
-          + " tickets"
-        )) {
-          return;
+        if (!oldPending && (registryCooldownRemaining() > 0 || state.pendingJournalQueue.length
+            || (state.pendingJournal && !state.pendingJournal.suspended)
+            || !keys.length || cost > state.balance)) return;
+        if (!oldPending && !window.confirm("Confirmer le dépôt ?\n\n" + keys.map(function (key) {
+          return CONFIG.prizes[key].label + " : " + CONFIG.prizes[key].cost + " tickets";
+        }).join("\n") + "\n\nTotal : " + cost + " tickets")) return;
+        if (!remoteLoggingIsAvailable()) {
+          state.balance -= cost;
+          state.allocations.push({keys: keys, cost: cost, publicationMode: "simulation locale"});
+          saveState(); render(); return;
         }
-
-        const message = makeAllocationMessage(keys, cost);
-        state.pendingAllocation = { keys: keys, cost: cost };
-        saveState();
-        $("#noelactif-submit-allocation").prop("disabled", true);
-        $("#noelactif-allocation-state").text("Enregistrement du dépôt dans le registre des hottes…");
-
-        publishRegistryLog(message)
-          .done(function (publication) {
-            state.balance -= cost;
-            state.lastRegistryPostAt = Date.now();
-            state.allocations = state.allocations || [];
-            state.allocations.push({
-              keys: keys,
-              cost: cost,
-              submittedAt: new Date().toISOString(),
-              publicationMode: publication.mode,
-              topicId: publication.topicId
-            });
-            state.pendingAllocation = null;
-            const journalCopy = remoteLoggingIsAvailable()
-              ? {
-                message: message,
-                dueAt: state.lastRegistryPostAt + CONFIG.remoteLog.registryCooldownMs
-              }
-              : null;
-            if (journalCopy) {
-              if (state.pendingJournal) {
-                state.pendingJournalQueue = state.pendingJournalQueue || [];
-                state.pendingJournalQueue.push(journalCopy);
-              } else {
-                state.pendingJournal = journalCopy;
-              }
-            }
-            saveState();
-            render();
-          })
-          .fail(function (error) {
-            state.pendingAllocation = null;
-            saveState();
-            renderAllocation();
-            $("#noelactif-allocation-state").text(
-              "Échec de la publication : "
-              + String(error)
-              + " Le dépôt n’a pas été validé et peut être renvoyé."
-            );
+        allocationPublicationInProgress = true;
+        renderAllocation();
+        $status.text("Vérification du registre général…");
+        let outcome = "";
+        function verify() {
+          return synchronizeParticipationFromCentral().then(function (result) {
+            if (!result.publicLedger) throw new Error("Lecture du registre général indisponible.");
+            return result;
           });
+        }
+        function delayedVerification() {
+          const d = $.Deferred();
+          window.setTimeout(function () { verify().done(d.resolve).fail(d.reject); }, 1500);
+          return d.promise();
+        }
+        verify().then(function (result) {
+          if (oldPending && !state.pendingAllocation) {
+            outcome = result.publicLedger.accepted.some(function (e) { return e.token === oldPending.token; })
+              ? "Dépôt confirmé ; copies privées programmées." : "Dépôt non retenu (hotte déjà validée ou solde insuffisant).";
+            return;
+          }
+          if (oldPending && oldPending.publicationAttempted) {
+            outcome = "Le dépôt n’est pas encore visible. Aucun nouvel envoi : vérifier à nouveau ou contacter les Lutins.";
+            return;
+          }
+          const chosen = oldPending ? oldPending.keys : keys;
+          const amount = allocationCost(chosen);
+          if (chosen.some(function (k) { return validatedPrizeKeys().indexOf(k) !== -1; }) || amount > state.balance) {
+            state.pendingAllocation = null; saveState();
+            outcome = "Dépôt annulé : ton solde ou les hottes validées ont changé.";
+            return;
+          }
+          if (registryCooldownRemaining() > 0 || !allocationWindowIsOpen()) throw new Error("Attends la fin du délai de sécurité.");
+          const member = getMember();
+          const pending = oldPending || {
+            keys: chosen, cost: amount, manualTotal: Math.max(manualCreditTotal(), result.publicLedger.manualTotal),
+            date: new Date().toISOString(),
+            token: member.id + "-depot-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12),
+            privateMessage: makeAllocationMessage(chosen, amount)
+          };
+          if (!oldPending) pending.privateMessage += "\nJeton du dépôt : " + pending.token;
+          state.pendingAllocation = pending; saveState();
+          const topicId = Number(result.activeTopicId);
+          if (!Number.isSafeInteger(topicId) || topicId < 1) throw new Error("Registre actif introuvable.");
+          return getPostingForm("/post?t=" + topicId + "&mode=reply").then(function (formData) {
+            formData = prepareCentralRotationPostingForm(formData, topicId);
+            if (!allocationWindowIsOpen() || currentForumPause() > Date.now()) throw new Error("Envoi momentanément indisponible.");
+            pending.publicationAttempted = true;
+            state.lastRegistryPostAt = Date.now(); saveState();
+            return submitForumPost(formData, "", makePublicDepositMessage(pending));
+          }).then(function () {
+            state.lastRegistryPostAt = Date.now(); saveState();
+            return delayedVerification();
+          }).then(function (confirmed) {
+            if (state.pendingAllocation) { outcome = "Dépôt en attente de confirmation ; aucun nouvel envoi."; }
+            else outcome = confirmed.publicLedger.accepted.some(function (e) { return e.token === pending.token; })
+              ? "Dépôt confirmé ; copies privées programmées." : "Dépôt non retenu (hotte déjà validée ou solde insuffisant).";
+          });
+        }).fail(function (error) {
+          outcome = "Vérification interrompue : " + readableLotteryError(error)
+            + ". Aucun nouveau débit sans confirmation du registre général.";
+        }).always(function () {
+          allocationPublicationInProgress = false;
+          render();
+          if (outcome) $status.text(outcome);
+        });
       });
 
       $("#noelactif-reset").on("click", function () {
