@@ -21,6 +21,112 @@
     el.onload = resolve; el.onerror = () => reject(new Error('Module indisponible : '+path));
     document.head.appendChild(el);
   });
+
+  /* Préférences individuelles : le premier message reste exclusivement réservé aux trames. */
+  function setupPreferences() {
+    const u = window._userdata || {}, uid = String(u.user_id || ''), main = String(cfg.registryPostId || '');
+    let registry;
+    try { registry = new URL(cfg.registryUrl || '', location.origin); } catch (_) { return; }
+    const topic = h => { try { const x = new URL(h,location.origin); return x.origin === location.origin && x.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|$)/)?.[1] || ''; } catch (_) { return ''; } };
+    const tid = topic(registry.href);
+    if (!/^[1-9]\d*$/.test(uid) || !/^[1-9]\d*$/.test(main) || !tid || window.top !== window) return;
+    const key = 'fdf-trames-personal-order-v1:' + uid, dateKey = key + ':date-mode', pendingKey = key + ':sync:' + tid;
+    const marker = 'FA_TEAM_PREFS_V1:', attemptKey = pendingKey + ':first-post-pending';
+    const read = (k,f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch (_) { return f; } };
+    const order = value => {
+      const out = Object.create(null);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+      for (const [k,v] of Object.entries(value).slice(0,200)) {
+        let scope; try { scope=JSON.parse(k); } catch (_) { continue; }
+        if (!Array.isArray(scope) || scope.length !== 3 || !['support','creactif','redactif'].includes(scope[0]) || !['categories','entries','hidden-categories','hidden-entries'].includes(scope[1]) || typeof scope[2] !== 'string' || scope[2].length > 160 || !Array.isArray(v)) continue;
+        out[k]=[...new Set(v.filter(x=>typeof x==='string' && x.length<=200))].slice(0,300);
+      }
+      return out;
+    };
+    const mode = v => v === 'today' ? 'today' : 'reference';
+    const local = () => ({order:order(read(key,{})),date:mode(localStorage.getItem(dateKey))});
+    const getPending = () => {const p=read(pendingKey,{});return p&&typeof p==='object'&&!Array.isArray(p)?p:{};};
+    const put = (k,v) => { if(localStorage.getItem(k)===v)return; localStorage.setItem(k,v); window.dispatchEvent(new StorageEvent('storage',{key:k,newValue:v})); };
+    const apply = p => { put(key,JSON.stringify(p.order)); put(dateKey,p.date); };
+    const merge = (base,p) => ({order:order(Object.hasOwn(p,'order')?p.order:base.order),date:mode(Object.hasOwn(p,'date')?p.date:base.date)});
+    const encode = p => marker+btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,uid,order:p.order,date:p.date})),x=>String.fromCharCode(x)).join(''));
+    const decode = raw => { try { if(!raw.startsWith(marker)||raw.length>45000)return null; const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.slice(marker.length)),c=>c.charCodeAt(0)))); return p.v===1&&p.uid===uid?{order:order(p.order),date:mode(p.date)}:null; } catch (_) { return null; } };
+    const emit = (state,message) => window.dispatchEvent(new CustomEvent('fa-team-preferences-status',{detail:{state,message}}));
+    async function request(h,params) {
+      const url=new URL(h,location.origin);
+      if(url.origin!==location.origin || (params && url.pathname!=='/post')) throw Error('Adresse native invalide.');
+      const r=await fetch(url.href,{method:params?'POST':'GET',body:params||undefined,credentials:'same-origin',cache:'no-store',redirect:'follow'});
+      if(!r.ok||new URL(r.url).origin!==location.origin)throw Error('Registre inaccessible.');
+      return {url:r.url,doc:new DOMParser().parseFromString(await r.text(),'text/html')};
+    }
+    function own(post) {
+      const links=post.querySelectorAll('p.author a[href],.postprofile dt a[href],.postprofile-name a[href],.postprofile .author a[href]');
+      return [...links].some(a=>{try{const x=new URL(a.getAttribute('href'),location.origin);return x.origin===location.origin&&x.pathname==='/u'+uid;}catch(_){return false;}});
+    }
+    async function scan() {
+      const queue=[registry.href], seen=new Set(), matches=[]; let first=true, total=1;
+      while(queue.length){
+        const h=queue.shift(), offset=new URL(h).pathname.match(/^\/t\d+p(\d+)/)?.[1]||'0';
+        if(seen.has(offset))continue;
+        if(seen.size>=60)throw Error('Pagination du registre trop longue.');
+        const {doc,url}=await request(h); if(topic(url)!==tid)throw Error('Sujet de registre inaccessible.');
+        if(first){if(!doc.querySelector('#p'+main+' .content code')?.textContent.trim().startsWith('FDF_TRAMES_V1')) throw Error('Registre principal non reconnu.');first=false;}
+        seen.add(offset);
+        for(const p of doc.querySelectorAll('.post[id]')){
+          const id=p.id.match(/^p(\d+)$/)?.[1]; if(!id||id===main||!own(p))continue;
+          const codes=p.querySelectorAll('.content code'); if(codes.length!==1)continue;
+          const raw=codes[0].textContent.replace(/\s/g,''); const value=decode(raw); if(value)matches.push({id,raw,value});
+        }
+        for(const el of doc.querySelectorAll('.pagination')){
+          const count=el.textContent.match(/Page\s*\d+\s*sur\s*(\d+)/i);if(count)total=Math.max(total,Number(count[1]));
+          for(const a of el.querySelectorAll('a[href]')){const addr=new URL(a.getAttribute('href'),location.origin);if(topic(addr.href)!==tid)continue;const n=addr.pathname.match(/^\/t\d+p(\d+)/)?.[1]||'0';if(!seen.has(n)){addr.hash='';addr.search='';queue.push(addr.href);}}
+        }
+      }
+      if(seen.size<total)throw Error('Indexation incomplète du registre.');
+      const unique=[...new Map(matches.map(p=>[p.id,p])).values()];
+      if(unique.length>1)throw Error('Plusieurs sauvegardes pour ce compte : vérification nécessaire.');
+      return unique[0]||null;
+    }
+    async function send(existing,payload){
+      const editing=!!existing, id=existing?.id;
+      if(editing&&id===main)throw Error('Le message principal est protégé.');
+      const {doc}=await request(editing?'/post?p='+id+'&mode=editpost':'/post?t='+tid+'&mode=reply');
+      const f=[...doc.forms].find(f=>new URL(f.getAttribute('action')||'',location.origin).pathname==='/post'&&f.method.toLowerCase()==='post'&&f.querySelector('[name=mode]')?.value===(editing?'editpost':'reply')&&f.querySelector(editing?'[name=p]':'[name=t]')?.value===(editing?id:tid)&&f.querySelector('textarea[name=message]')&&f.querySelector('[name=post]'));
+      if(!f)throw Error('Formulaire natif indisponible.');
+      if(editing&&(!f.querySelector('textarea[name=message]').value.replace(/\s/g,'').includes('[code]'+existing.raw+'[/code]')))throw Error('Le message de préférences a changé.');
+      const params=new URLSearchParams(new FormData(f,f.querySelector('[name=post]')));
+      params.set('message','Préférences individuelles de l’espace équipe. Ne pas modifier manuellement.\n\n[code]'+payload+'[/code]');
+      if(!editing)params.set('subject','Préférences individuelles – Espace équipe');
+      for(const field of ['modif_topic_title','disable_bbcode','disable_html','notify','post_icon','fileupload','filecomment','delete','preview','draft','add_file'])params.delete(field);
+      if(!editing){if(localStorage.getItem(attemptKey))throw Error('Une première publication reste à vérifier dans le registre.');localStorage.setItem(attemptKey,String(Date.now()));}
+      await request(f.getAttribute('action'),params);
+    }
+    let chain=Promise.resolve(),timer=0,lastRead=0;
+    const locked=fn=>{const job=()=>navigator.locks?.request?navigator.locks.request(pendingKey,fn):fn();const next=chain.then(job,job);chain=next.catch(()=>{});return next;};
+    async function sync(write){
+      if(write)emit('saving','Enregistrement des préférences…');
+      try{
+        const remote=await scan();if(remote)localStorage.removeItem(attemptKey);const pending=getPending(), dirty=Object.hasOwn(pending,'order')||Object.hasOwn(pending,'date');
+        const desired=merge(remote?.value||local(),pending);
+        if(remote||dirty)apply(desired);
+        if(write&&dirty){
+          const payload=encode(desired);if(payload.length>25000)throw Error('Préférences trop volumineuses.');
+          if(remote?.raw!==payload){await send(remote,payload); const verified=await scan();if(!verified||verified.raw!==payload)throw Error('Enregistrement non confirmé.');localStorage.removeItem(attemptKey);}
+          const latest=getPending();for(const k of ['order','date'])if(Object.hasOwn(pending,k)&&JSON.stringify(pending[k])===JSON.stringify(latest[k]))delete latest[k];
+          localStorage.setItem(pendingKey,JSON.stringify(latest));
+          if(Object.keys(latest).length) schedule();
+          emit('saved','Préférences enregistrées sur le forum.');
+        }else if(remote){emit('loaded','Préférences synchronisées.');}
+        lastRead=Date.now();
+      }catch(e){emit('error','Préférences conservées dans ce navigateur. '+e.message);}
+    }
+    function schedule(){clearTimeout(timer);timer=setTimeout(()=>locked(()=>sync(true)),800);}
+    window.FATeamPreferences={
+      pull(force=false){if(!force&&Date.now()-lastRead<15000)return Promise.resolve();return locked(()=>sync(Object.keys(getPending()).length>0));},
+      change(part,value){if(!['order','date'].includes(part))return;try{const p=getPending();p[part]=part==='order'?order(value):mode(value);localStorage.setItem(pendingKey,JSON.stringify(p));emit('saving','Enregistrement des préférences…');schedule();}catch(e){emit('error','Impossible de conserver les préférences.');}}
+    };
+  }
+
   const start = async () => {
     if (![1,2].includes(Number(window._userdata?.user_level))) return;
     const gate = document.getElementById('faTeamWorkspaceGate');
@@ -28,6 +134,7 @@
     const route = gate && validHub ? new URLSearchParams(location.search).get('faTeamTool') : null;
     try {
       await script('config.js');
+      setupPreferences();
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
         const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
         if (!response.ok) throw new Error('Page indisponible');
