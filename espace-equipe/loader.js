@@ -24,6 +24,7 @@
 
   /* Préférences individuelles : le premier message reste exclusivement réservé aux trames. */
   function setupPreferences() {
+    if(location.hostname!=='forum.forumactif.com' && cfg.personalPreferencesEnabled!==true) return;
     const u = window._userdata || {}, uid = String(u.user_id || ''), main = String(cfg.registryPostId || '');
     let registry;
     try { registry = new URL(cfg.registryUrl || '', location.origin); } catch (_) { return; }
