@@ -150,6 +150,7 @@
       } else {
         if (gate && validHub) await script('js/espace-equipe.js');
         if (window.top === window && cfg.interventionsEnabled === true) await script('js/interventions.js');
+        if (window.top === window && /^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname)) await script('js/moderation-sujets.js');
       }
     } catch (e) {
       const message = document.getElementById('faTeamWorkspaceMessage') || document.getElementById('faStaffToolGateMessage') || document.getElementById('faSuggestionsGate');
