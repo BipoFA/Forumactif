@@ -1,5 +1,5 @@
 /* Espace équipe — modération rapide de la liste des sujets, indépendante du menu de lecture. */
-(function(){
+(async function(){
 'use strict';
 const cfg=window.FATeamConfig, live=location.hostname==='forum.forumactif.com';
 if(!cfg?.enabled||window.top!==window||![1,2].includes(Number(window._userdata?.user_level))||!['forum.forumactif.com','xoumi.forumactif.com'].includes(location.hostname))return;
@@ -7,7 +7,7 @@ if(!cfg?.enabled||window.top!==window||![1,2].includes(Number(window._userdata?.
 if(live&&cfg.topicModerationEnabled!==true)return;
 if(cfg.topicModerationEnabled===false)return;
 const fm=location.pathname.match(/^\/f(\d+)(?:p\d+)?(?:-|$)/);if(!fm||document.getElementById('fa-qm-style'))return;
-const forum=fm[1],origin=location.origin,archiveMap={5:18,7:103,12:76,19:33,61:93,62:21,72:102,74:101,75:104,77:94};
+const forum=fm[1],origin=location.origin;let archiveMap={};if(live){try{const data=await window.FATeamArchives.read();archiveMap=Object.fromEntries(data.mappings.map(m=>[m.source,m.archive]));}catch(e){console.warn('[Espace équipe] Archives indisponibles :',e.message);}}
 const publicTrash=live?'11':'18',privateTrash=live?'66':'3';
 const url=h=>{const u=new URL(h,origin);if(u.origin!==origin)throw Error('Adresse hors du forum.');return u;};
 const topic=h=>{try{return url(h).pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|$)/)?.[1]||'';}catch(_){return '';}};
@@ -39,8 +39,8 @@ async function restoreArchive(id,record){const doc=await topicDoc(id,true),sourc
 function lockedRow(row){const dl=row.querySelector('dl'),d=row.querySelector('dd.dterm');return /(?:topic|subject)[_-]locked|\?lock(?:[\x22\x27#)]|$)/i.test(dl?.getAttribute('style')||'')||/verrouill|locked/i.test(d?.getAttribute('title')||'');}
 const mapped=live?String(archiveMap[forum]||''):'';
 const children=[...document.querySelectorAll('a.forumtitle[href]')].filter(a=>/archiv|termin[ée]es|tutoriels retirés/i.test(a.textContent)).map(a=>({id:fid(a.getAttribute('href')),name:a.textContent.trim()})).filter(a=>a.id&&a.id!==forum);
-const knownDest=[...new Map((mapped?[{id:mapped,name:'Forum d’archives'}]:children).map(a=>[a.id,a])).values()];
-const forumTrail=[...document.querySelectorAll('.sub-header-path a.nav,.pathname-box a.nav,.breadcrumbs a.nav')].map(a=>({id:fid(a.getAttribute('href')),name:a.textContent.trim()})).filter(x=>x.id);const trail=[...new Map(forumTrail.map(x=>[x.id,x])).values()],here=trail.find(x=>x.id===forum),parent=trail.slice(0,trail.findIndex(x=>x.id===forum)).at(-1);const inverse=live?Object.entries(archiveMap).filter(([src,dest])=>String(dest)===forum).map(([src])=>({id:src})):[];const archiveSources=inverse.length?inverse:(here&&parent&&/archiv|termin[ée]es|tutoriels retirés/i.test(here.name)?[parent]:[]);
+const knownDest=[...new Map((mapped?[{id:mapped,name:'Forum d’archives'}]:live?[]:children).map(a=>[a.id,a])).values()];
+const forumTrail=[...document.querySelectorAll('.sub-header-path a.nav,.pathname-box a.nav,.breadcrumbs a.nav')].map(a=>({id:fid(a.getAttribute('href')),name:a.textContent.trim()})).filter(x=>x.id);const trail=[...new Map(forumTrail.map(x=>[x.id,x])).values()],here=trail.find(x=>x.id===forum),parent=trail.slice(0,trail.findIndex(x=>x.id===forum)).at(-1);const inverse=live?Object.entries(archiveMap).filter(([src,dest])=>String(dest)===forum).map(([src])=>({id:src})):[];const archiveSources=live?inverse:(here&&parent&&/archiv|termin[ée]es|tutoriels retirés/i.test(here.name)?[parent]:[]);
 for(const row of document.querySelectorAll('li.row')){
  const link=row.querySelector('a.topictitle[href]'),d=row.querySelector('dd.dterm');if(!link||!d)continue;const id=topic(link.getAttribute('href'));if(!id||id===protectedTopic||d.querySelector('.fa-qm'))continue;
  const bar=document.createElement('div'),editor=document.createElement('div'),status=document.createElement('span');bar.className='fa-qm';editor.className='fa-qm-editor';editor.hidden=true;status.className='fa-qm-status';status.hidden=true;status.setAttribute('role','status');bar.append(status);let busy=false,uncertain=false,completed=false,trashDestination="",archiveRecord=null,undo;const buttons=[];
