@@ -1,7 +1,7 @@
 /* Chargement de l'espace équipe. La configuration et les permissions résident sur le forum. */
 (function () {
   'use strict';
-  const cfg = window.FATeamConfig;
+  let cfg = window.FATeamConfig;
   if (!cfg || cfg.enabled !== true || !['xoumi.forumactif.com','forum.forumactif.com'].includes(location.hostname) || /^\/admin(?:\/|$)/.test(location.pathname)) return;
   if (window.__faTeamLoaderStarted) return;
   window.__faTeamLoaderStarted = true;
@@ -74,7 +74,7 @@
         if(first){if(!doc.querySelector('#p'+main+' .content code')?.textContent.trim().startsWith('FDF_TRAMES_V1')) throw Error('Registre principal non reconnu.');first=false;}
         seen.add(offset);
         for(const p of doc.querySelectorAll('.post[id]')){
-          const id=p.id.match(/^p(\d+)$/)?.[1]; if(!id||id===main||!own(p))continue;
+          const id=p.id.match(/^p(\d+)$/)?.[1]; if(!id||id===main||(location.hostname==='forum.forumactif.com'&&id==='3263513')||!own(p))continue;
           const codes=p.querySelectorAll('.content code'); if(codes.length!==1)continue;
           const raw=codes[0].textContent.replace(/\s/g,''); const value=decode(raw); if(value)matches.push({id,raw,value});
         }
@@ -90,7 +90,7 @@
     }
     async function send(existing,payload){
       const editing=!!existing, id=existing?.id;
-      if(editing&&id===main)throw Error('Le message principal est protégé.');
+      if(editing&&(id===main||(location.hostname==='forum.forumactif.com'&&id==='3263513')))throw Error('Le message principal est protégé.');
       const {doc}=await request(editing?'/post?p='+id+'&mode=editpost':'/post?t='+tid+'&mode=reply');
       const f=[...doc.forms].find(f=>new URL(f.getAttribute('action')||'',location.origin).pathname==='/post'&&f.method.toLowerCase()==='post'&&f.querySelector('[name=mode]')?.value===(editing?'editpost':'reply')&&f.querySelector(editing?'[name=p]':'[name=t]')?.value===(editing?id:tid)&&f.querySelector('textarea[name=message]')&&f.querySelector('[name=post]'));
       if(!f)throw Error('Formulaire natif indisponible.');
@@ -135,6 +135,7 @@
     const route = gate && validHub ? new URLSearchParams(location.search).get('faTeamTool') : null;
     try {
       await script('config.js');
+      cfg = window.FATeamConfig;
       setupPreferences();
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
         const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
