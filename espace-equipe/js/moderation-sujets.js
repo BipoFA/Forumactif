@@ -1,6 +1,7 @@
 /* Espace équipe — modération rapide de la liste des sujets, indépendante du menu de lecture. */
 (async function(){
 'use strict';
+try{
 const cfg=window.FATeamConfig, live=location.hostname==='forum.forumactif.com';
 if(!cfg?.enabled||window.top!==window||![1,2].includes(Number(window._userdata?.user_level))||!['forum.forumactif.com','xoumi.forumactif.com'].includes(location.hostname))return;
 // Production FdF : uniquement les comptes staff ayant le lien natif de modération du forum.
@@ -81,4 +82,5 @@ for(const row of document.querySelectorAll('li.row')){
  undo=add('undo','Annuler le déplacement',()=>run(async()=>{if(!completed)return;if(archiveRecord){try{const reverse=archiveRecord.reverse;await restoreArchive(id,archiveRecord);resetCompleted(reverse?'Désarchivage annulé. État initial restauré.':'Archivage annulé. État initial restauré.');}catch(e){row.dataset.faQmMoved='archive-pending';show('Restauration incomplète : '+e.message,true);}return;}if(!trashDestination)return;await move(id,forum,trashDestination);resetCompleted('Déplacement annulé. Sujet restauré.');},true,true));undo.classList.add('fa-qm-undo');undo.append(document.createTextNode('Annuler le déplacement'));undo.hidden=true;
  if(buttons.length===1&&buttons[0]===undo)continue;bar.append(editor);d.append(bar);
 }
+}finally{document.dispatchEvent(new Event('fa-qm-ready'));}
 })();
