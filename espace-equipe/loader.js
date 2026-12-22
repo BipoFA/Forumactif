@@ -16,6 +16,18 @@
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
   if (base.href !== allowedBase) return;
+  // Évite le flash des anciens outils pendant l’initialisation de la liste des sujets.
+  const forumList = location.hostname === 'forum.forumactif.com' && window.top === window && /^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname);
+  let qmMask, qmObserver, qmTimer;
+  function releaseTopicMask(){clearTimeout(qmTimer);qmObserver?.disconnect();qmMask?.remove();qmMask=null;}
+  function maskLegacyTools(){
+    if(!forumList || qmMask || ![1,2].includes(Number(window._userdata?.user_level)))return;
+    qmMask=document.createElement('style');qmMask.id='fa-qm-loading-mask';qmMask.textContent='li.row .outils-mod{display:none!important}';(document.head||document.documentElement).append(qmMask);
+    // La règle définitive du module prend le relais dès l’insertion de sa première barre.
+    qmObserver=new MutationObserver(()=>{if(document.querySelector('li.row .fa-qm'))releaseTopicMask();});qmObserver.observe(document.documentElement,{childList:true,subtree:true});
+    qmTimer=setTimeout(releaseTopicMask,12000);
+  }
+  maskLegacyTools();
   const script = path => new Promise((resolve,reject) => {
     const el = document.createElement('script'); el.src = assetUrl(path).href;
     el.onload = resolve; el.onerror = () => reject(new Error('Module indisponible : '+path));
@@ -129,7 +141,10 @@
   }
 
   const start = async () => {
-    if (![1,2].includes(Number(window._userdata?.user_level))) return;
+    if (![1,2].includes(Number(window._userdata?.user_level))) {releaseTopicMask();return;}
+    maskLegacyTools();
+    if(forumList){const forum=location.pathname.match(/^\/f(\d+)/)?.[1];const native=[...document.querySelectorAll('a[href]')].some(a=>{try{const u=new URL(a.getAttribute('href'),location.origin);return /^\/modcp(?:\.forum)?$/.test(u.pathname)&&u.searchParams.get('f')===forum;}catch(e){return false;}});if(!native)releaseTopicMask();}
+    document.addEventListener('fa-qm-ready',releaseTopicMask,{once:true});
     const gate = document.getElementById('faTeamWorkspaceGate');
     const validHub = cfg.hubPath && new URL(cfg.hubPath,location.origin).pathname === location.pathname;
     const route = gate && validHub ? new URLSearchParams(location.search).get('faTeamTool') : null;
@@ -150,10 +165,11 @@
         }
       } else {
         if (gate && validHub) await script('js/espace-equipe.js');
-        if (window.top === window && cfg.interventionsEnabled === true) await script('js/interventions.js');
         if (window.top === window && /^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname)) await script('js/moderation-sujets.js');
+        if (window.top === window && cfg.interventionsEnabled === true) await script('js/interventions.js');
       }
     } catch (e) {
+      releaseTopicMask();
       const message = document.getElementById('faTeamWorkspaceMessage') || document.getElementById('faStaffToolGateMessage') || document.getElementById('faSuggestionsGate');
       if (message) message.textContent = 'Impossible de charger l’outil. Actualisez la page.';
       console.error('[Espace équipe]', e);
