@@ -45,19 +45,19 @@
  const previewExpanded=new Set();
  const catStyle={'Fréquentes':['#54b4d9','M4 5h16v12H9l-5 4zM8 10h8M8 13h5'],'Entraide':['#84c754','M4 5h16v12H9l-5 4zM8 10h8M8 13h5'],'Relances':['#ecb520','M3 12a9 9 0 1 0 2-6L3 8M3 3v5h5M12 7v5l3 2'],'Suggestion':['#ecb520','M9 18h6M10 21h4M8 15c-4-4-2-11 4-11s8 7 4 11l-1 3H9z'],'Commandes':['#ecb520','M4 7h16v13H4zM8 7V4h8v3M4 12h16'],'Modération':['#84c754','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16h0'],'Signalements':['#e9553c','M5 3v18M5 4h14l-3 5 3 5H5'],'Rédaction':['#54b4d9','M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3']};
  function previewCategory(name,group,filter){const box=document.createElement('details'),head=document.createElement('summary'),items=document.createElement('div'),icon=document.createElement('span'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path'),style=catStyle[name]||catStyle['Fréquentes'],key=group+'/'+name;box.className='tr-intervention-category';box.style.setProperty('--cat-color',style[0]);icon.className='tr-intervention-cat-icon';svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',style[1]);svg.append(path);icon.append(svg);head.append(icon,document.createTextNode(name));items.className='tr-personal-items';box.open=!!filter||previewExpanded.has(key);box.append(head,items);box.addEventListener('toggle',()=>{if(filter||!box.isConnected)return;if(box.open)previewExpanded.add(key);else previewExpanded.delete(key);});return {box,head,items};}
- // Le Support constitue le socle de modération des Créactifs et des Rédactifs.
+ // Le Support constitue le socle commun des Créactifs et des Rédactifs.
  function personalCatalog(data,group){
   const own=data.catalogs[group]||[];
   if(!['creactif','redactif'].includes(group))return own;
-  const shared=data.catalogs.support?.find(c=>c.name==='Modération');
-  if(!shared?.entries?.length)return own;
-  const specific=own.find(c=>c.name==='Modération'),entries=[...(specific?.entries||[])];
-  const byId=new Map(data.templates.map(t=>[t.id,t]));
-  const ids=new Set(entries.map(e=>e.id)),label=e=>e.label||byId.get(e.id)?.label||e.id;
-  const labels=new Set(entries.map(e=>label(e).trim().toLocaleLowerCase('fr')));
-  for(const e of shared.entries){if(ids.has(e.id)||!byId.has(e.id))continue;const text=label(e),key=text.trim().toLocaleLowerCase('fr');entries.push({...e,label:labels.has(key)?text+' (Support)':text});ids.add(e.id);labels.add(key);}
-  const merged={...(specific||shared),entries};
-  return specific?own.map(c=>c===specific?merged:c):[...own,merged];
+  const result=own.map(c=>({...c,entries:[...c.entries]})),byId=new Map(data.templates.map(t=>[t.id,t]));
+  const ids=new Set(result.flatMap(c=>c.entries.map(e=>e.id))),label=e=>e.label||byId.get(e.id)?.label||e.id;
+  for(const shared of data.catalogs.support||[]){
+   let target=result.find(c=>c.name===shared.name),entries=target?.entries||[];
+   const labels=new Set(entries.map(e=>label(e).trim().toLocaleLowerCase('fr')));
+   for(const e of shared.entries||[]){if(ids.has(e.id)||!byId.has(e.id))continue;const text=label(e),key=text.trim().toLocaleLowerCase('fr');entries.push({...e,label:labels.has(key)?text+' (Support)':text});ids.add(e.id);labels.add(key);}
+   if(!target&&entries.length)result.push({...shared,entries});
+  }
+  return result;
  }
  function renderPersonal(){const cat=q('trPersonalGroup').value,container=q('trPersonalList'),preview=q('trPersonalPreview'),scroll=container.scrollTop,previewScroll=preview.scrollTop,filter=q('trPreviewSearch').value.toLocaleLowerCase('fr').trim();container.replaceChildren();preview.replaceChildren();const byId=new Map(data.templates.map(t=>[t.id,t])),scope=scopeKey(cat,'categories'),hideCats=scopeKey(cat,'hidden-categories'),categories=ordered(personalCatalog(data,cat),scope,c=>c.name),categoryIds=categories.map(c=>c.name);
  function categoryNode(name){const box=document.createElement('section'),head=document.createElement('div'),items=document.createElement('div');box.className='tr-personal-category';head.className='tr-personal-category-head';head.textContent=name;items.className='tr-personal-items';box.append(head,items);return {box,head,items};}
