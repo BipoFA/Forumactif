@@ -129,12 +129,36 @@ for(const row of reading?[readRow]:document.querySelectorAll('li.row')){
  const refreshLink=document.createElement('a');if(reading){refreshLink.className='fa-qm-refresh';refreshLink.href=location.href;refreshLink.textContent='Actualiser le sujet';refreshLink.hidden=true;row.append(refreshLink);heading.after(row);}
  if(reading){
   qstyle.textContent+=' .post.fa-qm-extract-pending,.post.fa-qm-extracted{background-color:rgb(255,206,206)!important}.post.fa-qm-extract-pending{outline:2px dashed #e9553c;outline-offset:-2px;cursor:progress}.post.fa-qm-extract-pending .fa-qm-extract{cursor:progress}.fa-qm-extract[aria-disabled=true]{cursor:default;opacity:.5}.fa-qm-extract img{vertical-align:middle}';
+  // Une file par sujet : seuls les boutons de division restent utilisables pendant le traitement.
+  const extractQueue=[];let extracting=false;
+  const extractLabel=(job,text)=>{job.control.title=text;job.control.setAttribute('aria-label',text);job.icon.title=text;job.icon.alt=text;};
+  const preventExit=e=>{if(extracting){e.preventDefault();e.returnValue='';}};
+  async function drainExtractions(){
+   if(extracting||busy||!extractQueue.length)return;
+   extracting=true;busy=true;buttons.forEach(b=>b.disabled=true);editor.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);window.addEventListener('beforeunload',preventExit);
+   let done=0,failed=0,unknown=0;
+   try{
+    while(extractQueue.length){
+     const job=extractQueue.shift(),{p,pid,control,label}=job;let sent=false;
+     extractLabel(job,'Déplacement en cours…');show('Extraction : '+(done+failed+unknown+1)+'/'+(done+failed+unknown+1+extractQueue.length)+' — '+extractQueue.length+' en attente.');
+     try{
+      await extractOnePost(id,pid,()=>{sent=true;});p.classList.add('removed','fa-qm-extracted');extractLabel(job,'Message déplacé dans la corbeille de modération');done++;
+     }catch(err){
+      if(!sent){failed++;control.removeAttribute('aria-disabled');extractLabel(job,label+' — '+err.message);}else{unknown++;extractLabel(job,'Extraction à vérifier dans la corbeille — '+err.message);}
+      moveToast('Message n°'+pid+' : '+err.message,true);
+     }finally{p.classList.remove('fa-qm-extract-pending');p.removeAttribute('aria-busy');}
+    }
+   }finally{
+    extracting=false;busy=false;window.removeEventListener('beforeunload',preventExit);buttons.forEach(b=>b.disabled=uncertain||(completed&&b!==undo));editor.querySelectorAll('button,input,select').forEach(b=>b.disabled=uncertain||completed);
+    show(done+' message(s) extrait(s)'+(failed?' — '+failed+' échec(s)':'')+(unknown?' — '+unknown+' à vérifier dans la corbeille':'')+'.',!!(failed||unknown));
+   }
+  }
   for(const a of document.querySelectorAll('.post a[href*="mode=delete"]')){
    let u;try{u=url(a.getAttribute('href'));}catch(e){continue;}const p=a.closest('.post[id]'),pid=p?.id.match(/^p(\d+)$/)?.[1];if(!pid||u.pathname!=='/post'||u.searchParams.get('mode')!=='delete'||u.searchParams.get('p')!==pid)continue;
    const img=a.querySelector('img.i_icon_delete');if(pid===firstPid||!img||!canSplit){a.remove();continue;}
    const control=document.createElement('a'),icon=img.cloneNode(true),label='Déplacer ce message dans la corbeille de modération';control.className='fa-qm-extract';control.href='#';control.setAttribute('role','button');control.setAttribute('aria-label',label);control.title=label;icon.classList.remove('i_icon_delete');icon.alt=label;icon.title=label;control.append(icon);a.replaceWith(control);
    control.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();control.click();}});control.addEventListener('auxclick',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
-   control.addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();if(busy||completed||uncertain||control.getAttribute('aria-disabled')==='true')return;busy=true;buttons.forEach(b=>b.disabled=true);control.setAttribute('aria-disabled','true');p.classList.add('fa-qm-extract-pending');p.setAttribute('aria-busy','true');control.title='Déplacement en cours…';control.setAttribute('aria-label',control.title);icon.title=control.title;icon.alt=control.title;let sent=false;try{await extractOnePost(id,pid,()=>{sent=true;});p.classList.add('removed','fa-qm-extracted');control.title='Message déplacé dans la corbeille de modération';control.setAttribute('aria-label',control.title);icon.title=control.title;icon.alt=control.title;}catch(err){moveToast(err.message,true);if(!sent){control.removeAttribute('aria-disabled');control.title=label;}else{control.title='Extraction à vérifier dans la corbeille';}control.setAttribute('aria-label',control.title);icon.title=control.title;icon.alt=control.title;}finally{p.classList.remove('fa-qm-extract-pending');p.removeAttribute('aria-busy');busy=false;buttons.forEach(b=>b.disabled=uncertain||(completed&&b!==undo));}},true);
+   control.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if((busy&&!extracting)||completed||uncertain||control.getAttribute('aria-disabled')==='true')return;control.setAttribute('aria-disabled','true');p.classList.add('fa-qm-extract-pending');p.setAttribute('aria-busy','true');const job={p,pid,control,icon,label};extractLabel(job,'Extraction en attente…');extractQueue.push(job);void drainExtractions();},true);
   }
  }
 
