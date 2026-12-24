@@ -51,7 +51,7 @@ async function syncReadingTopic(id,kind,before,confirmed){
 async function extractOnePost(id,pid,onSubmit){
  const first=await topicDoc(id),firstId=[...first.querySelectorAll('.post[id]')].find(p=>/^p\d+$/.test(p.id))?.id;
  if(!firstId||firstId==='p'+pid)throw Error('Le premier message du sujet est protégé.');
- const located=await read('/viewtopic?p='+pid);if(topic(located.url)!==id||currentForum(located.doc)!==forum||!located.doc.getElementById('p'+pid))throw Error('Le message n’appartient plus à ce sujet.');
+ const locate=()=>read('/viewtopic?p='+pid+'&fa_qm_check='+Date.now()+'-'+Math.random().toString(36).slice(2,8));const located=await locate();if(topic(located.url)!==id||currentForum(located.doc)!==forum||!located.doc.getElementById('p'+pid))throw Error('Le message n’appartient plus à ce sujet.');
  const command=action(first,id,'split');if(!command)throw Error('Division non autorisée.');
  const {doc}=await read(command),f=[...doc.forms].find(f=>/^\/modcp(?:\.forum)?$/.test(url(f.getAttribute('action')).pathname)&&f.method.toLowerCase()==='post'&&f.querySelector('[name=mode]')?.value==='split'&&f.querySelector('[name=t]')?.value===id&&f.querySelector('select[name=new_forum_id]')&&f.querySelector('[name=split_type_all]'));
  if(!f)throw Error('Formulaire de division indisponible.');
@@ -63,7 +63,7 @@ async function extractOnePost(id,pid,onSubmit){
  const params=formParams(f,f.querySelector('[name=split_type_all]'));for(const name of [...params.keys()])if(/^post_id_list(?:\[.*\])?$/.test(name)||/^split_type_/.test(name))params.delete(name);
  const submit=f.querySelector('[name=split_type_all]');params.set('split_type_all',submit.value||submit.textContent.trim()||'1');params.set('subject',prefix+title.slice(0,room)+suffix);params.set('new_forum_id','f'+privateTrash);params.append('post_id_list[]',pid);
  onSubmit();try{await read(f.getAttribute('action'),params);}catch(e){}
- for(const wait of [0,500,1300,2500]){if(wait)await new Promise(r=>setTimeout(r,wait));try{const result=await read('/viewtopic?p='+pid),newId=topic(result.url);if(newId&&newId!==id&&currentForum(result.doc)===privateTrash&&result.doc.getElementById('p'+pid)){const posts=[...result.doc.querySelectorAll('.post[id]')].filter(p=>/^p\d+$/.test(p.id));if(posts.length!==1||posts[0].id!=='p'+pid)throw Error('Contenu de l’extraction inattendu.');return result.url;}}catch(e){}}
+ for(const wait of [0,500,1300,2500,3500,5000]){if(wait)await new Promise(r=>setTimeout(r,wait));try{const result=await locate(),newId=topic(result.url);if(newId&&newId!==id&&currentForum(result.doc)===privateTrash&&result.doc.getElementById('p'+pid)){const posts=[...result.doc.querySelectorAll('.post[id]')].filter(p=>/^p\d+$/.test(p.id));if(posts.length!==1||posts[0].id!=='p'+pid)throw Error('Contenu de l’extraction inattendu.');return result.url;}}catch(e){}}
  throw Error('Extraction non confirmée. Vérifiez la corbeille avant toute nouvelle tentative.');
 }
 async function moveForm(id,source=forum){const d=await topicDoc(id,source!==forum);if(source!==forum&&currentForum(d)!==source)throw Error('Le sujet n’est plus dans la destination prévue. Actualisez la page.');const a=action(d,id,'move');if(!a)throw Error('Déplacement non autorisé.');const {doc}=await read(a),f=[...doc.forms].find(f=>/^\/modcp(?:\.forum)?$/.test(url(f.getAttribute('action')).pathname)&&f.querySelector('[name=mode]')?.value==='move'&&f.querySelector('[name=t]')?.value===id&&f.querySelector('[name=new_forum]')&&f.querySelector('[name=confirm]'));if(!f)throw Error('Formulaire de déplacement indisponible.');return f;}
@@ -130,17 +130,17 @@ for(const row of reading?[readRow]:document.querySelectorAll('li.row')){
  if(reading){
   qstyle.textContent+=' .post.fa-qm-extract-pending,.post.fa-qm-extracted{background-color:rgb(255,206,206)!important}.post.fa-qm-extract-pending{outline:2px dashed #e9553c;outline-offset:-2px;cursor:progress}.post.fa-qm-extract-pending .fa-qm-extract{cursor:progress}.fa-qm-extract[aria-disabled=true]{cursor:default;opacity:.5}.fa-qm-extract img{vertical-align:middle}';
   // Une file par sujet : seuls les boutons de division restent utilisables pendant le traitement.
-  const extractQueue=[];let extracting=false;
+  const extractQueue=[];let extracting=false,extractProgress=null;
   const extractLabel=(job,text)=>{job.control.title=text;job.control.setAttribute('aria-label',text);job.icon.title=text;job.icon.alt=text;};
   const preventExit=e=>{if(extracting){e.preventDefault();e.returnValue='';}};
   async function drainExtractions(){
    if(extracting||busy||!extractQueue.length)return;
    extracting=true;busy=true;buttons.forEach(b=>b.disabled=true);editor.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);window.addEventListener('beforeunload',preventExit);
-   let done=0,failed=0,unknown=0;
+   let done=0,failed=0,unknown=0;extractProgress=()=>show('Extraction : '+(done+failed+unknown+1)+'/'+(done+failed+unknown+1+extractQueue.length)+' — '+extractQueue.length+' en attente.');
    try{
     while(extractQueue.length){
      const job=extractQueue.shift(),{p,pid,control,label}=job;let sent=false;
-     extractLabel(job,'Déplacement en cours…');show('Extraction : '+(done+failed+unknown+1)+'/'+(done+failed+unknown+1+extractQueue.length)+' — '+extractQueue.length+' en attente.');
+     extractLabel(job,'Déplacement en cours…');extractProgress();
      try{
       await extractOnePost(id,pid,()=>{sent=true;});p.classList.add('removed','fa-qm-extracted');extractLabel(job,'Message déplacé dans la corbeille de modération');done++;
      }catch(err){
@@ -149,7 +149,7 @@ for(const row of reading?[readRow]:document.querySelectorAll('li.row')){
      }finally{p.classList.remove('fa-qm-extract-pending');p.removeAttribute('aria-busy');}
     }
    }finally{
-    extracting=false;busy=false;window.removeEventListener('beforeunload',preventExit);buttons.forEach(b=>b.disabled=uncertain||(completed&&b!==undo));editor.querySelectorAll('button,input,select').forEach(b=>b.disabled=uncertain||completed);
+    extractProgress=null;extracting=false;busy=false;window.removeEventListener('beforeunload',preventExit);buttons.forEach(b=>b.disabled=uncertain||(completed&&b!==undo));editor.querySelectorAll('button,input,select').forEach(b=>b.disabled=uncertain||completed);
     show(done+' message(s) extrait(s)'+(failed?' — '+failed+' échec(s)':'')+(unknown?' — '+unknown+' à vérifier dans la corbeille':'')+'.',!!(failed||unknown));
    }
   }
@@ -158,7 +158,7 @@ for(const row of reading?[readRow]:document.querySelectorAll('li.row')){
    const img=a.querySelector('img.i_icon_delete');if(pid===firstPid||!img||!canSplit){a.remove();continue;}
    const control=document.createElement('a'),icon=img.cloneNode(true),label='Déplacer ce message dans la corbeille de modération';control.className='fa-qm-extract';control.href='#';control.setAttribute('role','button');control.setAttribute('aria-label',label);control.title=label;icon.classList.remove('i_icon_delete');icon.alt=label;icon.title=label;control.append(icon);a.replaceWith(control);
    control.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();control.click();}});control.addEventListener('auxclick',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
-   control.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if((busy&&!extracting)||completed||uncertain||control.getAttribute('aria-disabled')==='true')return;control.setAttribute('aria-disabled','true');p.classList.add('fa-qm-extract-pending');p.setAttribute('aria-busy','true');const job={p,pid,control,icon,label};extractLabel(job,'Extraction en attente…');extractQueue.push(job);void drainExtractions();},true);
+   control.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if((busy&&!extracting)||completed||uncertain||control.getAttribute('aria-disabled')==='true')return;control.setAttribute('aria-disabled','true');p.classList.add('fa-qm-extract-pending');p.setAttribute('aria-busy','true');const job={p,pid,control,icon,label};extractLabel(job,'Extraction en attente…');extractQueue.push(job);if(extracting)extractProgress?.();else void drainExtractions();},true);
   }
  }
 
