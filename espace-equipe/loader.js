@@ -166,6 +166,7 @@
       } else {
         if (gate && validHub) await script('js/espace-equipe.js');
         if (window.top === window && (/^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname) || (location.hostname==='forum.forumactif.com' && String(window._userdata?.user_id)==='112158' && /^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)))) await script('js/moderation-sujets.js');
+        if (window.top === window && location.hostname==='forum.forumactif.com' && String(window._userdata?.user_id)==='112158' && /^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)) { try { await script('js/moderation-messages.js'); } catch (e) { console.warn('[Espace équipe] Messages rapides indisponibles', e); } }
         if (window.top === window && cfg.interventionsEnabled === true) await script('js/interventions.js');
       }
     } catch (e) {
