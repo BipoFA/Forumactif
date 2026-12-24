@@ -1,8 +1,8 @@
-/* Espace équipe — édition et MP rapides, prototype FdF réservé à Bipo. */
+/* Espace équipe — édition et MP rapides, production FdF pour le staff. */
 (() => {
   'use strict';
   const isTopic=/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname),isPosting=location.pathname==='/post';
-  if (window.top !== window || location.hostname !== 'forum.forumactif.com' || String(window._userdata?.user_id) !== '112158' || ![1,2].includes(Number(window._userdata?.user_level)) || (!isTopic&&!isPosting) || window.__faQuickMessages) return;
+  if (window.top !== window || location.hostname !== 'forum.forumactif.com' || !window.FATeamConfig?.enabled || ![1,2].includes(Number(window._userdata?.user_level)) || (!isTopic&&!isPosting) || window.__faQuickMessages) return;
   window.__faQuickMessages = true;
   // Gestionnaire autonome, compatible avec les clés historiques d'Ea.
   function mountSavedMessages(editor, textarea){
@@ -179,7 +179,7 @@
   }
   for(const post of document.querySelectorAll('.post[id]')){
     const pid=post.id.match(/^p(\d+)$/)?.[1];if(!pid||post.matches('.removed,.fa-qm-extracted'))continue;
-    const edit=post.querySelector('a[href*="mode=editpost"]');if(edit&&![String(window.FATeamConfig?.registryPostId||''),'3263513'].includes(pid))edit.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||post.matches('.fa-qm-extract-pending,.fa-qm-extracted,.removed'))return;e.preventDefault();e.stopImmediatePropagation();open('edit',post,addr(edit.href).href,edit);},true);
+    const edit=[...post.querySelectorAll('.profile-icons a[href]')].find(a=>{try{const u=addr(a.href);return u.pathname==='/post'&&u.searchParams.get('mode')==='editpost'&&u.searchParams.get('p')===pid;}catch(_){return false;}});if(edit&&![String(window.FATeamConfig?.registryPostId||''),'3263513'].includes(pid))edit.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||post.matches('.fa-qm-extract-pending,.fa-qm-extracted,.removed'))return;e.preventDefault();e.stopImmediatePropagation();open('edit',post,addr(edit.href).href,edit);},true);
     const author=post.querySelector('.author a[href^="/u"]'),uid=author&&addr(author.href).pathname.match(/^\/u(\d+)$/)?.[1],clean=author?.cloneNode(true),tools=post.querySelector('.profile-icons');clean?.querySelectorAll('svg,i,img,.group-icon,[aria-hidden=true]').forEach(x=>x.remove());const name=clean?.textContent.trim();if(!uid||!name||!tools)continue;
     const item=make('li'),mail=make('button','fa-mm-mail');mail.type='button';mail.title='Envoyer un MP à '+name;mail.setAttribute('aria-label',mail.title);mail.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';item.append(mail);tools.append(item);mail.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(post.matches('.fa-qm-extract-pending,.fa-qm-extracted,.removed'))return;open('pm',post,origin+'/privmsg?mode=post&u='+uid,mail,name);});
   }
