@@ -51,7 +51,7 @@
       if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
       for (const [k,v] of Object.entries(value).slice(0,200)) {
         let scope; try { scope=JSON.parse(k); } catch (_) { continue; }
-        if (Array.isArray(scope) && scope.length===3 && scope[0]==='global' && scope[1]==='options' && scope[2]==='' && Array.isArray(v)) { out[k]=[...new Set(v.filter(x=>['mods7-links','mods7-emails','hide-date','disable-quick-edit','disable-quick-pm'].includes(x)))]; continue; }
+        if (Array.isArray(scope) && scope.length===3 && scope[0]==='global' && scope[1]==='options' && scope[2]==='' && Array.isArray(v)) { out[k]=[...new Set(v.filter(x=>['mods7-links','mods7-emails','hide-date','hide-search','disable-quick-edit','disable-quick-pm'].includes(x)))]; continue; }
         if (!Array.isArray(scope) || scope.length !== 3 || !['support','creactif','redactif'].includes(scope[0]) || !['categories','entries','hidden-categories','hidden-entries'].includes(scope[1]) || typeof scope[2] !== 'string' || scope[2].length > 160 || !Array.isArray(v)) continue;
         out[k]=[...new Set(v.filter(x=>typeof x==='string' && x.length<=200))].slice(0,300);
       }
