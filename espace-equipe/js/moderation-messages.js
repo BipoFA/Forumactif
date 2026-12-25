@@ -185,7 +185,7 @@
   }
   // Absence du lien natif : ne proposer le formulaire au staff qu'après contrôle natif, sans envoi.
   const pmChecks=new Map();let pmCheckQueue=Promise.resolve();
-  stylesheet.textContent+=' .fa-mm-pm-restricted{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;width:20px;height:20px;box-sizing:border-box;border-radius:4px;background:#bd3c3c!important;color:white!important;margin-left:3px;margin-right:3px;text-decoration:none!important}.fa-mm-pm-restricted:hover{background:#a12828!important}.fa-mm-pm-restricted:focus-visible{outline:2px solid #bd3c3c;outline-offset:2px}.fa-mm-pm-restricted svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}';
+  stylesheet.textContent+=' .fa-mm-pm-restricted{display:inline!important;margin:0!important;padding:0!important;vertical-align:baseline!important;background:none!important;text-decoration:none!important}.fa-mm-pm-restricted img{display:inline-block!important;width:20px!important;height:20px!important;vertical-align:baseline!important;margin:0!important;padding:0!important;border:0!important}.fa-mm-pm-restricted:hover img{filter:brightness(.9)}.fa-mm-pm-restricted:focus-visible img{outline:2px solid #bd3c3c;outline-offset:2px;border-radius:4px}';
   function permittedPM(uid,name){
     const key=uid+'|'+name;if(pmChecks.has(key))return pmChecks.get(key);
     const href=origin+'/privmsg?mode=post&u='+uid;
@@ -205,7 +205,7 @@
     const profileIcon=profile?.querySelector('img.i_icon_profile')?.closest('a[href]');if(!profileIcon)continue;
     try{if(addr(profileIcon.href).pathname!=='/u'+uid)continue;}catch(_){continue;}
     permittedPM(uid,name).then(href=>{if(!href||!post.isConnected||!profileIcon.isConnected||post.matches('.removed,.fa-qm-extracted,.fa-qm-extract-pending')||profile.querySelector('a[href*="mode=post"][href*="privmsg"],.fa-mm-pm-restricted'))return;
-      const mail=make('a','profile-icon fa-mm-pm-restricted');mail.href=href;mail.title='Réception des MP désactivée ou non proposée par le profil. Formulaire natif disponible pour le staff.';mail.setAttribute('aria-label','Envoyer un message privé — '+mail.title);mail.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>';profileIcon.after(mail);bindPM(mail,post,href,name);
+      const mail=make('a','profile-icon fa-mm-pm-restricted');mail.href=href;mail.title='Réception des MP désactivée ou non proposée par le profil. Formulaire natif disponible pour le staff.';mail.setAttribute('aria-label','Envoyer un message privé — '+mail.title);const image=make('img','i_icon_pm fa-mm-pm-restricted-icon');image.alt='Envoyer un message privé';image.width=image.height=20;image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" rx="3" fill="#bd3c3c"/><rect x="3.5" y="5" width="13" height="10" rx="1" fill="none" stroke="white" stroke-width="1.4"/><path d="m4.2 6 5.8 4.8 5.8-4.8" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');mail.append(image);profileIcon.after(document.createTextNode(' '),mail);bindPM(mail,post,href,name);
     });
   }
 })();
