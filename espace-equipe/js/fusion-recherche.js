@@ -8,7 +8,7 @@ const key='fdf-search-merge-v1:'+uid, origin=location.origin;
 const url=h=>{try{const u=new URL(h,origin);return u.origin===origin?u:null;}catch{return null;}};
 const id=(h,type)=>url(h)?.pathname.match(type==='t'?/^\/t(\d+)(?:p\d+)?(?:-|$)/:/^\/f(\d+)(?:p\d+)?(?:-|$)/)?.[1]||'';
 const registryIds=new Set(['388679','413384','414318','401522','409062',id(window.FATeamConfig.registryUrl,'t')]);
-const protectedTitle=t=>/registre (?:central|général|des)|archives des signalements|réception des (?:signalements|interviews)|signalements de la vitrine|paramétrages? outil de modération/i.test(t);
+const protectedTitle=t=>/registre (?:central|général|des)|archives des signalements|réception des (?:signalements|interviews)|signalements de la vitrine|vitrine.*signalements|paramétrages? outil de modération/i.test(t);
 const protectedTopic=(i,t)=>registryIds.has(i)||protectedTitle(t);
 const valid=x=>typeof x==='string'&&/^[1-9]\d*$/.test(x);
 async function read(h){
@@ -49,7 +49,7 @@ function nativeHandoff(){
  if(!form)return; // Ne jamais injecter dans un formulaire inconnu ou de confirmation.
  const target=form.querySelector('input[name=to_topic]'),selector=form.querySelector('input[name=select_to]'),submit=form.querySelector('input[name=submit]');
  writeStyle();
- const info=el('div');info.className='fa-search-merge-native';const strong=el('strong','Sujet d’accueil sélectionné : '),a=el('a',p.title+' (n°'+p.target+')');a.href='/t'+p.target+'-';a.target='_blank';a.rel='noopener';info.append(strong,a,el('p','Vérifiez les deux sujets. Seul le bouton natif « Envoyer » poursuit la fusion.'));
+ const info=el('div');info.className='fa-search-merge-native';const strong=el('strong','Sujet d’accueil sélectionné : '),a=el('a',p.title+' (n°'+p.target+')');a.href='/t'+p.target+'-';a.target='_blank';a.rel='noopener';const back=url(p.search);info.append(el('p','Sujet d’origine : n°'+p.source+' — tous ses messages seront transférés.'),strong,a,el('p','Vérifiez les deux sujets. Seul le bouton natif « Envoyer » poursuit la fusion.'));if(back?.pathname==='/search'){const cancel=el('a','Annuler et revenir aux résultats');cancel.href=back.href;info.append(cancel);}
  selector.parentElement.insertBefore(info,selector);target.value=p.target;
  // Laisser la sélection native disponible si le collègue change d’avis. Aucun envoi automatique.
  form.addEventListener('submit',e=>{if(e.submitter===submit&&target.value===p.target&&!window.confirm('Fusionner le sujet n°'+p.source+' dans le sujet n°'+p.target+' ? Le sujet d’origine disparaîtra.'))e.preventDefault();});
@@ -86,7 +86,7 @@ function paint(){
  dest.replaceChildren(new Option('Choisir le sujet à conserver',''));
  for(const x of s)dest.append(new Option(x.title+' (n°'+x.t+')',x.t));
  dest.value=s.some(x=>x.t===old)?old:'';dest.disabled=busy||s.length!==2;go.disabled=busy||s.length!==2||!dest.value;
- count.textContent=s.length+'/2 sélectionnés';if(!busy)msg.textContent=s.length===2&&!dest.value?'Choisissez le sujet qui recevra les messages.':'';
+ count.textContent=s.length+'/2 sélectionnés';if(!busy)msg.textContent=s.length===2&&!dest.value?'Choisissez le sujet qui recevra les messages.':s.length===0?'Sélectionnez deux sujets d’un même forum.':'';
 }
 for(const x of permitted){
  const label=el('label');label.className='fa-search-merge-check';const c=el('input');c.type='checkbox';c.setAttribute('aria-label','Sélectionner pour la fusion : '+x.title+' (n°'+x.t+')');label.title='Sélectionner pour la fusion';label.append(c);x.a.before(label);x.check=c;c.addEventListener('change',paint);
@@ -99,7 +99,7 @@ go.addEventListener('click',async()=>{
  try{
   const [a,b]=await Promise.all([checkTopic(source.t,source.f),checkTopic(target.t,target.f)]);
   // Transfert local et éphémère. Aucun POST ni action de modération depuis la recherche.
-  sessionStorage.setItem(key,JSON.stringify({uid,source:source.t,target:target.t,forum:source.f,title:b.title,at:Date.now()}));
+  sessionStorage.setItem(key,JSON.stringify({uid,source:source.t,target:target.t,forum:source.f,title:b.title,search:location.pathname+location.search,at:Date.now()}));
   location.assign(a.link.href);
  }catch(e){busy=false;paint();msg.textContent=e.message||'La fusion ne peut pas être préparée.';}
 });
