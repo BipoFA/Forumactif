@@ -189,6 +189,7 @@
       await script('config.js');
       cfg = window.FATeamConfig;
       setupPreferences();
+      if (location.origin==='https://forum.forumactif.com' && window.top===window && Number(window._userdata?.user_id)===112158 && location.pathname==='/privmsg') { try { await script('js/mp-followup-bipo.js'); } catch (e) { console.warn('[Espace équipe] Suivi des MP indisponible', e); } }
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
         const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
         if (!response.ok) throw new Error('Page indisponible');
