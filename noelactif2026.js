@@ -3503,12 +3503,21 @@ $(function () {
         });
       }
 
+      // Même structure repliable que les outils natifs de l’atelier administration.
+      function appendAdminToolPanel(id, title) {
+        const $admin = $("#noelactif-debug-panel").first();
+        if (!$admin.length) return $();
+        const $menu = $admin.find("details.noelactif-admin-details").first();
+        const $wrapper = $("<div>", {class:"noelactif-recovery"}).appendTo($menu.length ? $menu : $admin);
+        const $details = $("<details>").appendTo($wrapper);
+        $("<summary>").text(title).appendTo($details);
+        return $("<section>", {id:id}).css({padding:"12px 0 0"}).appendTo($details);
+      }
+
       function ensureFinalDrawPanel() {
         if ($("#noelactif-final-draw").length) { finalDrawRender(); return; }
-        const $host = $("#noelactif-debug-panel").first();
-        if (!$host.length) return;
-        const $panel = $("<section>", { id:"noelactif-final-draw" }).css({marginTop:"16px", padding:"14px", border:"1px solid #c9953e",borderRadius:"8px"});
-        $("<h3>").text("Tirages au sort — Noëlactif 2026").appendTo($panel);
+        const $panel = appendAdminToolPanel("noelactif-final-draw", "Tirages au sort — Noëlactif 2026");
+        if (!$panel.length) return;
         $("<p>", {id:"noelactif-final-window",class:"noelactif-note"}).appendTo($panel);
         const $table = $("<table>").css({width:"100%",margin:"10px 0"}).appendTo($panel);
         const colors={gold:"#B8860B",silver:"#808080",bronze:"#8B4513",badge:"#961613"};
@@ -3597,7 +3606,6 @@ $(function () {
         });
         $("<p>",{id:"noelactif-final-status",class:"noelactif-note",role:"status"}).appendTo($panel);
         $("<textarea>",{id:"noelactif-final-bbcode",readonly:true,rows:10,hidden:true, "aria-label":"BBCode de l’annonce des gagnants"}).css({width:"100%",marginTop:"10px"}).appendTo($panel);
-        $host.append($panel);
         finalDrawRender();
       }
 
@@ -3795,10 +3803,8 @@ $(function () {
 
       function ensureClosingBalancePanel() {
         if (!isDebugOwner() || $("#noelactif-closing-balances").length) return;
-        const host = $("#noelactif-debug-panel").first();
-        if (!host.length) return;
-        const panel = $("<section>",{id:"noelactif-closing-balances"}).css({marginTop:"16px",padding:"14px",border:"1px solid #c9953e",borderRadius:"8px"}).appendTo(host);
-        $("<h3>").text("Registre des soldes — Noëlactif 2027").appendTo(panel);
+        const panel = appendAdminToolPanel("noelactif-closing-balances", "Registre des soldes — Noëlactif 2027");
+        if (!panel.length) return;
         $("<p>",{class:"noelactif-note"}).text("Consolide les rotations, les dépôts et les ajouts manuels des journaux privés. Cette lecture peut prendre plusieurs minutes. Les exports définitifs ne sont disponibles qu’à partir du 1er janvier 2027.").appendTo(panel);
         $("<p>",{class:"noelactif-note"}).text("Sujet privé à créer une seule fois : "+CLOSING_BALANCE_TITLE).appendTo(panel);
         const actions = $("<div>").css({display:"flex",flexWrap:"wrap",gap:"8px"}).appendTo(panel);
