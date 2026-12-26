@@ -6,6 +6,7 @@ root.dataset.naInitialized="1";
 /* Village Noëlactif : une scène par groupe de trois éditions. Les zones sont définies en pourcentages dans POSITIONS. */
 var CONFIG={
   artBase:"https://raw.githubusercontent.com/BipoFA/Forumactif/main/",
+  optimizedArtBase:"https://raw.githubusercontent.com/BipoFA/Forumactif/d22275fb66e6e51485063b3315fcc87268ca6d4f/chemin-noelactif/",
   storyUrl:"https://forum.forumactif.com/t410845-noelactif-une-histoire-magique-sur-forumactif",
   activeEvent:{year:2026,start:"2026-12-01",end:"2026-12-25",gameUrl:"https://forum.forumactif.com/h15-noelactif-2026",topicUrl:"https://forum.forumactif.com/t413778-"},
   previewDate:"" // Laisser vide en utilisation normale. Exemple test : "2027-12-01".
@@ -32,10 +33,11 @@ var active=CONFIG.activeEvent && now>=CONFIG.activeEvent.start && now<=CONFIG.ac
 var activeEdition=active?EDITIONS.find(function(e){return e.year===CONFIG.activeEvent.year;}):null;
 var POSITIONS=[[3,10,46,22,25,29],[48,25,49,26,74,49],[2,50,48,30,25,78],[47,7,50,26,73,30],[2,27,51,31,26,56],[39,54,59,35,69,87],[2,4,50,34,25,32],[44,28,54,30,73,56],[2,54,59,35,31,86]];
 function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
-function sceneUrl(n){return CONFIG.artBase+'noelactif-village-forumactif-'+n+(n===3?'-lots':'')+'.png';}
-function fallbackUrl(n){return 'https://bipofa.github.io/Forumactif/noelactif-village-forumactif-'+n+(n===3?'-lots':'')+'.png';}
+function sceneUrl(n,mobile){return CONFIG.optimizedArtBase+'noelactif-village-forumactif-'+n+(n===3?'-lots':'')+(mobile?'-mobile':'')+'.webp';}
+function mobileArt(){return window.matchMedia&&window.matchMedia('(max-width:680px)').matches;}
+function fallbackUrl(n){return CONFIG.artBase+'noelactif-village-forumactif-'+n+(n===3?'-lots':'')+'.png';}
 var CROPS=[[0,6,60,30],[43,21,57,34],[0,46,57,39],[43,1,57,34],[0,22,60,40],[33,47,67,48],[0,1,60,37],[36,23,64,39],[0,50,67,42]];
-function styleSprite(node,edition){var i=EDITIONS.indexOf(edition),n=Math.floor(i/3)+1;var focal=['0% 12%','100% 37%','0% 73%','100% 5%','0% 39%','100% 77%','0% 8%','100% 45%','0% 84%'];node.classList.add('na-sprite-ready');node.style.backgroundImage='url("'+sceneUrl(n)+'"),url("'+fallbackUrl(n)+'")';node.style.backgroundSize='132% auto';node.style.backgroundPosition=focal[i];var hero=node.parentElement;hero.style.setProperty('--na-hero-bg',node.style.backgroundImage);hero.style.setProperty('--na-hero-pos',focal[i]);hero.dataset.year=edition.year;}
+function styleSprite(node,edition){var i=EDITIONS.indexOf(edition),n=Math.floor(i/3)+1;var focal=['0% 12%','100% 37%','0% 73%','100% 5%','0% 39%','100% 77%','0% 8%','100% 45%','0% 84%'];node.classList.add('na-sprite-ready');var sceneImg=map.querySelectorAll('.na-village-image')[n-1];var url=sceneImg&&(sceneImg.currentSrc||sceneImg.src)||sceneUrl(n,mobileArt());node.style.backgroundImage='url("'+url+'")';node.style.backgroundSize='132% auto';node.style.backgroundPosition=focal[i];var hero=node.parentElement;hero.style.setProperty('--na-hero-bg',node.style.backgroundImage);hero.style.setProperty('--na-hero-pos',focal[i]);hero.dataset.year=edition.year;}
 var trigger=null,current=0;
 function showEdition(index,button){
   current=index;if(button)trigger=button;var e=EDITIONS[index];
@@ -58,10 +60,12 @@ function showEdition(index,button){
 map.classList.add('na-village');
 for(var s=0;s<Math.ceil(EDITIONS.length/3);s++){
  var scene=el('section','na-village-scene');scene.setAttribute('aria-label','Village de Noëlactif : '+EDITIONS[s*3].year+' – '+EDITIONS[Math.min(EDITIONS.length-1,s*3+2)].year);
- var picture=el('img','na-village-image');picture.alt='Village de Noël enneigé, trois étapes de Noëlactif';picture.width=1024;picture.height=1536;picture.loading=s===0?'eager':'lazy';picture.src=sceneUrl(s+1);picture.onerror=(function(img,n){return function(){img.onerror=null;img.src=fallbackUrl(n);};})(picture,s+1);scene.appendChild(picture);
+ var picture=el('img','na-village-image');picture.alt='Village de Noël enneigé, trois étapes de Noëlactif';picture.width=1024;picture.height=1536;picture.loading=s===0?'eager':'lazy';picture.decoding='async';if(s===0)picture.fetchPriority='high';picture.src=sceneUrl(s+1,mobileArt());picture.onerror=(function(img,n){return function(){img.onerror=null;img.src=fallbackUrl(n);};})(picture,s+1);scene.appendChild(picture);
  EDITIONS.slice(s*3,s*3+3).forEach(function(e,k){var i=EDITIONS.indexOf(e),p=POSITIONS[i];var hit=el('button','na-chalet'+(e.future?' na-future':'')+(e===activeEdition?' na-live':''));hit.type='button';hit.id='na-'+e.year;hit.setAttribute('aria-label','Visiter '+e.year+' : '+e.title);hit.style.left=p[0]+'%';hit.style.top=p[1]+'%';hit.style.width=p[2]+'%';hit.style.height=p[3]+'%';hit.style.setProperty('--pin-x',((p[4]-p[0])/p[2]*100)+'%');hit.style.setProperty('--pin-y',((p[5]-p[1])/p[3]*100)+'%');var pin=el('span','na-chalet-pin');pin.appendChild(el('span','na-chalet-year',String(e.year)));pin.appendChild(el('span','na-chalet-action',e.future?'À venir':e===activeEdition?'En cours':'Entrer dans le chalet'));hit.appendChild(pin);hit.addEventListener('click',function(){showEdition(i,hit);});scene.appendChild(hit);});map.appendChild(scene);
 }
 page.classList.remove("na-no-art");
+var exit=page.querySelector(".na-exit");
+if(exit){if("IntersectionObserver" in window){var exitObserver=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){exit.classList.add("na-art-ready");exitObserver.disconnect();}},{rootMargin:"600px"});exitObserver.observe(exit);}else exit.classList.add("na-art-ready");}
 var hero=$("na-current-link");
 if(activeEdition){
   hero.hidden=false;hero.href=CONFIG.activeEvent.gameUrl||"#na-"+activeEdition.year;
@@ -82,10 +86,11 @@ if(snow&&toggle){
   var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var snowOn=!reduced;
   try{var savedSnow=localStorage.getItem("na-snow");if(savedSnow==="on"||savedSnow==="off")snowOn=savedSnow==="on";}catch(e){}
-  var flakeCount=window.matchMedia&&window.matchMedia("(max-width:680px)").matches?48:80;
-  for(var j=0;j<flakeCount;j++){var flake=el("i");flake.style.setProperty("--x",(Math.random()*100)+"%");flake.style.setProperty("--s",(Math.random()*3+1)+"px");flake.style.setProperty("--o",String(Math.random()*.5+.2));flake.style.setProperty("--t",(Math.random()*13+10)+"s");flake.style.setProperty("--d",(-Math.random()*23)+"s");flake.style.setProperty("--drift",(Math.random()*100-50)+"px");snow.appendChild(flake);}
-  function updateSnow(){snow.hidden=!snowOn;toggle.setAttribute("aria-pressed",String(snowOn));toggle.title=snowOn?"Désactiver la neige":"Activer la neige";}
+  var flakeCount=mobileArt()?30:80;
+  function ensureFlakes(){if(snow.childElementCount)return;var fragment=document.createDocumentFragment();for(var j=0;j<flakeCount;j++){var flake=el("i");flake.style.setProperty("--x",(Math.random()*100)+"%");flake.style.setProperty("--s",(Math.random()*3+1)+"px");flake.style.setProperty("--o",String(Math.random()*.5+.2));flake.style.setProperty("--t",(Math.random()*13+10)+"s");flake.style.setProperty("--d",(-Math.random()*23)+"s");flake.style.setProperty("--drift",(Math.random()*100-50)+"px");fragment.appendChild(flake);}snow.appendChild(fragment);}
+  function updateSnow(){if(snowOn&&!document.hidden)ensureFlakes();snow.hidden=!snowOn||document.hidden;toggle.setAttribute("aria-pressed",String(snowOn));toggle.title=snowOn?"Désactiver la neige":"Activer la neige";}
   toggle.addEventListener("click",function(){snowOn=!snowOn;try{localStorage.setItem("na-snow",snowOn?"on":"off");}catch(e){}updateSnow();});
+  document.addEventListener("visibilitychange",updateSnow);
   updateSnow();
 }
 })();
