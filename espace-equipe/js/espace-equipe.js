@@ -41,8 +41,10 @@
  ['disable-quick-pm','Envoi rapide de messages privés','Contacter un membre sans quitter le sujet.','#329fc2','M3 5h18v14H3zM3 6l9 7 9-7'],
  ['mods7-links','Mods7 : vérifier les liens','Afficher le contrôle Mods7 au survol des liens dans les sujets et MP.','#68b800','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'],
  ['mods7-emails','Mods7 : vérifier les e-mails','Vérifier les adresses e-mail dans les sujets et MP.','#e0a321','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12l3 3 5-6'],
+ ['auto-redirect','Redirection automatique','Ignorer le délai des confirmations réussies de Forumactif.','#68b800','M4 5l8 7-8 7V5zM12 5l8 7-8 7V5z'],
  ['hide-search','Afficher le champ de recherche','Rechercher des interventions dans le menu personnel.','#329fc2','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15 15l5 5'],
  ['hide-date','Afficher la date','Conserver la date du jour ou la date de référence dans le menu.','#68b800','M4 5h16v16H4zM8 3v4M16 3v4M4 10h16']]){
+  if(flag==='auto-redirect'&&location.hostname!=='forum.forumactif.com')continue;
   const row=document.createElement('label'),sw=document.createElement('input'),icon=document.createElement('span'),txt=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');sw.type='checkbox';sw.setAttribute('role','switch');sw.setAttribute('aria-label',label);icon.className='tr-menu-icon';icon.style.setProperty('--opt-color',color);icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';txt.className='tr-menu-text';title.textContent=label;sub.textContent=description;txt.append(title,sub);row.append(icon,txt,sw);if(flag==='hide-search')row.classList.add('tr-search-card');menuOptions.append(row);menuSwitches.set(flag,sw);
   sw.addEventListener('change',()=>{const flags=menuFlags();const enabled=negativeFlags.has(flag)?!sw.checked:sw.checked;if(enabled)flags.add(flag);else flags.delete(flag);personalOrder[menuOptionScope]=[...flags];savePersonalOrder();refreshMenuOptions();window.dispatchEvent(new StorageEvent('storage',{key:orderKey,newValue:JSON.stringify(personalOrder)}));});
  }

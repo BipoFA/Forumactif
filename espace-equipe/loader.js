@@ -34,6 +34,41 @@
     document.head.appendChild(el);
   });
 
+
+  /* Redirection anticipée, opt-in individuel : succès natif uniquement, sans action supplémentaire. */
+  function autoRedirect() {
+    if(location.origin!=='https://forum.forumactif.com'||window.top!==window||![1,2].includes(Number(window._userdata?.user_level)))return false;
+    const uid=String(window._userdata?.user_id||'');
+    if(!/^[1-9]\d*$/.test(uid)||!/^\/(?:post|privmsg|modcp)(?:\.forum)?$/.test(location.pathname))return false;
+    try {
+      const flags=JSON.parse(localStorage.getItem('fdf-trames-personal-order-v1:'+uid)||'{}')?.[JSON.stringify(['global','options',''])];
+      if(!Array.isArray(flags)||!flags.includes('auto-redirect'))return false;
+      const metas=[...document.head.querySelectorAll('meta[http-equiv="refresh" i][content]')];
+      if(metas.length!==1)return false;
+      const match=metas[0].getAttribute('content').match(/^\s*(\d+(?:\.\d+)?)\s*;\s*url\s*=\s*(?:"([^"]+)"|'([^']+)'|([^'"]+))\s*$/i);
+      if(!match||Number(match[1])<=0)return false;
+      const target=new URL((match[2]||match[3]||match[4]).trim(),location.href);
+      if(target.origin!==location.origin||target.username||target.password)return false;
+      const route=target.pathname;
+      const safeTopic=/^\/[tf]\d+(?:p\d+)?(?:-[^/]*|\/)?$/.test(route);
+      const safeIndex=route==='/'||route==='/forum';
+      const params=[...target.searchParams];
+      const safePm=route==='/privmsg'&&params.every(([k,v])=>k==='folder'&&['inbox','sentbox','outbox','savebox'].includes(v))&&params.length<=1;
+      if(!(safePm||((safeTopic||safeIndex)&&params.length===0)))return false;
+      const main=document.querySelector('#main-content')||document.querySelector('#content');
+      if(!main||main.querySelector('textarea, form input[name="confirm"], form button[name="confirm"], form input[name="post"], form button[name="post"], form input[name="delete"], form button[name="delete"]'))return false;
+      const body=main.textContent.replace(/\s+/g,' ').trim();
+      if(/(?:erreur|information incorrecte|accès refusé|action impossible|vous devez|êtes-vous sûr|veuillez confirmer|n['’]a pas (?:été|pu))/i.test(body))return false;
+      const success=/(?:votre message(?: privé)? a (?:bien )?été (?:envoyé|posté|enregistré|édité|modifié|supprimé)|message(?: privé)? (?:a été )?(?:envoyé|posté|enregistré|édité|modifié|supprimé) avec succès|(?:le|ce|les|ces) sujets?(?: sélectionnés?)? (?:a|ont) (?:bien )?été (?:déplacés?|verrouillés?|déverrouillés?|supprimés?|fusionnés?|divisés?|archivés?|envoyés? (?:à|dans) la corbeille)|sujets? (?:déplacés?|verrouillés?|déverrouillés?|supprimés?|fusionnés?|divisés?|archivés?) avec succès)/i.test(body);
+      if(!success)return false;
+      // Le lien de retour natif doit corroborer la cible du meta refresh.
+      const linked=[...main.querySelectorAll('a[href]')].some(a=>{try{const u=new URL(a.getAttribute('href'),location.href);return u.origin===target.origin&&u.pathname===target.pathname&&u.search===target.search;}catch{return false;}});
+      if(!linked)return false;
+      location.replace(target.href);
+      return true;
+    } catch {return false;}
+  }
+
   /* Préférences individuelles : le premier message reste exclusivement réservé aux trames. */
   function setupPreferences() {
     if(location.hostname!=='forum.forumactif.com' && cfg.personalPreferencesEnabled!==true) return;
@@ -51,7 +86,7 @@
       if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
       for (const [k,v] of Object.entries(value).slice(0,200)) {
         let scope; try { scope=JSON.parse(k); } catch (_) { continue; }
-        if (Array.isArray(scope) && scope.length===3 && scope[0]==='global' && scope[1]==='options' && scope[2]==='' && Array.isArray(v)) { out[k]=[...new Set(v.filter(x=>['mods7-links','mods7-emails','hide-date','hide-search','disable-quick-edit','disable-quick-pm'].includes(x)))]; continue; }
+        if (Array.isArray(scope) && scope.length===3 && scope[0]==='global' && scope[1]==='options' && scope[2]==='' && Array.isArray(v)) { out[k]=[...new Set(v.filter(x=>['mods7-links','mods7-emails','hide-date','hide-search','disable-quick-edit','disable-quick-pm','auto-redirect'].includes(x)))]; continue; }
         if (!Array.isArray(scope) || scope.length !== 3 || !['support','creactif','redactif'].includes(scope[0]) || !['categories','entries','hidden-categories','hidden-entries'].includes(scope[1]) || typeof scope[2] !== 'string' || scope[2].length > 160 || !Array.isArray(v)) continue;
         out[k]=[...new Set(v.filter(x=>typeof x==='string' && x.length<=200))].slice(0,300);
       }
@@ -143,6 +178,7 @@
 
   const start = async () => {
     if (![1,2].includes(Number(window._userdata?.user_level))) {releaseTopicMask();return;}
+    if(autoRedirect())return;
     maskLegacyTools();
     if(forumList){const forum=location.pathname.match(/^\/f(\d+)/)?.[1];const native=[...document.querySelectorAll('a[href]')].some(a=>{try{const u=new URL(a.getAttribute('href'),location.origin);return /^\/modcp(?:\.forum)?$/.test(u.pathname)&&u.searchParams.get('f')===forum;}catch(e){return false;}});if(!native)releaseTopicMask();}
     document.addEventListener('fa-qm-ready',releaseTopicMask,{once:true});
