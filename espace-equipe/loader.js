@@ -35,6 +35,71 @@
   });
 
 
+  // Messagerie : précharge le module dès le chargeur et réserve ses colonnes
+  // sans masquer le contenu natif. La réservation est temporaire et échoue ouverte.
+  const pmQuery = new URLSearchParams(location.search);
+  const pmList = location.origin==='https://forum.forumactif.com' && window.top===window &&
+    location.pathname==='/privmsg' && ['inbox','outbox','sentbox','savebox'].includes(pmQuery.get('folder')||'inbox') &&
+    ['','read'].includes(pmQuery.get('mode')||'');
+  const pmPath='js/mp-followup-bipo.js';
+  let pmPreload,pmMask,pmPlaceholder,pmObserver,pmTimer,pmStarted=false,pmStageAttempted=false;
+  function releasePMStage(){
+    clearTimeout(pmTimer);pmObserver?.disconnect();pmObserver=null;
+    pmPlaceholder?.remove();pmPlaceholder=null;pmMask?.remove();pmMask=null;
+    document.documentElement.classList.remove('fdf-mp-staging');
+  }
+  function preparePM(){
+    const uid=Number(window._userdata?.user_id);
+    if(!pmList||!Number.isSafeInteger(uid)||uid<1||![1,2].includes(Number(window._userdata?.user_level)))return false;
+    if(!pmPreload){
+      pmPreload=document.createElement('link');pmPreload.rel='preload';pmPreload.as='script';pmPreload.href=assetUrl(pmPath).href;
+      (document.head||document.documentElement).append(pmPreload);
+    }
+    if(pmStageAttempted||pmStarted||pmQuery.get('mode')==='read')return true;
+    pmStageAttempted=true;
+    let flags=[];try{const f=JSON.parse(localStorage.getItem('fdf-trames-personal-order-v1:'+uid)||'{}')?.[JSON.stringify(['global','options',''])];if(Array.isArray(f))flags=f;}catch{}
+    const status=!flags.includes('disable-mp-followup'),star=!flags.includes('disable-mp-favorites');
+    if(!status&&!star)return true;
+    const width=(status?105:0)+(star?28:0)+(star&&status?6:0);
+    const mobile=(status?92:0)+(star?24:0)+(star&&status?6:0);
+    const row='.fdf-mp-staging #main-content li.row:not(.fdf-mp-grid) dl.icon:has(>dd.mark):has(a.topictitle)';
+    pmMask=document.createElement('style');pmMask.id='fdf-mp-stage-style';
+    pmMask.textContent=row+'{display:grid!important;grid-template-columns:minmax(0,1fr) '+width+'px 25px;align-items:center;column-gap:8px}'+
+      row+'>dt{grid-column:1;grid-row:1;width:auto!important;min-width:0!important;float:none!important;overflow-wrap:anywhere;box-sizing:border-box}'+
+      row+'>dd.mark{grid-column:3;grid-row:1;width:25px!important;float:none!important;margin:0!important;padding:0!important;align-self:center;justify-self:center;text-align:center}'+
+      row+'::after{content:"";grid-column:2;grid-row:1;min-height:28px;pointer-events:none}'+
+      (status?'.fdf-mp-staging #main-content img.slvd{display:none!important}':'')+
+      '.fdf-mp-stage-toolbar{box-sizing:border-box;height:47px;margin:10px 0;border:1px solid #d5e0e5;border-radius:7px;background:#f4f8fa49;pointer-events:none}'+
+      '@media(max-width:600px){'+row+'{column-gap:4px;grid-template-columns:minmax(0,1fr) '+mobile+'px 22px}'+row+'>dd.mark{width:22px!important}'+row+'::after{min-height:27px}}';
+    (document.head||document.documentElement).append(pmMask);
+    document.documentElement.classList.add('fdf-mp-staging');
+    function reserveToolbar(){
+      if(pmPlaceholder)return;
+      const link=document.querySelector('#main-content li.row dl.icon a.topictitle');
+      const list=link?.closest('li.row')?.parentElement;
+      if(!list||!list.parentElement)return;
+      pmPlaceholder=document.createElement('div');pmPlaceholder.className='fdf-mp-stage-toolbar';pmPlaceholder.setAttribute('aria-hidden','true');
+      const header=list.previousElementSibling;if(header?.matches('ul.topiclist'))header.before(pmPlaceholder);else list.before(pmPlaceholder);
+      pmObserver?.disconnect();pmObserver=null;
+    }
+    reserveToolbar();
+    if(!pmPlaceholder){pmObserver=new MutationObserver(reserveToolbar);pmObserver.observe(document.documentElement,{childList:true,subtree:true});}
+    // Aucun blocage de la messagerie en cas de réseau lent, script absent ou erreur.
+    pmTimer=setTimeout(releasePMStage,3000);
+    return true;
+  }
+  preparePM();
+  function startPM(){
+    if(pmStarted||!preparePM())return;
+    pmStarted=true;
+    // Le module n'a besoin que des données natives et des préférences locales.
+    // Ne pas attendre config.js ni les outils du reste de l'espace équipe.
+    document.addEventListener('fdf-mp-ready',releasePMStage,{once:true});
+    return script(pmPath).catch(e=>console.warn('[Espace équipe] Suivi des MP indisponible',e)).finally(()=>{
+      releasePMStage();document.removeEventListener('fdf-mp-ready',releasePMStage);pmPreload?.remove();
+    });
+  }
+
   /* Redirection anticipée, opt-in individuel : succès natif uniquement, sans action supplémentaire. */
   function autoRedirect() {
     if(location.origin!=='https://forum.forumactif.com'||window.top!==window||![1,2].includes(Number(window._userdata?.user_level)))return false;
@@ -177,8 +242,9 @@
   }
 
   const start = async () => {
-    if (![1,2].includes(Number(window._userdata?.user_level))) {releaseTopicMask();return;}
-    if(autoRedirect())return;
+    if (![1,2].includes(Number(window._userdata?.user_level))) {releaseTopicMask();releasePMStage();return;}
+    if(autoRedirect()){releasePMStage();return;}
+    const pmReady=startPM();
     maskLegacyTools();
     if(forumList){const forum=location.pathname.match(/^\/f(\d+)/)?.[1];const native=[...document.querySelectorAll('a[href]')].some(a=>{try{const u=new URL(a.getAttribute('href'),location.origin);return /^\/modcp(?:\.forum)?$/.test(u.pathname)&&u.searchParams.get('f')===forum;}catch(e){return false;}});if(!native)releaseTopicMask();}
     document.addEventListener('fa-qm-ready',releaseTopicMask,{once:true});
@@ -189,7 +255,7 @@
       await script('config.js');
       cfg = window.FATeamConfig;
       setupPreferences();
-      if (location.origin==='https://forum.forumactif.com' && window.top===window && location.pathname==='/privmsg') { try { await script('js/mp-followup-bipo.js'); } catch (e) { console.warn('[Espace équipe] Suivi des MP indisponible', e); } }
+      await pmReady;
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
         const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
         if (!response.ok) throw new Error('Page indisponible');

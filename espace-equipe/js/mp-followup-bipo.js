@@ -122,4 +122,6 @@ if(mode==='read'){items.find(item=>item.wrap).wrap.after(feedback);}else{
 function refresh(){try{if(showStatus)state=refreshState();if(favoritesEnabled)favorites=readFavorites();paint();message('');}catch(e){message('Données locales momentanément indisponibles ; les données existantes sont conservées.');}}
 window.addEventListener('storage',e=>{if(e.key===key||e.key===favoriteKey)refresh();});window.addEventListener('focus',refresh);
 paint();
+// Retire la réservation du chargeur dans la même tâche que le premier rendu.
+document.dispatchEvent(new Event('fdf-mp-ready'));
 })();
