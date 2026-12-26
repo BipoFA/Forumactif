@@ -77,9 +77,52 @@
     const a=window.FDFSignalements;
     if(!a||location.hostname!==a.config.host||!a.config.staff.includes(a.member())||!panel||panel.dataset.initialized)return;
     panel.dataset.initialized='1';
-    panel.style.cssText='padding:24px;color:var(--ink);background:var(--panel);border-radius:12px;';
-    panel.innerHTML='<div class="tr-head"><div><h1>Gestion des signalements</h1><p>Pilote Bipo · registre central · aucune action de modération automatique</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-test>Créer un signalement de test</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener">Registre</a></div></div><div data-counts style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button type="button" class="tr-btn" data-refresh>Actualiser</button><input type="search" data-search aria-label="Rechercher" placeholder="Rechercher un sujet ou un membre"><select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select><select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></div><p role="status" aria-live="polite"></p><div data-rows></div>';
-
+    const icons={refresh:'M20 7v5h-5M4 17v-5h5M5 10a7 7 0 0 1 12-4l3 4M19 14a7 7 0 0 1-12 4l-3-4',external:'M13 5h6v6m0-6-9 9m7-1v6H5V7h6',plus:'M12 5v14M5 12h14',flag:'M5 21V3m0 1h14l-3 5 3 5H5',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',progress:'M3 12a9 9 0 1 0 2.5-6.2L3 8M3 3v5h5M12 7v5l3 2',check:'M4 12l5 5L20 6',reject:'M6 6l12 12M18 6 6 18',chevron:'m9 18 6-6-6-6',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm6-2 4 4'};
+    const icon=(name)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+    panel.classList.add('sig-workspace');
+    panel.innerHTML=`
+    <style>
+    .sig-workspace{min-width:0;color:var(--ink)}
+    .sig-workspace .tr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;line-height:1.35}
+    .sig-workspace .tr-btn svg{width:17px;height:17px}
+    .sig-head .tr-actions{margin-top:3px}
+    .sig-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 22px}
+    .sig-stat{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:13px;padding:17px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+    .sig-stat:hover,.sig-stat[aria-pressed=true]{border-color:var(--blue);background:var(--active)}
+    .sig-stat-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:10px;color:var(--sig-accent);background:color-mix(in srgb,var(--sig-accent) 15%,transparent)}
+    .sig-stat-icon svg{width:22px;height:22px}
+    .sig-stat-copy{display:grid;gap:1px;min-width:0}.sig-stat-label{color:var(--muted);font-size:13px;white-space:normal}.sig-stat-number{font-size:25px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+    .sig-tone-0{--sig-accent:#d69b24}.sig-tone-1{--sig-accent:#278ec0}.sig-tone-2{--sig-accent:#70a83e}.sig-tone-3{--sig-accent:#df6552}
+    .sig-list{padding:20px}.sig-list h2{margin:0 0 3px}.sig-meta{color:var(--muted);font-size:13px}
+    .sig-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+    .sig-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+    .sig-search-wrap{position:relative}.sig-search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}.sig-search-wrap input{padding-left:36px}
+    .sig-table-wrap{border:1px solid var(--line);border-radius:9px;overflow:auto}
+    .sig-table{width:100%;border-collapse:collapse;table-layout:auto;font-size:13px}
+    .sig-table th{background:var(--soft);color:var(--muted);text-align:left;font-weight:650;padding:12px 14px;white-space:nowrap}
+    .sig-table td{padding:14px;border-top:1px solid var(--line);vertical-align:middle}
+    .sig-table tr.sig-row:hover td{background:color-mix(in srgb,var(--panel) 95%,var(--blue))}
+    .sig-table a{color:var(--blue);text-decoration:none}.sig-table a:hover{text-decoration:underline}
+    .sig-subject{font-weight:650;color:var(--ink)!important;font-size:14px;overflow-wrap:anywhere;display:inline-block}
+    .sig-sub{display:block;color:var(--muted);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+    .sig-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-weight:650;font-size:12px;white-space:nowrap;background:color-mix(in srgb,var(--sig-accent) 15%,transparent);color:var(--sig-accent)}
+    .sig-pill::before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
+    .sig-action{white-space:nowrap;text-align:right}.sig-disclose{padding:7px!important;height:33px;width:33px}.sig-disclose[aria-expanded=true] svg{transform:rotate(90deg)}
+    .sig-detail[hidden]{display:none!important}.sig-detail td{background:var(--soft);padding:16px 18px}.sig-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:16px}
+    .sig-detail-card{min-width:0;border:1px solid var(--line);border-radius:9px;padding:15px;background:var(--panel)}
+    .sig-detail-card h3{margin:0 0 8px;font-size:15px}.sig-detail-card p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .sig-detail-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
+    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}
+    .sig-history{margin-top:14px}.sig-history summary{cursor:pointer;font-weight:650;color:var(--blue)}.sig-history-entry{border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
+    .sig-empty{text-align:center;padding:32px!important;color:var(--muted)}.sig-status{margin:12px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.sig-status[data-error]{color:#e9553c}
+    @media(max-width:900px){.sig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sig-detail-grid{grid-template-columns:1fr}}
+    @media(max-width:620px){.sig-filters{grid-template-columns:1fr}.sig-list{padding:12px}.sig-stats{gap:8px;margin-bottom:14px}.sig-stat{padding:12px;gap:8px}.sig-stat-icon{width:34px;height:34px}.sig-stat-number{font-size:22px}.sig-table th,.sig-table td{padding:10px}.sig-table th:nth-child(3),.sig-row td:nth-child(3){display:none}.sig-table th:nth-child(2),.sig-row td:nth-child(2){display:none}.sig-head .tr-actions{width:100%}.sig-head .tr-btn{font-size:12px;padding:8px 10px}}
+    </style>
+    <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements des sujets, tutoriels et archives.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a><button class="tr-btn primary" type="button" data-test>${icon('plus')} Signalement de test</button></div></div>
+    <div class="sig-stats" data-counts></div>
+    <section class="tr-card sig-list"><div class="sig-list-head"><div><h2>Signalements reçus</h2><span class="sig-meta" data-result-count></span></div></div>
+    <div class="sig-filters"><label class="tr-field">Rechercher un signalement<span class="sig-search-wrap">${icon('search')}<input type="search" data-search aria-label="Rechercher" placeholder="Sujet, motif ou membre"></span></label><label class="tr-field">Catégorie<select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select></label><label class="tr-field">Statut<select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></label></div>
+    <div class="sig-table-wrap"><table class="sig-table"><thead><tr><th>Sujet signalé</th><th>Catégorie</th><th>Signalé par</th><th>Statut</th><th class="sig-action">Action</th></tr></thead><tbody data-rows></tbody></table></div><p class="sig-status" role="status" aria-live="polite"></p></section>`;
     const status=panel.querySelector('[role=status]'),rows=panel.querySelector('[data-rows]'),filter=panel.querySelector('select[aria-label="Filtrer par statut"]'),search=panel.querySelector('[data-search]'),category=panel.querySelector('[data-category]'),refresh=panel.querySelector('[data-refresh]');
     const states=['En attente','En cours','Traité','Rejeté'];const test=panel.querySelector('[data-test]'),counts=panel.querySelector('[data-counts]');test.disabled=true;
     let records=[],ready=false,busy=false;
@@ -142,20 +185,41 @@
       for(const r of list)r.duplicate=list.some(x=>x.id!==r.id&&x.uid===r.uid&&x.topic===r.topic&&x.reason===r.reason);
       return {list,warnings};
     }
+    const expanded=new Set();
+    const typeLabels={archive:'Archive',support:'Entraide',tutorial:'Tutoriel / astuce',other:'Autre sujet'};
+    const stateIcons=['clock','progress','check','reject'];
+    const cell=(tr,text,cls)=>{const td=el('td',text);if(cls)td.className=cls;tr.append(td);return td;};
+    function emptyRow(message){const tr=el('tr',''),td=cell(tr,message,'sig-empty');td.colSpan=5;rows.append(tr);}
     function render(){
-      rows.replaceChildren();counts.replaceChildren();for(const state of states){const b=el('button',state+' · '+records.filter(r=>r.state===state).length);b.type='button';b.className='tr-btn';b.setAttribute('aria-pressed',String(filter.value===state));b.onclick=()=>{filter.value=filter.value===state?'':state;render();};counts.append(b);}
-      for(const r of records.filter(r=>(!filter.value||r.state===filter.value)&&(!category.value||r.type===category.value)&&(!search.value||[r.title,r.name,r.comment,r.topic,a.reasons[r.reason]].join(' ').toLowerCase().includes(search.value.toLowerCase())))){
-        const card=el('article','');card.style.cssText='border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0;background:var(--panel)';
-        card.append(el('strong',a.reasons[r.reason]+' · '+r.state+(r.duplicate?' · doublon possible':'')));
-        const link=el('a',r.title||'Sujet '+r.topic);link.href='/t'+r.topic+'-';link.target='_blank';link.rel='noopener';link.style.display='block';card.append(link);
-        card.append(el('p',({archive:'Archive',support:'Entraide',tutorial:'Tutoriel / astuce',other:'Autre sujet'})[r.type]),el('p',r.comment),el('p','Par '+r.name+' (ID '+r.uid+') · '+(r.date||'message #'+r.post)+' · '+r.id));
-        const source=el('a','Message dans le registre');source.href='/t'+a.config.registry+'-#'+r.post;card.append(source);
-        if(r.history.length){const h=el('details','');h.append(el('summary','Historique ('+r.history.length+')'));
-          for(const d of r.history)h.append(el('p',d.state+' — '+d.name+' — '+d.note+' (#'+d.post+')'));card.append(h);}
-        const form=el('form',''),select=el('select',''),note=el('input',''),button=el('button','Enregistrer');
-        select.setAttribute('aria-label','Nouveau statut');note.placeholder='Note de traitement';note.maxLength=1000;note.required=true;button.type='submit';button.className='tr-btn';
-        for(const s of states)select.add(new Option(s,s));select.value=r.state;
-        form.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:8px';form.append(select,note,button);card.append(form);
+      rows.replaceChildren();counts.replaceChildren();
+      states.forEach((state,i)=>{const b=el('button','');b.type='button';b.className='sig-stat sig-tone-'+i;b.setAttribute('aria-pressed',String(filter.value===state));const graphic=el('span','');graphic.className='sig-stat-icon';graphic.innerHTML=icon(stateIcons[i]);const copy=el('span','');copy.className='sig-stat-copy';const number=el('span',String(records.filter(r=>r.state===state).length));number.className='sig-stat-number';const label=el('span',state);label.className='sig-stat-label';copy.append(number,label);b.append(graphic,copy);b.onclick=()=>{filter.value=filter.value===state?'':state;render();};counts.append(b);});
+      const visible=records.filter(r=>(!filter.value||r.state===filter.value)&&(!category.value||r.type===category.value)&&(!search.value||[r.title,r.name,r.comment,r.topic,a.reasons[r.reason]].join(' ').toLowerCase().includes(search.value.toLowerCase())));
+      panel.querySelector('[data-result-count]').textContent=visible.length+' sur '+records.length+' signalement'+(records.length===1?'':'s');
+      for(const r of visible){
+        const row=el('tr','');row.className='sig-row';
+        const subject=cell(row,'');
+        const link=el('a',r.title||'Sujet '+r.topic);link.href='/t'+r.topic+'-';link.target='_blank';link.rel='noopener';link.className='sig-subject';subject.append(link);
+        const reason=el('span',a.reasons[r.reason]+(r.duplicate?' · doublon possible':''));reason.className='sig-sub';subject.append(reason);
+        cell(row,typeLabels[r.type]);
+        const reporter=cell(row,r.name),date=el('span',(r.date||'Message #'+r.post).replace(/^par\s*[^\n]*?\s(?=Aujourd.hui|Hier|le\s)/i,''));date.className='sig-sub';reporter.append(date);
+        const state=cell(row,''),badge=el('span',r.state);badge.className='sig-pill sig-tone-'+states.indexOf(r.state);state.append(badge);
+        const action=cell(row,'','sig-action'),toggle=el('button','');toggle.type='button';toggle.className='tr-btn sig-disclose';toggle.innerHTML=icon('chevron');toggle.title='Consulter le signalement';toggle.setAttribute('aria-label','Consulter le signalement : '+(r.title||r.topic));action.append(toggle);
+        const detail=el('tr','');detail.className='sig-detail';const detailCell=cell(detail,'');detailCell.colSpan=5;
+        const grid=el('div','');grid.className='sig-detail-grid';detailCell.append(grid);
+        const info=el('section','');info.className='sig-detail-card';grid.append(info);
+        info.append(el('h3','Motif et commentaire'),el('p',r.comment));
+        const meta=el('span',typeLabels[r.type]+' · '+r.name+' (ID '+r.uid+') · '+(r.date||'message #'+r.post));meta.className='sig-sub';info.append(meta);
+        const foot=el('div','');foot.className='sig-detail-foot';const source=el('a','Voir le message dans le registre');source.href='/t'+a.config.registry+'-#'+r.post;source.target='_blank';source.rel='noopener';foot.append(source);info.append(foot);
+        if(r.history.length){const h=el('details','');h.className='sig-history';h.append(el('summary','Historique ('+r.history.length+')'));
+          for(const d of r.history){const entry=el('div','');entry.className='sig-history-entry';entry.append(el('strong',d.state+' — '+d.name),el('p',d.note));const md=el('span',d.date||'Message #'+d.post);md.className='sig-sub';entry.append(md);h.append(entry);}info.append(h);}
+        const treatment=el('section','');treatment.className='sig-detail-card';treatment.append(el('h3','Traiter le signalement'));grid.append(treatment);
+        const form=el('form',''),select=el('select',''),note=el('textarea',''),button=el('button','Enregistrer');
+        select.setAttribute('aria-label','Nouveau statut');note.placeholder='Note de traitement';note.setAttribute('aria-label','Note de traitement');note.maxLength=1000;note.required=true;note.rows=3;button.type='submit';button.className='tr-btn primary';button.innerHTML=icon('check')+' Enregistrer';
+        for(const state of states)select.add(new Option(state,state));select.value=r.state;
+        form.className='sig-form';const sl=el('label','Nouveau statut');sl.className='tr-field';sl.append(select);const nl=el('label','Note de traitement');nl.className='tr-field';nl.append(note);const actions=el('div','');actions.className='tr-actions';actions.append(button);form.append(sl,nl,actions);treatment.append(form);
+        detail.id='sig-detail-'+r.id;toggle.setAttribute('aria-controls',detail.id);
+        const setOpen=open=>{detail.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)expanded.add(r.id);else expanded.delete(r.id);};setOpen(expanded.has(r.id));
+        toggle.onclick=()=>setOpen(detail.hidden);
         form.onsubmit=async e=>{
           e.preventDefault();if(!ready||busy)return;
           if(!note.value.trim())return;
@@ -175,19 +239,19 @@
               if(!verified.list.find(x=>x.id===r.id)?.history.some(x=>x.token===d.token))throw Error('Décision non confirmée. Pas de nouvel envoi.');
               localStorage.removeItem(key);
             });
-          }catch(err){status.textContent=err.message;ready=false;return;}
+          }catch(err){status.textContent=err.message;status.setAttribute('data-error','');ready=false;return;}
           finally{busy=false;button.disabled=false;refresh.disabled=false;}
           await load();
         };
-        rows.append(card);
+        rows.append(row,detail);
       }
-      if(!rows.children.length)rows.append(el('p','Aucun signalement correspondant.'));
+      if(!visible.length)emptyRow('Aucun signalement correspondant.');
     }
     async function load(){
-      ready=false;refresh.disabled=true;test.disabled=true;status.textContent='Lecture du registre…';rows.replaceChildren();counts.replaceChildren();
+      ready=false;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
       try{const ledger=await readLedger();records=ledger.list;ready=true;render();
         status.textContent=records.length+' signalement(s) — '+records.filter(r=>r.state==='En attente').length+' en attente.'+(ledger.warnings.length?' Anomalies : '+ledger.warnings.join(' ; '):'');
-      }catch(err){status.textContent=err.message;}
+      }catch(err){status.textContent=err.message;status.setAttribute('data-error','');rows.replaceChildren();emptyRow('Impossible de charger les signalements.');}
       finally{refresh.disabled=false;test.disabled=!ready;}
     }
     test.onclick=async()=>{
