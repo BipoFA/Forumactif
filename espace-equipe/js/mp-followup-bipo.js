@@ -9,7 +9,7 @@ const root=document.querySelector('#main-content');if(!root||root.querySelector(
 // Les favoris et le suivi peuvent être activés indépendamment.
 let flags=[];try{const v=JSON.parse(localStorage.getItem('fdf-trames-personal-order-v1:'+uid)||'{}')?.[JSON.stringify(['global','options',''])];if(Array.isArray(v))flags=v;}catch{}
 const followupEnabled=!flags.includes('disable-mp-followup');
-let favoritesEnabled=uid===112158&&!flags.includes('disable-mp-favorites');
+let favoritesEnabled=!flags.includes('disable-mp-favorites');
 if(!followupEnabled){const st=document.createElement('style');st.textContent='#main-content img.slvd{display:none!important}';document.head.append(st);}
 if(!followupEnabled&&!favoritesEnabled)return;
 const favoriteKey='fdf-mp-favorites-v1:'+uid;
