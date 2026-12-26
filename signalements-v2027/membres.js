@@ -67,7 +67,7 @@
   Object.assign(api,{member,doc,getForm,submit,locked});
   root.FDFSignalements=Object.freeze(api);
   function mount(){
-    const t=topicId(location.href,location.origin),uid=member(),heading=document.querySelector('h1');
+    const t=topicId(location.href,location.origin),uid=member(),heading=(document.querySelector('h1.page-title') || Array.from(document.querySelectorAll('h1')).find(h=>h.getClientRects().length));
     if(!uid||!t||t===config.registry||!heading||document.getElementById('fdfsig-open'))return;
     const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.textContent='⚑ Signaler ce sujet (test)';
     button.className='button';button.style.cssText='margin:8px 0;padding:9px 14px;cursor:pointer';heading.after(button);
