@@ -121,7 +121,7 @@
     <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements des sujets, tutoriels et archives.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a><button class="tr-btn primary" type="button" data-test>${icon('plus')} Signalement de test</button></div></div>
     <div class="sig-stats" data-counts></div>
     <section class="tr-card sig-list"><div class="sig-list-head"><div><h2>Signalements reçus</h2><span class="sig-meta" data-result-count></span></div></div>
-    <div class="sig-filters"><label class="tr-field">Rechercher un signalement<span class="sig-search-wrap">${icon('search')}<input type="search" data-search aria-label="Rechercher" placeholder="Sujet, motif ou membre"></span></label><label class="tr-field">Catégorie<select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select></label><label class="tr-field">Statut<select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></label></div>
+    <div class="sig-filters"><label class="tr-field">Rechercher un signalement<input type="search" data-search aria-label="Rechercher" placeholder="Sujet, motif ou membre"></label><label class="tr-field">Catégorie<select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select></label><label class="tr-field">Statut<select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></label></div>
     <div class="sig-table-wrap"><table class="sig-table"><thead><tr><th>Sujet signalé</th><th>Catégorie</th><th>Signalé par</th><th>Statut</th><th class="sig-action">Action</th></tr></thead><tbody data-rows></tbody></table></div><p class="sig-status" role="status" aria-live="polite"></p></section>`;
     const status=panel.querySelector('[role=status]'),rows=panel.querySelector('[data-rows]'),filter=panel.querySelector('select[aria-label="Filtrer par statut"]'),search=panel.querySelector('[data-search]'),category=panel.querySelector('[data-category]'),refresh=panel.querySelector('[data-refresh]');
     const states=['En attente','En cours','Traité','Rejeté'];const test=panel.querySelector('[data-test]'),counts=panel.querySelector('[data-counts]');test.disabled=true;
@@ -188,6 +188,7 @@
     const expanded=new Set();
     const typeLabels={archive:'Archive',support:'Entraide',tutorial:'Tutoriel / astuce',other:'Autre sujet'};
     const stateIcons=['clock','progress','check','reject'];
+    const displayDate=p=>(p.date||'Message #'+p.post).replace(/^par\s+.*?\s+(?=Aujourd.hui|Hier|le\s)/i,'');
     const cell=(tr,text,cls)=>{const td=el('td',text);if(cls)td.className=cls;tr.append(td);return td;};
     function emptyRow(message){const tr=el('tr',''),td=cell(tr,message,'sig-empty');td.colSpan=5;rows.append(tr);}
     function render(){
@@ -201,17 +202,17 @@
         const link=el('a',r.title||'Sujet '+r.topic);link.href='/t'+r.topic+'-';link.target='_blank';link.rel='noopener';link.className='sig-subject';subject.append(link);
         const reason=el('span',a.reasons[r.reason]+(r.duplicate?' · doublon possible':''));reason.className='sig-sub';subject.append(reason);
         cell(row,typeLabels[r.type]);
-        const reporter=cell(row,r.name),date=el('span',(r.date||'Message #'+r.post).replace(/^par\s*[^\n]*?\s(?=Aujourd.hui|Hier|le\s)/i,''));date.className='sig-sub';reporter.append(date);
+        const reporter=cell(row,r.name),date=el('span',displayDate(r));date.className='sig-sub';reporter.append(date);
         const state=cell(row,''),badge=el('span',r.state);badge.className='sig-pill sig-tone-'+states.indexOf(r.state);state.append(badge);
         const action=cell(row,'','sig-action'),toggle=el('button','');toggle.type='button';toggle.className='tr-btn sig-disclose';toggle.innerHTML=icon('chevron');toggle.title='Consulter le signalement';toggle.setAttribute('aria-label','Consulter le signalement : '+(r.title||r.topic));action.append(toggle);
         const detail=el('tr','');detail.className='sig-detail';const detailCell=cell(detail,'');detailCell.colSpan=5;
         const grid=el('div','');grid.className='sig-detail-grid';detailCell.append(grid);
         const info=el('section','');info.className='sig-detail-card';grid.append(info);
         info.append(el('h3','Motif et commentaire'),el('p',r.comment));
-        const meta=el('span',typeLabels[r.type]+' · '+r.name+' (ID '+r.uid+') · '+(r.date||'message #'+r.post));meta.className='sig-sub';info.append(meta);
+        const meta=el('span',typeLabels[r.type]+' · '+r.name+' (ID '+r.uid+') · '+displayDate(r));meta.className='sig-sub';info.append(meta);
         const foot=el('div','');foot.className='sig-detail-foot';const source=el('a','Voir le message dans le registre');source.href='/t'+a.config.registry+'-#'+r.post;source.target='_blank';source.rel='noopener';foot.append(source);info.append(foot);
         if(r.history.length){const h=el('details','');h.className='sig-history';h.append(el('summary','Historique ('+r.history.length+')'));
-          for(const d of r.history){const entry=el('div','');entry.className='sig-history-entry';entry.append(el('strong',d.state+' — '+d.name),el('p',d.note));const md=el('span',d.date||'Message #'+d.post);md.className='sig-sub';entry.append(md);h.append(entry);}info.append(h);}
+          for(const d of r.history){const entry=el('div','');entry.className='sig-history-entry';entry.append(el('strong',d.state+' — '+d.name),el('p',d.note));const md=el('span',displayDate(d));md.className='sig-sub';entry.append(md);h.append(entry);}info.append(h);}
         const treatment=el('section','');treatment.className='sig-detail-card';treatment.append(el('h3','Traiter le signalement'));grid.append(treatment);
         const form=el('form',''),select=el('select',''),note=el('textarea',''),button=el('button','Enregistrer');
         select.setAttribute('aria-label','Nouveau statut');note.placeholder='Note de traitement';note.setAttribute('aria-label','Note de traitement');note.maxLength=1000;note.required=true;note.rows=3;button.type='submit';button.className='tr-btn primary';button.innerHTML=icon('check')+' Enregistrer';
@@ -250,7 +251,7 @@
     async function load(){
       ready=false;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
       try{const ledger=await readLedger();records=ledger.list;ready=true;render();
-        status.textContent=records.length+' signalement(s) — '+records.filter(r=>r.state==='En attente').length+' en attente.'+(ledger.warnings.length?' Anomalies : '+ledger.warnings.join(' ; '):'');
+        status.textContent=ledger.warnings.length?'Anomalies : '+ledger.warnings.join(' ; '):'Registre à jour.';
       }catch(err){status.textContent=err.message;status.setAttribute('data-error','');rows.replaceChildren();emptyRow('Impossible de charger les signalements.');}
       finally{refresh.disabled=false;test.disabled=!ready;}
     }
