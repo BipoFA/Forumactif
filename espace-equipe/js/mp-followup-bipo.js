@@ -6,7 +6,9 @@ if(location.origin!=='https://forum.forumactif.com'||window.top!==window||uid!==
 const query=new URLSearchParams(location.search),folder=query.get('folder')||'inbox',mode=query.get('mode')||'';
 if(!['inbox','outbox','sentbox','savebox'].includes(folder)||!['','read'].includes(mode))return;
 const root=document.querySelector('#main-content');if(!root||root.querySelector('[data-fdf-mp-followup]'))return;
-const key='fdf-mp-followup-v1:'+uid, labels={pending:'À traiter',progress:'En cours',done:'Traité / résolu'};
+// Désactivation individuelle : masque le suivi sans modifier aucune donnée ancienne ou nouvelle.
+try{const flags=JSON.parse(localStorage.getItem('fdf-trames-personal-order-v1:'+uid)||'{}')?.[JSON.stringify(['global','options',''])];if(Array.isArray(flags)&&flags.includes('disable-mp-followup')){const st=document.createElement('style');st.textContent='#main-content img.slvd{display:none!important}';document.head.append(st);return;}}catch{}
+const key='fdf-mp-followup-v1:'+uid, labels={pending:'A traiter',progress:'En cours',done:'Traiter'};
 const stateIds=Object.keys(labels);
 const legacyHash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(31*h+s.charCodeAt(i))|0;return String(h);};
 function groupKey(subject,profile){
@@ -69,7 +71,7 @@ try{state=refreshState();}catch(e){console.warn('[Suivi MP V2027] Migration inte
 const style=document.createElement('style');style.textContent=
 '.fdf-mp-managed img.slvd,.fdf-mp-reading img.slvd{display:none!important}.fdf-mp-filtered{display:none!important}'+
 '.fdf-mp-control{display:inline-flex!important;align-items:center;gap:6px;margin:2px 6px;vertical-align:middle;max-width:100%;font-size:12px;line-height:1.3}.fdf-mp-control select,.fdf-mp-toolbar select{border:1px solid #c7d4da!important;border-radius:6px!important;padding:4px 8px!important;font:600 12px/1.3 system-ui,sans-serif!important;max-width:100%;cursor:pointer;min-height:27px;color:#42505b;background:white}.fdf-mp-control select[data-status=pending]{background:#fff5df!important;border-color:#efcf90!important;color:#865913!important}.fdf-mp-control select[data-status=progress]{background:#e8f4fa!important;border-color:#a5d5e8!important;color:#176582!important}.fdf-mp-control select[data-status=done]{background:#e9f6e8!important;border-color:#afd8ab!important;color:#366b26!important}.fdf-mp-control select:focus-visible,.fdf-mp-toolbar select:focus-visible{outline:2px solid #2788ba!important;outline-offset:2px}.fdf-mp-reading .fdf-mp-control{margin:8px 10px 8px 0}.fdf-mp-reading .fdf-mp-control select{min-height:34px}.fdf-mp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #d5e0e5;border-radius:7px;background:#f4f8fa;color:#354750;padding:9px 12px;margin:10px 0;font:13px/1.4 system-ui,sans-serif}.fdf-mp-toolbar label{font-weight:600}.fdf-mp-count{margin-left:auto;font-size:12px}.fdf-mp-feedback{font-size:12px;color:#ac3333;display:block;margin:4px 0}.fdf-mp-feedback:empty{display:none}.fdf-mp-reading .fdf-mp-feedback{clear:both}@media(max-width:600px){.fdf-mp-control{display:flex!important;margin:4px 0}.fdf-mp-count{margin-left:0}.fdf-mp-toolbar{gap:7px}}';
-document.head.append(style);
+style.textContent+='.fdf-mp-grid dl.icon{display:grid!important;grid-template-columns:minmax(0,1fr) max-content 25px;align-items:center;column-gap:8px}.fdf-mp-grid dl.icon>dt{width:auto!important;min-width:0!important;float:none!important;overflow-wrap:anywhere;box-sizing:border-box}.fdf-mp-grid dl.icon>dd.fdf-mp-status-cell{display:flex!important;align-items:center;justify-content:flex-end;float:none!important;border:0!important;padding:0!important;width:auto!important;margin:0!important}.fdf-mp-grid .fdf-mp-control{margin:0!important;display:flex!important;white-space:nowrap}.fdf-mp-grid .fdf-mp-control select{width:105px;min-width:0}.fdf-mp-grid dl.icon>dd.mark{width:25px!important;float:none!important;margin:0!important;padding:0!important;align-self:center;justify-self:center;text-align:center}@media(max-width:600px){.fdf-mp-grid dl.icon{column-gap:4px;grid-template-columns:minmax(0,1fr) max-content 22px}.fdf-mp-grid .fdf-mp-control select{width:92px;padding:4px!important}.fdf-mp-grid dl.icon>dd.mark{width:22px!important}}';document.head.append(style);
 function opt(value,label){const e=document.createElement('option');e.value=value;e.textContent=label;return e;}
 function message(text){if(feedback)feedback.textContent=text;}
 function paint(){
@@ -82,13 +84,13 @@ for(const item of items){
  const select=document.createElement('select');select.setAttribute('aria-label','Statut du suivi personnel du MP');
  for(const id of stateIds)select.append(opt(id,labels[id]));item.select=select;
  if(item.read){const caption=document.createElement('span');caption.textContent='Suivi personnel';wrap.append(caption);}
- wrap.append(select);item.anchor.after(wrap);if(item.row)item.row.classList.add('fdf-mp-managed');else root.classList.add('fdf-mp-reading');
+ wrap.append(select);if(item.row){const mark=item.row.querySelector('dl.icon dd.mark');if(mark){const cell=document.createElement('dd');cell.className='fdf-mp-status-cell';cell.append(wrap);mark.before(cell);item.row.classList.add('fdf-mp-grid');}else item.anchor.after(wrap);item.row.classList.add('fdf-mp-managed');}else{item.anchor.after(wrap);root.classList.add('fdf-mp-reading');}
  select.addEventListener('change',()=>{try{const next=refreshState();next.statuses[item.id]=select.value;state=persist(next);message('');paint();}catch(e){message('Enregistrement impossible. Le suivi précédent est conservé.');paint();}});
 }
 feedback=document.createElement('span');feedback.className='fdf-mp-feedback';feedback.setAttribute('role','status');
 if(mode==='read'){items[0].select.closest('.fdf-mp-control').after(feedback);}else{
  const list=items[0].row.parentElement,bar=document.createElement('div'),label=document.createElement('label');
- bar.className='fdf-mp-toolbar';bar.dataset.fdfMpFollowup='';label.textContent='Suivi des MP';label.htmlFor='fdf-mp-filter';
+ bar.className='fdf-mp-toolbar';bar.dataset.fdfMpFollowup='';label.textContent='Suivi des messages privés :';label.htmlFor='fdf-mp-filter';
  filterControl=document.createElement('select');filterControl.id='fdf-mp-filter';filterControl.append(opt('all','Tous les statuts'),...stateIds.map(id=>opt(id,labels[id])));
  count=document.createElement('span');count.className='fdf-mp-count';count.setAttribute('aria-live','polite');bar.append(label,filterControl,count);const header=list.previousElementSibling;if(header?.matches('ul.topiclist'))header.before(bar);else list.before(bar);bar.after(feedback);
  filterControl.addEventListener('change',()=>{filter=filterControl.value;paint();});
