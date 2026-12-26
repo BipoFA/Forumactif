@@ -1,0 +1,484 @@
+<title>Forumactif fête Noël !</title>    <meta content="text/html; charset=utf-8" http-equiv="content-type" />    <link href="https://i.imgur.com/NArRdII.png" rel="shortcut icon" />    <meta content="@Forumactif_fr" name="twitter:site" />    <meta content="Concours de Noël de Forumactif" name="twitter:title" />    <meta content="Forumactif fête Noël ! Venez célébrer Noël sur Forumactif et tentez de remporter des crédits et des badges !" name="twitter:description" />    <meta content="https://i.imgur.com/Y3HAczE.png" name="twitter:image" />    <meta content="Concours de Noël de Forumactif" property="og:title" />    <meta content="article" property="og:type" />    <meta content="https://i.imgur.com/Y3HAczE.png" property="og:image" />    <meta content="Forumactif fête Noël ! Venez célébrer Noël sur Forumactif et tentez de remporter des crédits et des badges !" property="og:description" />    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Oswald|Roboto|Oleo+Script+Swash+Caps" />    <link type="text/css" media="all" rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" />    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.2/jquery.min.js" type="text/javascript"></script>    <style>
+ body {
+    background-color: #961613;
+    color: white;
+    margin: 0;
+ }
+
+ a.hide {}
+
+    font-family: "Oswald";
+    font-size: 50px;
+    margin: 0;
+    text-shadow: 1px 1px 1px #e43623;
+    text-transform: uppercase;
+ }
+
+ h2 {
+    color: #ffdfbf;
+    font-family: "Oleo Script Swash Caps", cursive;
+    font-size: 26px;
+    margin: 0 0 0 50px;
+    text-shadow: 1px 1px 1px #e43623;
+    font-weight: 200;
+ }
+
+ h3 {
+    background-color: #FAFAFA;
+    box-sizing: border-box;
+    color: #DD211C;
+    font-family: Oleo Script Swash Caps;
+    font-size: 27px;
+    font-weight: 200;
+    left: -35px;
+    margin-bottom: 20px;
+    margin-top: 10px;
+    padding: 3px 10px;
+    position: relative;
+    width: 760px;
+ }
+
+ h3::before,
+ h3::after {
+    border-color: transparent #CCC transparent transparent;
+    border-style: solid;
+    border-width: 0 5px 7px 0;
+    bottom: -7px;
+    content: " ";
+    display: block;
+    height: 0;
+    left: 0px;
+    position: absolute;
+    width: 0;
+ }
+
+ h3::after {
+    border-color: #ccc transparent transparent;
+    border-width: 7px 5px 0 0;
+    bottom: -7px;
+    left: auto;
+    right: 0;
+ }
+
+ .header {
+    background: rgba(0, 0, 0, 0) url("https://i.imgur.com/Y3HAczE.png") no-repeat scroll 0 0;
+    height: 286px;
+    margin: auto;
+    position: relative;
+    width: 750px;
+    z-index: 11;
+ }
+
+ .header span#volume {
+    float: right;
+    font-size: 1.6em;
+    cursor: pointer;
+ }
+
+ .header .gain {
+    color: #f39f96;
+    float: right;
+    font-family: Oleo Script Swash Caps;
+    font-size: 28px;
+    line-height: 22px;
+    position: relative;
+    right: 130px;
+    top: 70px;
+    transform: rotate(-15deg);
+    width: 155px;
+ }
+
+ .content {
+    background-color: #e85241;
+    background-image: radial-gradient(circle, #ec6253, #e85241);
+    border-radius: 0 0 5px 5px;
+    box-shadow: 0 0 10px #811310;
+    box-sizing: border-box;
+    margin-bottom: auto;
+    margin-left: auto;
+    margin-right: auto;
+    min-height: 200px;
+    padding: 30px 30px 30px 30px;
+    position: relative;
+    top: -60px;
+    width: 750px;
+    z-index: 10;
+ }
+
+ .mainIcon {
+    float: right;
+    font-size: 5em;
+    margin-right: 20px;
+    margin-top: 18px;
+ }
+
+ .mainIcon2 {
+    float: right;
+    font-size: 5em;
+    margin-top: -48px;
+ }
+
+
+ p,
+ ul {
+    font-family: "Roboto";
+    font-size: 0.9em;
+ }
+
+ .content a {
+    background-color: #f3a298;
+    border-radius: 3px;
+    color: #961613;
+    display: inline-block;
+    padding: 3px 8px;
+    text-decoration: none !important;
+ }
+
+ .content a.hide {
+    background-color: transparent !important;
+    border-radius: 3px;
+    color: #961613;
+    padding: 3px 8px;
+    text-decoration: none !important;
+ }
+
+ .collapsible {
+    background-color: #E8D7B2;
+    border: none;
+    color: #674F3E;
+    cursor: pointer;
+    font-family: "Oleo Script Swash Caps", cursive;
+    font-size: 20px;
+    outline: none;
+    padding: 18px;
+    text-align: left;
+    width: 100%;
+ }
+
+ .active,
+ .collapsible:hover {
+    background-color: #CCB790;
+ }
+
+ .contentcollapsible {
+    background-color: #E9DBC2;
+    color: #124340;
+    display: none;
+    font-family: "Oleo Script Swash Caps", cursive;
+    overflow: hidden;
+    padding: 0 18px;
+ }
+
+ dt {
+    background-color: #E8D7B2;
+    color: #674F3E;
+    display: block;
+    float: left;
+    font-family: "Oleo Script Swash Caps", cursive;
+    text-align: left;
+    width: 40%;
+ }
+
+ fieldset#BulletinData {
+    background-color: #E8D7B2;
+    border: none;
+    color: #787878;
+    font-family: "Oleo Script Swash Caps", cursive;
+    font-size: 16px;
+ }
+
+ .form-control {
+    width: 90%;
+    padding: 6px 12px !important;
+    font-family: "Oleo Script Swash Caps", cursive;
+    font-size: 14px !important;
+    line-height: 1.42857143 !important;
+    color: #124340 !important;
+    background-color: #fff !important;
+    background-image: none !important;
+    border: 1px solid #ccc !important;
+    border-radius: 4px !important;
+    -webkit-box-shadow: inset 0 1px 1px rgb(0 0 0 / 8%) !important;
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / 8%) !important;
+    -webkit-transition: border-color ease-in-out .15s, -webkit-box-shadow ease-in-out .15s !important;
+    -o-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s !important;
+    transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s !important;
+ }
+
+ .btn {
+    padding: 10px;
+    background-color: #e85241;
+    color: white;
+    font-family: "Oleo Script Swash Caps", cursive;
+    font-size: 20px;
+    border-radius: 2px;
+    border: 1px solid #e85241 !important;
+ }
+
+ .toolate {
+    display: none;
+ }
+    </style>    
+<!--    Script : Neige    -->    <script type="text/javascript">
+$(function() {
+  $.getScript("https://illiweb.com/rs3/10/frm/snow.js");
+  $('#volume').click(function() {
+    if($('.footer iframe').length) {
+      $('.footer iframe').remove();
+      $('.header span#volume').html('<i class="fa fa-volume-up"></i>')
+        }
+    else {
+      $('.footer').html('<iframe width="0" height="0" src="https://www.youtube.com/embed/R1gskElaLNo?autoplay=1" frameborder="0" allow="autoplay" allowfullscreen></iframe>');
+      $('.header span#volume').html('<i class="fa fa-volume-off"></i>')
+        }
+  });
+});
+    </script>    
+<!--    Script : Lettres dépliantes    -->    <script type="text/javascript">
+$(function() {
+  var coll = document.getElementsByClassName("collapsible");
+  var i;
+  for (i = 0; i < coll.length; i++) {
+    coll[i].addEventListener("click", function() {
+      this.classList.toggle("active");
+      var contentcollapsible = this.nextElementSibling;
+      if (contentcollapsible.style.display === "block") {
+        contentcollapsible.style.display = "none";
+      }
+      else {
+        contentcollapsible.style.display = "block";
+      }
+    });
+  }
+});     
+    </script>    
+<!--    Script : Neige    -->    <script type="text/javascript">
+    setTimeout(function(){document.querySelector('#image1').style.display="block";},60000);
+    </script>    <script type="text/javascript">(function(d){var s = d.createElement("script");s.setAttribute("data-account", "WX1Z7vZ7Mg");s.setAttribute("src", "https://cdn.userway.org/widget.js");(d.body || d.head).appendChild(s);})(document)</script><noscript>Please ensure Javascript is enabled for purposes of <a href="https://userway.org">website accessibility</a></noscript>          
+<div class="header">
+	        <a target="_blank" href="https://www.forumactif.com/"><img title="Forumactif" alt="" src="https://im0.all-up.com/static/images/free-hosting-forum.png" style="margin-top: 20px; margin-left: 20px;" /></a>      <span id="volume">        <em class="fa fa-volume-off"></em>      </span>      <span class="gain">Des crédits à gagner !</span>    
+</div>
+      
+<div class="content">
+	        <span class="mainIcon">&#127876;</span>        
+	<h1>
+		  Évènement Forumactif  
+	</h1>
+	          
+	<h2>
+		  Aidons le Père Noël à retrouver les cadeaux perdus !  
+	</h2>
+	          
+	<button class="collapsible" type="button">
+		  Lire la lettre du Père Noël  
+	</button>
+	          
+	<div class="contentcollapsible">
+		       
+		<p>
+			  Chère Luzz, Cher Pinguino,  
+		</p>
+		       
+		<p>
+			  Quelle catastrophe ! Je vous écris car je me trouve dans une fâcheuse position. Mes lutins ont apporté des améliorations à mon traineau afin de pouvoir distribuer encore plus rapidement les cadeaux. Ces derniers ont effectué des essais en survolant notamment Forumactif et le drame est arrivé. Alors que la vitesse du traineau frôlait le mur du son de Noël, ma hotte s'est détachée et cinq cadeaux sont tombés sur le Forum des Forums. Paniqués, les lutins sont revenus à l'atelier, les oreilles pointues en berne, pour me raconter cette mésaventure.  
+		</p>
+		        
+		<p>
+			  N'ayant pas le temps de me rendre sur le forum et interdisant les lutins d'utiliser mon traineau, je vous demande si vous pouviez retrouver les cadeaux perdus et me les renvoyer. Bien évidemment, votre bienveillance sera récompensée.  
+		</p>
+		       
+		<p>
+			  Dans l'attente du plaisir de vous apporter vos cadeaux.  
+		</p>
+		       
+		<p>
+			  Père Noël.  
+		</p>
+		          
+	</div>
+	          
+	<button class="collapsible" type="button">
+		  La réponse de Luzz  
+	</button>
+	          
+	<div class="contentcollapsible">
+		            
+		<p>
+			  Cher Père Noël,  
+		</p>
+		       
+		<p>
+			  Votre situation nous attriste mais c'est avec un grand plaisir que nous allons vous aider. Nous allons solliciter l'ensemble de notre communauté afin de rechercher les cadeaux perdus et vous les renvoyer au plus vite.  
+		</p>
+		       
+		<p>
+			  Comme d'ordinaire, des gâteaux et un verre de lait vous attendront au pied du sapin de Noël de Forumactif.  
+		</p>
+		       
+		<p>
+			  Prenez soin de vous, Père Noël.  
+		</p>
+		       
+		<p>
+			  Luzz.  
+		</p>
+		          
+	</div>
+	        <br />        
+	<h3>
+		  <em class="fa fa-calendar-check-o"> </em> Organisation de l'évènement  
+	</h3>
+	       
+	<p>
+		  L'évènement "Forumactif fête Noël" commence le <strong>vendredi 17 décembre 2021 à 17h30</strong> <em>(heure de Paris)</em> et se termine <strong>le samedi 25 décembre 2021 à 23h59</strong> <em>(heure de Paris)</em>.  
+	</p>
+	     <iframe style="width: 100%; height: 300px;" scrolling="no" frameborder="0" src="https://www.develforumactif.com/h14-"></iframe>      <br />        
+	<h3>
+		  <em class="fa fa-check"> </em> Conditions pour participer à l'évènement  
+	</h3>
+	       
+	<p>
+		  Afin de pouvoir participer à cet évènement, il faut remplir plusieurs conditions cumulatives :  
+	</p>
+	       
+	<p>
+		              
+	</p>
+	   
+	<ul>
+		                
+		<li>
+			  Être inscrit·e sur le <a href="https://forum.forumactif.com">Forum des Forums</a> ;  
+		</li>
+		                
+		<li>
+			  Posséder un forum Forumactif dont l'adresse est correctement renseignée dans votre <a href="https://forum.forumactif.com/profile?mode=editprofile">profil</a> sur le Forum des Forums.  
+		</li>
+		              
+	</ul>
+	          
+	<p>
+		   
+	</p>
+	        <br />        
+	<h3>
+		  <em class="fa fa-star"> </em> Principes du jeu  
+	</h3>
+	          
+	<p>
+		  Au regard de la lettre du Père Noël, cinq cadeaux de cinq couleurs différentes ont été perdus sur le Forum des Forums.  
+	</p>
+	          
+	<center>
+		              
+		<p>
+			              <span style="font-size: 48px;"><span style="color: rgb(239, 51, 51);"><em class="fa fa-gift"></em></span></span>             <span style="font-size: 48px;"><span style="color: rgb(104, 184, 0);"><em class="fa fa-gift"></em></span></span>             <span style="font-size: 48px;"><span style="color: rgb(245, 174, 66);"><em class="fa fa-gift"></em></span></span>             <span style="font-size: 48px;"><span style="color: rgb(120, 125, 234);"><em class="fa fa-gift"></em></span></span>             <span style="font-size: 48px;"><span style="color: rgb(46, 49, 51);"><em class="fa fa-gift"></em></span></span>            
+		</p>
+		          
+	</center>
+	          
+	<p>
+		  Les cadeaux peuvent se trouver dans des sujets (tutoriels, astuces, règlements...) mais également dans les descriptions des forums et sous-forums ainsi que dans les profils de membres les plus éminents de notre communauté Forumactif.  
+	</p>
+	          
+	<p>
+		  Le jeu consiste alors à <strong>rechercher les différents cadeaux perdus sur le support</strong> pendant la période déterminée dans la section <em>Organisation de l'évènement</em> du présent règlement.  
+	</p>
+	        <br />        
+	<h3>
+		  <em class="fa fa-bullhorn"> </em> Règles du jeu  
+	</h3>
+	          
+	<p>
+		            
+	</p>
+	   
+	<ul>
+		            
+		<li>
+			  Chaque participant·e doit trouver, au mieux, les cinq cadeaux perdus sur le Forum des Forums par les lutins ;  
+		</li>
+		            
+		<li>
+			  Chaque participant·e ne pourra envoyer qu'une seule lettre au Père Noël pour indiquer où se trouvent les cadeaux perdus sur le Forum des Forums ;  
+		</li>
+		            
+		<li>
+			  Chaque participant·e s'interdit de publier l'emplacement des cadeaux sur le Forum des Forums afin de ne pas nuire à l'expérience des autres joueurs ;  
+		</li>
+		            
+		<li>
+			  L'évènement proposé est un jeu de rapidité. En effet, les cinq premiers membres à trouver les cinq cadeaux recevront des récompenses (crédits pour leur forum ainsi qu'un badge qui sera affiché dans l'onglet Récompenses sur le profil du Forum des Forums <em>(se conférer à la section gains du présent règlement)</em>).  
+		</li>
+		            
+	</ul>
+	          
+	<p>
+		   
+	</p>
+	          <br />        
+	<h3>
+		  <em class="fa fa-trophy"> </em> Gains  
+	</h3>
+	       
+	<p>
+		  Pour percevoir un gain en crédits, il faut impérativement que les participant·e·s trouvent les cinq cadeaux perdus sur le Forum des Forums. Les gains seront attribués comme suit :  
+	</p>
+	          
+	<p>
+		            
+	</p>
+	   
+	<ul>
+		            
+		<li>
+			  1<sup>re</sup> : 1 600 crédits pour votre forum et un badge en or "Concours Noëlactif 2021" sur votre profil ;  
+		</li>
+		              
+		<li>
+			  2<sup>e</sup> : 1 200 crédits pour votre forum et un badge en argent "Concours Noëlactif 2021" sur votre profil ;  
+		</li>
+		              
+		<li>
+			  3<sup>e</sup> : 1 000 crédits pour votre forum et un badge en bronze "Concours Noëlactif 2021" sur votre profil ;  
+		</li>
+		              
+		<li>
+			  4<sup>e</sup> : 800 crédits pour votre forum et un badge "Concours Noëlactif 2021" sur votre profil ;  
+		</li>
+		              
+		<li>
+			  5<sup>e</sup> : 500 crédits pour votre forum et un badge "Concours Noëlactif 2021" sur votre profil.  
+		</li>
+		            
+	</ul>
+	          
+	<p>
+		   
+	</p>
+	          
+	<p>
+		  Pour les autres participant·e·s : un badge "Concours Noëlactif 2021" sur votre profil, que vous ayez trouvé les cinq cadeaux ou au moins un !  
+	</p>
+	        <br />        
+	<h3>
+		  <em class="fa fa-envelope"> </em> Bulletin de participation  
+	</h3>
+	          
+	<p>
+		  La boîte postale du Père Noël étant gérée par les lutins, votre participation sera automatiquement envoyée par message privé sur le compte <a href="https://forum.forumactif.com/u177295">Lutins</a>. Pour envoyer votre participation, vous devez utiliser la zone de texte ci-dessous.  
+	</p>
+	          
+	<form action="/privmsg" method="POST" name="bulletin">
+		          <input value="Lutins" name="username" type="hidden" />        <input value="Evènement Noël 2021" name="subject" type="hidden" />        <textarea placeholder="Ecrivez une lettre au Père Noël afin de lui indiquer le(s) lien(s) où se trouvent le (les) cadeau(x)." style="width:94%; height:200px" class="form-control" name="message"></textarea>          
+		<center>
+			            <input value="Envoyer le message" name="post" type="submit" class="btn" />          
+		</center>
+		          <span style="display:none;" id="image1" class="mainIcon2"><a target="_blank" class="hide" href="https://forum.forumactif.com/t406136-systeme-de-recompenses-awards"><img style="transition-duration:.5s;" src="https://i.servimg.com/u/f38/11/01/36/00/hp52w10.png" /></a></span>        
+	</form>
+	        
+</div>
+      
+<div class="footer">
+	        <iframe style="width: 0px; height: 0px;" allowfullscreen="" allow="autoplay" frameborder="0" src="https://www.youtube.com/embed/R1gskElaLNo?autoplay=1"></iframe>    
+</div>

@@ -1,0 +1,1687 @@
+<!doctype html>
+<html dir="ltr" id="min-width" lang="fr" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Noëlactif 2027 : le grand loto du Pôle Nord | Forumactif</title>
+  <meta
+    name="description"
+    content="Participe au grand loto de Noëlactif 2027, obtiens jusqu’à trois cartons et tente de compléter une ligne, deux lignes ou un carton plein."
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="Forumactif" />
+  <meta name="theme-color" content="#173f34" />
+
+  <!-- À remplacer lorsque le numéro définitif de la page HTML sera connu. -->
+  <link rel="canonical" href="https://forum.forumactif.com/hXX-noelactif-2027" />
+
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Forum des Forums" />
+  <meta property="og:title" content="Noëlactif 2027 : le grand loto du Pôle Nord" />
+  <meta
+    property="og:description"
+    content="Obtiens tes cartons, suis les tirages et tente de remporter les gains du grand loto de Noëlactif 2027 !"
+  />
+  <meta property="og:url" content="https://forum.forumactif.com/hXX-noelactif-2027" />
+
+  <!-- L’image sociale définitive sera ajoutée lorsque l’illustration 2027 sera prête. -->
+  <meta property="og:image" content="https://i.servimg.com/u/f38/11/01/36/00/pub10.png" />
+  <meta
+    property="og:image:alt"
+    content="Le grand loto du Pôle Nord organisé pour Noëlactif 2027."
+  />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Noëlactif 2027 : le grand loto du Pôle Nord" />
+  <meta
+    name="twitter:description"
+    content="Trois cartons, trente-cinq boules et une avalanche de surprises sur Forumactif !"
+  />
+  <meta name="twitter:image" content="https://i.servimg.com/u/f38/11/01/36/00/pub10.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://forum.forumactif.com/#website",
+        "url": "https://forum.forumactif.com/",
+        "name": "Forum des Forums de Forumactif",
+        "inLanguage": "fr-FR"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://forum.forumactif.com/hXX-noelactif-2027#webpage",
+        "url": "https://forum.forumactif.com/hXX-noelactif-2027",
+        "name": "Noëlactif 2027 : le grand loto du Pôle Nord",
+        "description": "Le grand loto de Noëlactif 2027 organisé pour la communauté Forumactif.",
+        "inLanguage": "fr-FR",
+        "isPartOf": {
+          "@id": "https://forum.forumactif.com/#website"
+        },
+        "about": {
+          "@id": "https://forum.forumactif.com/hXX-noelactif-2027#event"
+        }
+      },
+      {
+        "@type": "Event",
+        "@id": "https://forum.forumactif.com/hXX-noelactif-2027#event",
+        "name": "Noëlactif 2027 : le grand loto du Pôle Nord",
+        "description": "Un loto de Noël en ligne avec des cartons personnels et des tirages organisés sur Forumactif.",
+        "startDate": "2027-11-15T00:00:00+01:00",
+        "endDate": "2027-12-25T23:59:59+01:00",
+        "eventStatus": "https://schema.org/EventScheduled",
+        "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+        "location": {
+          "@type": "VirtualLocation",
+          "url": "https://forum.forumactif.com/hXX-noelactif-2027"
+        },
+        "isAccessibleForFree": true,
+        "organizer": {
+          "@type": "Organization",
+          "name": "Forumactif",
+          "url": "https://www.forumactif.com/"
+        }
+      }
+    ]
+  }
+  </script>
+
+  <link rel="shortcut icon" href="https://2img.net/i.imgur.com/NArRdII.png" />
+  <link
+    rel="stylesheet"
+    href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
+  />
+
+  <style>
+    :root {
+      --noeloto-green-950: #071d17;
+      --noeloto-green-900: #0c2a21;
+      --noeloto-green-800: #123c30;
+      --noeloto-green-700: #1c5844;
+      --noeloto-red-800: #7f1f29;
+      --noeloto-red-700: #a52a36;
+      --noeloto-gold-500: #d9a93e;
+      --noeloto-gold-300: #f0d481;
+      --noeloto-cream: #fff8df;
+      --noeloto-paper: #f5e7bd;
+      --noeloto-ink: #382313;
+      --noeloto-shadow: rgba(4, 20, 15, .38);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--noeloto-green-950);
+    }
+
+    body {
+      min-height: 100%;
+      margin: 0;
+      color: var(--noeloto-cream);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(240, 212, 129, .12), transparent 22rem),
+        radial-gradient(circle at 88% 18%, rgba(165, 42, 54, .16), transparent 25rem),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, .018) 0 1px,
+          transparent 1px 82px
+        ),
+        linear-gradient(145deg, var(--noeloto-green-900), var(--noeloto-green-950));
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .page-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 118px;
+      padding: 26px clamp(20px, 7vw, 110px);
+      overflow: hidden;
+      color: #ffe9aa;
+      border-bottom: 4px solid #be8d36;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 214, 112, .15), transparent 24%),
+        linear-gradient(135deg, #6a291d, #35140f 60%, #4c1b17);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .42);
+    }
+
+    .page-header::after {
+      content: "";
+      position: absolute;
+      inset: 12px 18px;
+      pointer-events: none;
+      border: 1px solid rgba(250, 214, 130, .28);
+      border-radius: 10px;
+    }
+
+    .page-header__brand {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.9rem, 5vw, 3.2rem);
+      line-height: 1.05;
+      text-shadow: 0 3px #24100b;
+    }
+
+    .page-header__brand strong {
+      color: #7bc5e5;
+    }
+
+    .page-header__music {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      color: #472509;
+      border: 2px solid #ffe09a;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #fff0b5, #d39b39 65%, #7c4715);
+      box-shadow: 0 5px 0 #54280d;
+      cursor: pointer;
+    }
+
+    .noeloto-welcome {
+      padding: 14px 18px;
+      color: #1b4b39;
+      background: linear-gradient(90deg, #fff3be, #efd583, #fff3be);
+      border-bottom: 1px solid #c99d3f;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1rem, 2.4vw, 1.3rem);
+      font-weight: 700;
+    }
+
+    .noeloto-welcome .USERNAME {
+      color: var(--noeloto-red-800);
+    }
+
+    .noeloto-login-overlay {
+      position: fixed;
+      z-index: 9999;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 20, 15, .88);
+      backdrop-filter: blur(7px);
+    }
+
+    .noeloto-guest-locked .noeloto-login-overlay {
+      display: flex;
+    }
+
+    .noeloto-login-panel {
+      width: min(460px, 100%);
+      padding: 30px;
+      color: var(--noeloto-ink);
+      border: 3px solid var(--noeloto-gold-500);
+      border-radius: 18px;
+      background: var(--noeloto-cream);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, .48);
+    }
+
+    .noeloto-login-panel h2 {
+      margin: 0 0 10px;
+      color: var(--noeloto-red-800);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .noeloto-login-panel label {
+      display: block;
+      margin-top: 14px;
+      font-weight: 700;
+    }
+
+    .noeloto-login-panel input {
+      width: 100%;
+      margin-top: 5px;
+      padding: 11px 12px;
+      color: var(--noeloto-ink);
+      border: 1px solid #b88c4c;
+      border-radius: 8px;
+      background: #fffdf6;
+    }
+
+    .noeloto-app {
+      width: min(1200px, calc(100% - 30px));
+      margin: 32px auto 55px;
+    }
+
+    .noeloto-hero {
+      position: relative;
+      min-height: 330px;
+      padding: clamp(32px, 7vw, 78px);
+      overflow: hidden;
+      border: 3px solid var(--noeloto-gold-500);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 78% 45%, rgba(240, 212, 129, .22), transparent 15rem),
+        radial-gradient(circle at 88% 55%, rgba(165, 42, 54, .28), transparent 22rem),
+        linear-gradient(120deg, rgba(7, 29, 23, .98), rgba(28, 88, 68, .9));
+      box-shadow: 0 18px 48px var(--noeloto-shadow);
+    }
+
+    .noeloto-hero::before {
+      content: "35";
+      position: absolute;
+      right: clamp(20px, 7vw, 90px);
+      top: 50%;
+      color: rgba(255, 232, 165, .1);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(10rem, 24vw, 19rem);
+      font-weight: 900;
+      line-height: .8;
+      transform: translateY(-50%);
+    }
+
+    .noeloto-hero__content {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+    }
+
+    .noeloto-eyebrow {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 12px;
+      color: #351d0a;
+      border-radius: 999px;
+      background: var(--noeloto-gold-300);
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .noeloto-hero h1 {
+      margin: 0;
+      color: #fff1b7;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.5rem, 7vw, 5.4rem);
+      line-height: .98;
+      text-shadow: 0 4px #071d17;
+    }
+
+    .noeloto-hero p {
+      max-width: 640px;
+      margin: 22px 0 0;
+      color: #e8f2e7;
+      font-size: clamp(1rem, 2vw, 1.2rem);
+    }
+
+    .noeloto-dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .noeloto-stat {
+      padding: 18px;
+      color: var(--noeloto-ink);
+      border: 2px solid #bc8c3c;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #fff7d4, #e8cb84);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .2);
+    }
+
+    .noeloto-stat span {
+      display: block;
+      color: #75562c;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .noeloto-stat strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--noeloto-red-800);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+    }
+
+    .noeloto-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(310px, .75fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .noeloto-column {
+      display: grid;
+      gap: 22px;
+    }
+
+    .noeloto-card {
+      position: relative;
+      padding: clamp(20px, 4vw, 32px);
+      color: var(--noeloto-ink);
+      border: 2px solid #a97632;
+      border-radius: 18px;
+      background:
+        linear-gradient(rgba(255, 249, 223, .97), rgba(236, 213, 162, .97)),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0 23px,
+          rgba(117, 76, 34, .08) 23px 24px
+        );
+      box-shadow:
+        0 8px 0 #35180b,
+        0 18px 36px rgba(0, 0, 0, .32);
+    }
+
+    .noeloto-card::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      pointer-events: none;
+      border: 1px solid rgba(118, 72, 26, .2);
+      border-radius: 12px;
+    }
+
+    .noeloto-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .noeloto-card h2,
+    .noeloto-card h3 {
+      margin-top: 0;
+      color: #65251a;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .noeloto-card h2 {
+      margin-bottom: 8px;
+      font-size: clamp(1.45rem, 3vw, 2rem);
+    }
+
+    .noeloto-card__intro {
+      margin-top: 0;
+      color: #695038;
+    }
+
+    .noeloto-ticket-slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 13px;
+      margin-top: 20px;
+    }
+
+    .noeloto-ticket-slot {
+      display: flex;
+      min-height: 150px;
+      padding: 17px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #46301c;
+      border: 2px dashed #b98d4e;
+      border-radius: 13px;
+      background: rgba(255, 253, 241, .62);
+      text-align: center;
+    }
+
+    .noeloto-ticket-slot.is-owned {
+      color: #143d2e;
+      border-style: solid;
+      border-color: #4f855e;
+      background: #e4edc7;
+    }
+
+    .noeloto-ticket-slot__number {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 8px;
+      color: #fff8de;
+      border-radius: 50%;
+      background: var(--noeloto-red-700);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.45rem;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #62151f;
+    }
+
+    .noeloto-ticket-slot strong {
+      display: block;
+    }
+
+    .noeloto-ticket-slot small {
+      margin-top: 5px;
+      color: #755a3d;
+    }
+
+    .noeloto-button {
+      display: inline-flex;
+      min-height: 45px;
+      padding: 10px 17px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #fff8dc;
+      border: 1px solid #efc768;
+      border-radius: 9px;
+      background: linear-gradient(#b44735, #7f211d);
+      box-shadow: 0 4px 0 #4f1712, 0 7px 14px rgba(0, 0, 0, .22);
+      cursor: pointer;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform .15s ease, filter .15s ease;
+    }
+
+    .noeloto-button:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .noeloto-button:disabled {
+      cursor: not-allowed;
+      filter: grayscale(.75);
+      opacity: .58;
+    }
+
+    .noeloto-button--green {
+      border-color: #98c187;
+      background: linear-gradient(#3d7a4f, #19452e);
+      box-shadow: 0 4px 0 #0d2a1c;
+    }
+
+    .noeloto-button--gold {
+      color: #38210e;
+      border-color: #fff0ae;
+      background: linear-gradient(#ffe08b, #d99e35);
+      box-shadow: 0 4px 0 #8b581c;
+    }
+
+    .noeloto-ticket-slot .noeloto-button {
+      width: 100%;
+      margin-top: 13px;
+    }
+
+    .noeloto-cards-list {
+      display: grid;
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .noeloto-empty-state {
+      padding: 30px 20px;
+      color: #73583a;
+      border: 1px dashed #b68b4d;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .42);
+      text-align: center;
+    }
+
+    .noeloto-draw-card {
+      color: #fff0c1;
+      border-color: #9b6c2f;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(244, 202, 104, .12), transparent 13rem),
+        linear-gradient(rgba(55, 26, 14, .97), rgba(27, 12, 7, .98));
+    }
+
+    .noeloto-draw-card::before {
+      border-color: rgba(244, 198, 105, .22);
+    }
+
+    .noeloto-draw-card h2 {
+      color: #ffe09a;
+      text-shadow: 0 2px #1e0b04;
+    }
+
+    .noeloto-draw-card .noeloto-card__intro {
+      color: #dfcba8;
+    }
+
+    .noeloto-ball-stage {
+      position: relative;
+      display: grid;
+      min-height: 240px;
+      margin: 22px 0;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #8d5c28;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle, rgba(255, 215, 117, .09), transparent 48%),
+        repeating-linear-gradient(90deg, #5a2a15 0 58px, #3b190d 58px 62px);
+      box-shadow: inset 0 0 35px rgba(0, 0, 0, .55);
+    }
+
+    .noeloto-ball-stage::before,
+    .noeloto-ball-stage::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border: 4px solid rgba(230, 184, 84, .18);
+      border-radius: 50%;
+    }
+
+    .noeloto-ball-stage::before {
+      left: -75px;
+      bottom: -75px;
+    }
+
+    .noeloto-ball-stage::after {
+      right: -75px;
+      top: -75px;
+    }
+
+    .noeloto-current-ball {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 132px;
+      height: 132px;
+      color: #4c250b;
+      border: 7px solid #fff0a7;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #fff9c9, #e0a33c 65%, #8b4c16);
+      box-shadow:
+        0 12px 0 #62340f,
+        0 20px 35px rgba(0, 0, 0, .5),
+        inset -12px -15px 22px rgba(109, 58, 13, .22);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 3.7rem;
+      font-weight: 900;
+    }
+
+    .noeloto-draw-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .noeloto-draw-meta p {
+      margin: 0;
+      color: #e4cfaa;
+    }
+
+    .noeloto-board {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 18px;
+    }
+
+    .noeloto-board-number {
+      display: grid;
+      aspect-ratio: 1;
+      min-width: 0;
+      place-items: center;
+      color: #755b3b;
+      border: 1px solid #c3a369;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .42);
+      font-size: clamp(.68rem, 1.7vw, .9rem);
+      font-weight: 800;
+    }
+
+    .noeloto-board-number.is-drawn {
+      color: #fff8df;
+      border-color: #6f1720;
+      background: var(--noeloto-red-700);
+      box-shadow: 0 2px 0 #57131a;
+    }
+
+    .noeloto-gain-list,
+    .noeloto-history {
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .noeloto-gain-list li,
+    .noeloto-history li {
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(99, 65, 30, .18);
+    }
+
+    .noeloto-gain-list li:last-child,
+    .noeloto-history li:last-child {
+      border-bottom: 0;
+    }
+
+    .noeloto-gain-list i {
+      width: 24px;
+      color: var(--noeloto-red-700);
+      text-align: center;
+    }
+
+    .noeloto-recovery textarea,
+    .noeloto-admin-panel textarea,
+    .noeloto-admin-panel input {
+      width: 100%;
+      padding: 11px 12px;
+      color: var(--noeloto-ink);
+      border: 1px solid #a77a3d;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .noeloto-recovery textarea,
+    .noeloto-admin-panel textarea {
+      min-height: 105px;
+      resize: vertical;
+    }
+
+    .noeloto-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 13px;
+      flex-wrap: wrap;
+    }
+
+    .noeloto-status {
+      min-height: 24px;
+      margin: 13px 0 0;
+      color: #715235;
+      font-weight: 700;
+    }
+
+    .noeloto-admin-panel {
+      margin-top: 22px;
+      color: #f6e4ba;
+      border-color: #9b6c2f;
+      background: linear-gradient(#2e170e, #1b0c07);
+    }
+
+    .noeloto-admin-panel::before {
+      border-color: rgba(240, 196, 99, .18);
+    }
+
+    .noeloto-admin-panel h2,
+    .noeloto-admin-panel h3 {
+      color: #f4cf78;
+    }
+
+    .noeloto-admin-panel details + details {
+      margin-top: 13px;
+    }
+
+    .noeloto-admin-panel summary {
+      padding: 12px;
+      border: 1px solid #76502a;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .noeloto-admin-content {
+      display: grid;
+      gap: 10px;
+      padding: 15px 4px 5px;
+    }
+
+    .noeloto-admin-panel label {
+      font-weight: 700;
+    }
+
+    .noeloto-admin-panel .noeloto-status {
+      color: #e7ca91;
+    }
+
+    .noeloto-footer {
+      padding: 28px 20px;
+      color: #e6cc96;
+      border-top: 3px solid #b78534;
+      background: #170b07;
+      text-align: center;
+    }
+
+    .noeloto-footer p {
+      margin: 4px 0;
+    }
+
+    @media (max-width: 900px) {
+      .noeloto-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .noeloto-dashboard {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .noeloto-stat:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page-header {
+        min-height: 96px;
+        padding: 22px 20px;
+      }
+
+      .page-header__brand {
+        font-size: 1.75rem;
+      }
+
+      .noeloto-app {
+        width: min(100% - 18px, 1200px);
+        margin-top: 18px;
+      }
+
+      .noeloto-hero {
+        min-height: 280px;
+        padding: 30px 22px;
+      }
+
+      .noeloto-dashboard,
+      .noeloto-ticket-slots {
+        grid-template-columns: 1fr;
+      }
+
+      .noeloto-stat:last-child {
+        grid-column: auto;
+      }
+
+      .noeloto-board {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .noeloto-draw-meta {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .noeloto-draw-meta .noeloto-button {
+        width: 100%;
+      }
+    }
+  
+    /* Habillage Noëlactif : continuité visuelle de l’Atelier 2026. */
+    html { background: #1b0d06; }
+    body {
+      color: #f8e5b8;
+      background: linear-gradient(rgba(18,8,3,.28), rgba(18,8,3,.58)), url("https://i.servimg.com/u/f38/11/01/36/00/atelie10.png") center top / cover fixed no-repeat, #1b0d06;
+    }
+    .page-header {
+      min-height: 128px;
+      padding: 34px clamp(28px,8vw,120px);
+      background: radial-gradient(circle at 14% 30%,rgba(255,194,84,.13),transparent 24%), repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 2px,rgba(0,0,0,.026) 2px 6px), linear-gradient(135deg,#6a2e16,#34160b 58%,#4d200f);
+      border-bottom-color: #c89643;
+      box-shadow: 0 8px 0 #1e0d06,0 18px 34px rgba(0,0,0,.38);
+    }
+    .page-header__brand { font-size: clamp(2rem,4vw,3.1rem); line-height: 1.2; font-weight: 700; }
+    .page-header__brand strong { color: #69b9df; }
+    .page-header__music { flex: 0 0 46px; width: 46px; height: 46px; font-size: 20px; }
+    .page-header__music:hover { color: #fff3c1; background: radial-gradient(circle at 35% 28%,#69a46a,#2c6538 62%,#133b20); }
+    .noeloto-welcome {
+      position: relative; padding: 18px clamp(24px,8vw,125px); color: #f8e5b8;
+      border-top: 1px solid rgba(255,226,161,.2); border-bottom: 3px solid #b58035;
+      background: repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 3px,rgba(0,0,0,.018) 3px 7px),linear-gradient(135deg,#1d542f,#102f1d 60%,#173f27);
+      box-shadow: 0 7px 16px rgba(0,0,0,.32); font-size: clamp(.83rem,1.5vw,1rem); letter-spacing: .035em; text-shadow: 0 2px 2px rgba(0,0,0,.55);
+    }
+    .noeloto-welcome::after { content: ''; position: absolute; inset: 7px 16px; pointer-events: none; border: 1px solid rgba(232,197,119,.2); border-radius: 6px; }
+    .noeloto-welcome .USERNAME { color: #ffe095; }
+    .noeloto-welcome .fa-tree { color: #e0b657; }
+    .noeloto-app {
+      width: min(1180px,calc(100% - 28px)); margin: 24px auto 42px; padding: 18px;
+      border: 1px solid rgba(255,218,139,.22); border-radius: 30px; background: rgba(30,13,5,.42);
+      box-shadow: 0 32px 90px rgba(0,0,0,.58),inset 0 1px rgba(255,231,178,.16); backdrop-filter: blur(2px);
+    }
+    .noeloto-hero {
+      min-height: 0; max-width: 850px; margin: -2px auto 27px; padding: 29px 34px 25px; overflow: visible; text-align: center;
+      border: 3px solid #d2a24f; border-radius: 18px 18px 28px 28px;
+      background: repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,rgba(0,0,0,.025) 2px 5px),linear-gradient(145deg,#6b3018,#3c1b0e 58%,#55230f);
+      box-shadow: 0 8px 0 #231007,0 16px 35px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,224,153,.15);
+    }
+    .noeloto-hero::before,.noeloto-hero::after { content: ''; position:absolute; top:-48px; width:17px; height:65px; border-radius:9px; background:linear-gradient(90deg,#4c2a17,#b17738 48%,#44200f); box-shadow:0 3px 7px rgba(0,0,0,.55); transform:none; }
+    .noeloto-hero::before { left:13%; right:auto; }
+    .noeloto-hero::after { right:13%; }
+    .noeloto-hero__content { max-width: none; }
+    .noeloto-hero h1 { font-size: clamp(1.8rem,5vw,3rem); color:#ffe6a6; line-height:1.15; letter-spacing:.025em; text-shadow:0 2px #351407,0 0 16px rgba(255,182,62,.24); }
+    .noeloto-hero p { color:#f6e8c5; margin:8px auto 0; max-width: none; font-size:1rem; }
+    .noeloto-dashboard { gap:12px; margin:0 0 24px; }
+    .noeloto-stat { text-align:center; border-color:#c99b55; background:linear-gradient(#fff4cf,#ebd6a9); box-shadow:0 5px 13px rgba(0,0,0,.28),inset 0 0 14px rgba(97,57,20,.08); }
+    .noeloto-stat > span { font-family:Georgia,"Times New Roman",serif; color:#6f2f1d; font-size:.9rem; letter-spacing:normal; text-transform:none; }
+    .noeloto-stat strong, .noeloto-stat strong span { display:inline; color:#802819; font-size:clamp(1.5rem,4vw,2.4rem); font-family:Georgia,"Times New Roman",serif; }
+    .noeloto-stat strong { display:block; }
+    .noeloto-card h2 { font-size:clamp(1.25rem,2.5vw,1.6rem); }
+    .noeloto-footer { margin-top:38px; background: repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,rgba(0,0,0,.022) 2px 6px),linear-gradient(145deg,#32170c,#1a0c06 68%,#261107); font-family:Georgia,"Times New Roman",serif; }
+    .noeloto-footer a { color:#d8c29a; }
+    @media(max-width:900px) { .noeloto-app {padding:12px;} .noeloto-dashboard {grid-template-columns:repeat(3,minmax(0,1fr));} .noeloto-stat:last-child {grid-column:auto;} }
+    @media(max-width:680px) { body {background-position:38% top;} .page-header {min-height:96px;padding:22px 20px;} .page-header__brand {font-size:clamp(1.35rem,5vw,1.75rem);} .noeloto-welcome{padding:14px 17px;} .noeloto-app{width:calc(100% - 18px);padding:10px;border-radius:20px;margin-top:18px;} .noeloto-hero{padding:24px 12px 20px;} .noeloto-hero::before,.noeloto-hero::after{top:-31px;height:40px;width:11px;} .noeloto-dashboard{gap:6px;} .noeloto-stat {padding:10px 4px;} .noeloto-stat > span{font-size:.72rem;} .noeloto-stat strong,.noeloto-stat strong span{font-size:clamp(1.1rem,5vw,1.7rem);} .noeloto-card{padding:18px 15px;} }
+
+  
+  /* Carnet 2027 : habillage du carnet Noëlactif 2026 */
+  .noeloto-layout {grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:24px}
+  .noeloto-carnet {padding:22px 20px; border:2px solid #a66e31; border-radius:19px;
+    background:linear-gradient(rgba(255,250,228,.94),rgba(235,214,169,.95)),repeating-linear-gradient(0deg,transparent 0 23px,rgba(117,76,34,.08) 23px 24px);
+    box-shadow:0 8px 0 #3a190b,0 20px 38px rgba(0,0,0,.38),inset 0 0 28px rgba(104,61,20,.12)}
+  .noeloto-carnet::before {inset:7px;border-radius:13px;border-color:rgba(118,72,26,.22)}
+  .noeloto-carnet h2 {font:normal 1.18rem/1.35 Georgia,"Times New Roman",serif;color:#642416;text-shadow:0 1px #fff1ca;margin:0 0 16px}
+  .noeloto-carnet .noeloto-dashboard {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+  .noeloto-carnet .noeloto-stat {min-height:110px;padding:12px 4px;border:1px solid #c99b55;border-radius:12px;background:rgba(255,244,207,.67);box-shadow:inset 0 0 14px rgba(97,57,20,.08)}
+  .noeloto-carnet .noeloto-stat > span {font:700 .73rem/1.25 Georgia,serif;color:#642416;text-transform:none;letter-spacing:0}
+  .noeloto-carnet .noeloto-stat strong,.noeloto-carnet .noeloto-stat strong span {display:inline;color:#802819;font:700 1.45rem/1.2 Arial,sans-serif;letter-spacing:0}
+  .noeloto-carnet .noeloto-stat strong {display:block;margin-top:12px;white-space:nowrap}
+  .carnet-beneficiary,.noeloto-carnet .carnet-recovery {margin:0 0 18px;padding:12px 13px;border:1px solid #c69855;border-radius:11px;background:rgba(255,247,219,.72);box-shadow:inset 0 0 12px rgba(105,61,16,.08)}
+  .carnet-beneficiary > strong {display:block;font:700 1rem Georgia,serif;color:#642416;margin-bottom:7px}
+  .carnet-beneficiary-row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .carnet-beneficiary-row a,.carnet-beneficiary-row span {min-width:0;color:#245d35;font-size:.81rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .noeloto-carnet .carnet-beneficiary-row button {padding:5px 10px;font-size:.75rem;min-height:0;white-space:nowrap}
+  .noeloto-carnet .noeloto-status:empty {display:none}
+  .carnet-beneficiary form {margin-top:10px}
+  .carnet-beneficiary form label {display:block;color:#642416;font-size:.8rem;margin-bottom:5px}
+  .carnet-beneficiary input {box-sizing:border-box;width:100%;padding:8px;border:1px solid #c69855;border-radius:6px;background:#fff9e9;font:inherit}
+  .carnet-edit-actions {display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+  .carnet-edit-actions button {padding:6px 9px;font-size:.78rem}
+  .carnet-inventory {margin:0 0 16px;padding:0;list-style:none;max-height:190px;overflow:auto;scrollbar-gutter:stable;font-size:.8rem}
+  .carnet-inventory li {padding:10px 3px;border-bottom:1px solid rgba(112,69,25,.2);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .carnet-inventory li span:last-child {color:#74573c;white-space:nowrap}
+  .carnet-recovery summary {font-weight:800;color:#802819;font-size:.86rem;cursor:pointer}
+  .carnet-recovery-body {padding-top:12px}
+  .carnet-recovery-body .noeloto-card__intro {font-size:.84rem;margin:0 0 10px}
+  .carnet-recovery-body button {width:100%;font-size:.8rem;padding:8px}
+  .carnet-recovery-body textarea {min-height:82px;margin-top:8px}
+  .carnet-chat {border:1px solid #a66e31;border-radius:11px;overflow:hidden;background:#fff0c8}
+  .carnet-chat-header {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;background:#672618;color:#ffe8b7}
+  .carnet-chat-header h3 {margin:0;font:700 .87rem/1.2 Arial,sans-serif;color:inherit}
+  .carnet-replay {flex:none;border:1px solid #e6c58e;border-radius:4px;padding:3px 6px;background:#74351f;color:#fff4d3;font-size:.68rem;cursor:pointer}
+  .carnet-chat-messages {height:270px;overflow:auto;scrollbar-gutter:stable;padding:9px;background:linear-gradient(#fff0cc,#f8e4ae);font-size:.8rem}
+  .carnet-message {margin:0 0 10px}
+  .carnet-message-meta {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;color:#8d3c21;font-size:.72rem}
+  .carnet-message-meta time {font-size:.66rem;color:#986a3d;white-space:nowrap}
+  .carnet-message-body {display:flex;gap:7px;align-items:flex-start}
+  .carnet-message-body img {width:33px;height:33px;object-fit:cover;border-radius:50%;border:1px solid #8e5525;flex:none}
+  .carnet-message-text {position:relative;background:#508242;color:#fff1ce;border-radius:5px;padding:8px;line-height:1.55;flex:1}
+  .carnet-message.right .carnet-message-body {flex-direction:row-reverse}
+  .carnet-message.right .carnet-message-text {background:#aa2c17}
+  .carnet-message-text:before {content:"";position:absolute;top:10px;left:-6px;border-width:5px 6px 5px 0;border-style:solid;border-color:transparent #508242 transparent transparent}
+  .carnet-message.right .carnet-message-text:before {left:auto;right:-6px;border-width:5px 0 5px 6px;border-color:transparent transparent transparent #aa2c17}
+  .carnet-message[hidden],.noeloto-carnet [hidden]{display:none!important}
+  .carnet-message.appear {animation:carnetAppear .35s ease both}
+  @keyframes carnetAppear {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  .noeloto-history {max-height:210px;overflow:auto;scrollbar-gutter:stable}
+  .noeloto-current-ball.carnet-replay-ball {animation:carnetBall 1s ease-in-out}
+  @keyframes carnetBall {0%{transform:translateY(-28px) scale(.8);opacity:.2}55%{transform:translateY(8px) scale(1.08);opacity:1}100%{transform:none}}
+  @media(max-width:900px){.noeloto-layout {grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:470px){.noeloto-carnet{padding:18px 15px}.noeloto-carnet .noeloto-stat{min-height:93px}.noeloto-carnet .noeloto-stat strong,.noeloto-carnet .noeloto-stat strong span{font-size:1.16rem}.carnet-chat-header h3{font-size:.8rem}}
+  @media(prefers-reduced-motion:reduce){.carnet-message.appear,.noeloto-current-ball.carnet-replay-ball{animation:none}}
+
+
+  /* Maquette Noëlactif 2027 — HTML/CSS uniquement. */
+  .noeloto-preview-only {display:none!important}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-live-only {display:none!important}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-preview-only {display:revert!important}
+  .preview-switch{display:inline-flex;align-items:center;gap:8px;font-size:.83rem;font-weight:700;color:#713824;cursor:pointer}
+  .preview-switch input{accent-color:#39734a;width:17px;height:17px}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-stat strong.noeloto-preview-only{display:block!important}
+  .noeloto-app:has(#noeloto-preview:checked) .mock-cards{display:grid!important}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-board.noeloto-preview-only{display:grid!important}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-current-ball.noeloto-preview-only{display:grid!important}
+  .noeloto-app:has(#noeloto-preview:checked) .noeloto-draw-meta.noeloto-preview-only{display:flex!important}
+  .noeloto-app:has(#noeloto-preview:checked) .carnet-board-key .noeloto-preview-only{display:flex!important}
+  .mock-cards,.noeloto-cards-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+  .noeloto-mock-card,.noeloto-player-card{padding:10px;border:1px solid #a87b3b;border-radius:12px;background:linear-gradient(145deg,#fff8df,#ebd6a5);box-shadow:0 3px 8px #55320c22,inset 0 0 0 3px #fff3d4;min-width:0}
+  .noeloto-player-card__header{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#742b1d;font:700 .94rem Georgia,serif;padding:3px 3px 8px}
+  .noeloto-player-card__header span{font:700 .72rem Arial,sans-serif;color:#866846;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:47%}
+  .noeloto-mock-grid,.noeloto-player-card__grid{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed;margin:0}
+  .noeloto-mock-grid td,.noeloto-player-card__grid td{height:clamp(35px,4.2vw,52px);border:1px solid #caac70;border-radius:7px;background:#f1dfb2;text-align:center;vertical-align:middle;font:700 clamp(1rem,2vw,1.35rem) Georgia,serif;color:#693426;box-shadow:inset 0 1px 0 #fff8e0}
+  .noeloto-mock-grid td.mock-hit,.noeloto-player-card__grid td.is-drawn{background:linear-gradient(#56894a,#2e633a);color:#fff7d9;border-color:#37663f;box-shadow:inset 0 1px 0 #78a76a}
+  .mock-card-footer{display:flex;flex-direction:column;gap:7px;padding:5px 5px 3px}
+  .mock-card-status{font-size:.77rem;font-weight:bold;color:#8a6544}
+  .mock-card-status.qualified{color:#2c6c3e}
+  .mock-progress{height:5px;border-radius:6px;overflow:hidden;background:#d7c18d}
+  .mock-progress span{display:block;height:100%;background:#4b8150;border-radius:6px}
+  .mock-unowned{grid-column:1/-1;display:flex;align-items:center;gap:13px;border-style:dashed;background:#fff7df80;box-shadow:none;padding:12px 15px}
+  .mock-unowned i{font-size:1.75rem;color:#986931}
+  .mock-unowned strong,.mock-unowned small{display:block;color:#763326}
+  .mock-unowned small{font-size:.76rem;color:#896d45;margin-top:4px}
+  .mock-unowned button{margin-left:auto;min-height:34px;padding:6px 10px;font-size:.74rem;box-shadow:none}
+  .noeloto-empty-state{grid-column:1/-1}
+  .carnet-board{margin:0 0 18px}
+  .noeloto-carnet .carnet-board h2{margin-bottom:10px}
+  .carnet-board .noeloto-board{margin:0;gap:5px;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .mock-board-number,.carnet-board .noeloto-board-number{display:grid;place-items:center;aspect-ratio:1;border:1px solid #c3a369;border-radius:50%;background:#fff8df;color:#92784d;font-size:.83rem;font-weight:700}
+  .mock-board-number.mock-drawn,.carnet-board .noeloto-board-number.is-drawn{background:#882d24;border-color:#712319;color:#fff4ce}
+  .mock-board-number.mock-last{background:#d2a344;color:#57300d;border-color:#a47725;box-shadow:0 0 0 2px #e6c574}
+  .carnet-board-key{display:flex;flex-wrap:wrap;gap:12px;margin:9px 0 0;color:#745a38;font-size:.7rem;align-items:center}
+  .carnet-board-key span{display:flex;align-items:center;gap:4px}
+  .carnet-board-key i{width:9px;height:9px;border-radius:50%;display:inline-block;background:#882d24}
+  .carnet-board-key i.key-last{background:#d2a344}
+  .carnet-last-date{margin:8px 0 0;color:#745a38;font-size:.73rem}
+  #noeloto-carnet-inventory[hidden]{display:none!important}
+  @media(max-width:470px){.mock-cards,.noeloto-cards-list{gap:7px}.noeloto-mock-card,.noeloto-player-card{padding:6px}.noeloto-mock-grid,.noeloto-player-card__grid{border-spacing:3px}.noeloto-mock-grid td,.noeloto-player-card__grid td{height:32px;font-size:.94rem}.mock-unowned{padding:10px;gap:8px}.mock-unowned button{font-size:.67rem;padding:5px}.noeloto-player-card__header{font-size:.78rem}}
+
+
+  /* Tableau des qualifications — registres à connecter ultérieurement. */
+  .gain-intro{font-size:.87rem;margin-bottom:15px}
+  .gain-groups{display:grid;gap:9px}
+  .gain-group{border:1px solid #c8a56a;border-radius:10px;overflow:hidden;background:#fff8df99}
+  .gain-group summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:62px;padding:10px 12px;cursor:pointer;background:linear-gradient(100deg,#f9ebc6,#f3e2b2);color:#733421}
+  .gain-group summary::-webkit-details-marker{display:none}
+  .gain-group summary:focus-visible{outline:2px solid #6c823f;outline-offset:-3px}
+  .gain-icon{flex:0 0 25px;text-align:center;font-size:1.13rem;color:#9e762f}
+  .gain-heading{min-width:0;flex:1}
+  .gain-heading strong{display:block;font:700 1rem Georgia,serif;color:#713124}
+  .gain-heading small{display:block;color:#866747;font-size:.71rem;margin-top:3px}
+  .gain-reward{font-weight:700;font-size:.85rem;white-space:nowrap;color:#7a3422}
+  .gain-count{border-radius:8px;padding:4px 7px;background:#fff8df;color:#785b33;font-size:.7rem;white-space:nowrap;font-weight:bold}
+  .gain-chevron{font-size:.7rem;color:#9c794b;transition:transform .18s}
+  .gain-group[open] .gain-chevron{transform:rotate(180deg)}
+  .gain-full .gain-icon{color:#b08025}.gain-double .gain-icon{color:#657b88}.gain-quine .gain-icon{color:#9e5e30}.gain-badge .gain-icon{color:#4b7951}
+  .gain-list-body{border-top:1px solid #d5bd85;padding:2px 12px}
+  .gain-members{list-style:none;margin:0;padding:0;max-height:160px;overflow:auto;scrollbar-gutter:stable}
+  .gain-members li{padding:7px 3px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #c9ab7044;color:#3e643e;font-size:.82rem;font-weight:600;overflow-wrap:anywhere}
+  .gain-members li:last-child{border-bottom:0}
+  .gain-members li.gain-empty{color:#8e7554;font-weight:normal;font-style:italic}
+  .gain-chance{white-space:nowrap;font-size:.73rem;font-weight:normal;color:#866542}
+  .gain-note{color:#896a44;font-size:.73rem;margin:11px 0 0}
+  .noeloto-app:has(#noeloto-preview:checked) .gain-count.noeloto-preview-only{display:inline-block!important}
+  @media(max-width:470px){.gain-group summary{padding:8px 7px;gap:5px}.gain-icon{flex-basis:19px;font-size:.94rem}.gain-heading strong{font-size:.86rem}.gain-heading small{font-size:.63rem}.gain-reward{font-size:.73rem;white-space:normal;max-width:85px;text-align:right}.gain-count{padding:3px 4px;font-size:.64rem}.gain-chevron{font-size:.62rem}.gain-list-body{padding:1px 9px}}
+
+
+  /* Disposition des hottes 2026 réinterprétée pour les qualifications 2027. */
+  .noeloto-gains-panel{margin-top:24px;padding:24px;color:#fae3b2;border-color:#a57932;background:linear-gradient(145deg,#46220f,#251208);box-shadow:0 7px 0 #200e06,0 16px 35px #0e050660,inset 0 0 0 1px #e8ba6e40}
+  .noeloto-gains-panel::before{border-color:#d7ac5d44}
+  .noeloto-gains-panel h2{color:#ffe5a7;text-shadow:0 2px #32180b;font-size:1.55rem;font-weight:400;margin-bottom:8px}
+  .noeloto-gains-panel .gain-intro{max-width:850px;margin:0 0 19px;color:#f1ddba;font-size:.95rem;line-height:1.5}
+  .noeloto-gains-panel .gain-groups{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;align-items:start}
+  .noeloto-gains-panel .gain-group{min-width:0;border:1px solid #b68b49;border-radius:10px;background:linear-gradient(#fff4d6,#e9d1a0);box-shadow:inset 0 0 0 2px #f4ddb1,0 4px 8px #17080460}
+  .noeloto-gains-panel .gain-group summary{display:grid;grid-template-columns:28px 1fr 13px;grid-template-areas:"icon count chevron" "title title title" "reward reward reward";gap:9px 5px;padding:15px 13px 12px;min-height:145px;background:transparent;color:#703522}
+  .noeloto-gains-panel .gain-icon{grid-area:icon;justify-self:start;text-align:left;font-size:1.45rem}
+  .noeloto-gains-panel .gain-heading{grid-area:title}
+  .noeloto-gains-panel .gain-heading strong{font:700 1.12rem/1.2 Georgia,serif;color:#65301f}
+  .noeloto-gains-panel .gain-heading small{font-size:.76rem;margin-top:5px}
+  .noeloto-gains-panel .gain-reward{grid-area:reward;align-self:end;font-size:.96rem;font-weight:800;max-width:none;text-align:left;color:#822d20}
+  .noeloto-gains-panel .gain-count{grid-area:count;justify-self:end;align-self:center;border:1px solid #c9ab72;background:#fff8e4;color:#785b33;padding:3px 6px;font-size:.68rem}
+  .noeloto-gains-panel .gain-chevron{grid-area:chevron;justify-self:end}
+  .noeloto-gains-panel .gain-list-body{border-top:1px solid #c9aa69;padding:3px 11px 9px;background:#fff6db55;border-radius:0 0 9px 9px}
+  .noeloto-gains-panel .gain-members{height:142px;max-height:142px}
+  .noeloto-gains-panel .gain-members li{font-size:.78rem;padding:8px 2px}
+  .noeloto-gains-panel .gain-members li.gain-empty{line-height:1.45}
+  .noeloto-gains-panel .gain-chance{font-size:.68rem}
+  .noeloto-gains-panel .gain-note{margin-top:16px;padding:10px 12px;color:#edd6ac;border-top:1px solid #edc17a33;font-size:.78rem}
+  @media(max-width:900px){.noeloto-gains-panel .gain-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:470px){.noeloto-gains-panel{padding:16px 12px}.noeloto-gains-panel .gain-groups{gap:9px}.noeloto-gains-panel .gain-group summary{padding:10px 8px;min-height:140px;gap:6px 3px;grid-template-columns:22px 1fr 10px}.noeloto-gains-panel .gain-icon{font-size:1.12rem}.noeloto-gains-panel .gain-heading strong{font-size:.89rem}.noeloto-gains-panel .gain-heading small{font-size:.67rem}.noeloto-gains-panel .gain-reward{font-size:.82rem}.noeloto-gains-panel .gain-count{font-size:.61rem;padding:3px}.noeloto-gains-panel .gain-list-body{padding:3px 6px 7px}.noeloto-gains-panel .gain-members li{font-size:.7rem;align-items:flex-start;flex-wrap:wrap;gap:3px}.noeloto-gains-panel .gain-chance{font-size:.63rem}}
+  @media(max-width:340px){.noeloto-gains-panel .gain-groups{grid-template-columns:1fr}}
+
+
+  /* Aperçus du parcours d'inscription — aucun JavaScript supplémentaire. */
+  .registration-preview-tabs{border:0;padding:10px 0 0;margin:0;min-width:0}
+  .noeloto-app:has(#noeloto-preview:checked) .registration-preview-tabs{display:flex!important;gap:6px;flex-wrap:wrap}
+  .registration-preview-tabs label{flex:1;min-width:150px;position:relative;cursor:pointer}
+  .registration-preview-tabs input{position:absolute;opacity:0;width:1px;height:1px}
+  .registration-preview-tabs span{display:block;border:1px solid #c8a56a;border-radius:6px;padding:7px 8px;color:#764625;font-size:.74rem;font-weight:bold;text-align:center;background:#fff3ce}
+  .registration-preview-tabs input:checked+span{background:#38613b;color:#fff4d2;border-color:#41663b}
+  .registration-preview-tabs input:focus-visible+span{outline:2px solid #783b25;outline-offset:2px}
+  .preview-early-only,.preview-late-only,.preview-registered-only,.preview-unregistered-only{display:none!important}
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-early:checked) .preview-early-only,
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-late:checked) .preview-late-only,
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-registered:checked) .preview-registered-only,
+  .noeloto-app:has(#noeloto-preview:checked):not(:has(#preview-registered:checked)) .preview-unregistered-only{display:revert!important}
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-early:checked) .noeloto-board.preview-early-only{display:grid!important}
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-early:checked) .preview-after-start{display:none!important}
+  .noeloto-app:has(#noeloto-preview:checked):not(:has(#preview-registered:checked)) .preview-registered-cards,
+  .noeloto-app:has(#noeloto-preview:checked):not(:has(#preview-registered:checked)) .preview-registered-stats{display:none!important}
+  .registration-state{color:#755138;font-size:.88rem}
+  .registration-status{background:#f7e6b7;border:1px solid #c6a066;border-radius:7px;padding:9px 10px;color:#713d26;font-size:.78rem;font-weight:700}
+  .registration-state p{margin:11px 0}
+  .registration-options{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;align-items:start}
+  .registration-proposal{padding:10px}
+  .registration-proposal .proposal-b{display:none}
+  #preview-alt-card:checked~.proposal-a{display:none}
+  #preview-alt-card:checked~.proposal-b{display:table}
+  #preview-alt-card:focus-visible~.registration-proposal-actions label{outline:2px solid #74331c}
+  .registration-proposal-actions{display:grid;gap:8px;margin:9px 4px 4px}
+  .registration-proposal-actions .noeloto-button{font-size:.77rem;min-height:36px;padding:7px 6px}
+  .mock-confirm:disabled{opacity:1;filter:none;cursor:default}
+  .registration-info{padding:10px 3px;color:#745038}
+  .registration-info>strong{font:700 1.08rem Georgia,serif;color:#793321}
+  .registration-info p{margin-top:7px}
+  .registration-extra{display:flex;align-items:flex-start;gap:8px;padding:11px 9px;border:1px dashed #b78e4f;background:#fff8df;border-radius:8px;margin-top:12px}
+  .registration-extra i{color:#aa7938;font-size:1.28rem;padding-top:3px}
+  .registration-extra strong,.registration-extra small{display:block}
+  .registration-extra strong{font-size:.79rem;color:#754324}
+  .registration-extra small{font-size:.72rem;color:#80613e;line-height:1.5;margin-top:3px}
+  .registration-auto{display:flex;align-items:center;gap:14px;padding:16px 13px;border:1px solid #b99559;background:#fffae4;border-radius:11px;flex-wrap:wrap}
+  .registration-ticket-icon{color:#b68937;font-size:2.1rem}
+  .registration-auto h3{margin:0;color:#73321f;font-size:1.1rem}
+  .registration-auto p{font-size:.79rem;margin:5px 0}
+  .registration-auto .registration-retro{color:#38713e}
+  .registration-auto button{width:100%;margin-top:1px;font-size:.84rem}
+  .noeloto-app:has(#noeloto-preview:checked):has(#preview-early:checked) .gain-count.preview-early-only{display:inline-block!important}
+  @media(max-width:470px){.registration-options{grid-template-columns:1fr;gap:6px}.registration-info{padding:8px 0}.registration-preview-tabs label{min-width:100%;flex:auto}}
+
+  .registration-extra-slots{display:grid;gap:10px;margin-top:16px}
+  .registration-extra-slots .mock-unowned{min-height:70px}
+  .registration-extra-slots .mock-unowned button{min-width:125px}
+  @media(max-width:470px){.registration-extra-slots .mock-unowned button{min-width:0}}
+
+
+  /* Administration 2027 — opérations repliées et statuts explicites. */
+  .noeloto-admin-panel .admin-root-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border:0;background:none;list-style:none}
+  .noeloto-admin-panel .admin-root-summary h2{margin:0;color:#f4cf78;font-weight:400}
+  .admin-root-summary::-webkit-details-marker,.admin-operation summary::-webkit-details-marker{display:none}
+  .admin-root-body{margin-top:14px;padding-top:12px;border-top:1px solid #d8ad6544}
+  .admin-intro{font-size:.85rem;color:#e4cba3;margin:0 0 17px}
+  .noeloto-admin-panel .admin-section-title{font:700 .93rem Georgia,serif;color:#f4cf78;margin:18px 0 9px}
+  .noeloto-admin-panel .admin-operation{border:1px solid #8a653644;border-radius:8px;overflow:hidden;background:#ffffff03}
+  .noeloto-admin-panel .admin-operation+details{margin-top:8px}
+  .noeloto-admin-panel .admin-operation summary{display:flex;align-items:center;gap:10px;border:0;border-radius:0;background:#ffffff08;list-style:none;padding:11px 12px;color:#ffe7bd;font-size:.88rem}
+  .admin-operation summary>i:first-child{width:20px;text-align:center;color:#e3bb6e;font-size:1rem}
+  .admin-operation summary>span{flex:1}
+  .admin-chevron{margin-left:auto;color:#d7b16b;transition:transform .18s;font-size:.82rem}
+  .admin-root[open]>.admin-root-summary .admin-chevron,.admin-operation[open]>summary .admin-chevron{transform:rotate(180deg)}
+  .admin-status{font-size:.66rem;font-weight:700;white-space:nowrap;padding:4px 7px;border-radius:5px;border:1px solid #bc955455;color:#edc681}
+  .admin-status.status-local{color:#d9e7bc;background:#44613c80;border-color:#78965b}
+  .admin-status.status-pending{background:#a98c511c}
+  .admin-operation[open]>summary{border-bottom:1px solid #8a653655}
+  .admin-operation .noeloto-admin-content{padding:14px;gap:10px;color:#e7d0ac;font-size:.84rem}
+  .admin-operation .noeloto-admin-content>p{margin:0;line-height:1.55}
+  .admin-operation .noeloto-admin-content>p.noeloto-status:empty{display:none}
+  .admin-operation .noeloto-button{justify-self:start;min-height:36px;font-size:.77rem;padding:8px 13px}
+  .admin-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}
+  .admin-metrics>div,.admin-prizes>div{border:1px solid #9a774544;border-radius:7px;background:#ffffff06;padding:9px 10px}
+  .admin-metrics small,.admin-metrics strong,.admin-prizes span,.admin-prizes strong{display:block}
+  .admin-metrics small{font-size:.69rem;color:#d9bb8a}
+  .admin-metrics strong{color:#f4cf78;font-size:1.2rem;margin-top:3px}
+  .admin-result{border:1px dashed #aa87475c;border-radius:7px;padding:12px;color:#d0b38b;font-style:italic;min-height:48px}
+  .admin-prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .admin-prizes strong{font-size:.77rem;color:#f4cf78}
+  .admin-prizes span{font-size:.82rem;color:#f1ddba;margin-top:4px}
+  @media(max-width:470px){.admin-operation summary{gap:6px!important;padding:10px 7px!important;font-size:.77rem!important}.admin-status{font-size:.58rem;padding:3px 4px}.admin-prizes{grid-template-columns:1fr}}
+
+</style>
+
+  <!-- Variables Forumactif utilisées par l’animation. -->
+  <script
+    type="text/javascript"
+    src="https://sd-1.archive-host.com/membres/up/137670929941788204/var_fa.js"
+    defer
+  ></script>
+
+  <script
+    type="text/javascript"
+    src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"
+  ></script>
+
+  <script type="text/javascript">
+    $(function () {
+      var currentHour = new Date().getHours();
+      var greeting = currentHour > 0 && currentHour < 19 ? "Bonjour" : "Bonsoir";
+      $("#text-welcome-hours").text(greeting);
+
+      $.get("/profile?mode=editprofile")
+        .done(function (data) {
+          if (!$("#profile_field_3_-10", data).length) {
+            $("body").addClass("noeloto-guest-locked");
+            $("#noeloto-login-overlay").attr("aria-hidden", "false");
+            window.setTimeout(function () {
+              $("#username").trigger("focus");
+            }, 50);
+          }
+        });
+
+      $(".page-header__music").on("click", function () {
+        var $audioContainer = $("#noeloto-music-container");
+
+        if (!$audioContainer.find("iframe").length) {
+          $audioContainer.html(
+            '<iframe width="0" height="0" ' +
+            'src="https://www.youtube.com/embed/sE3uRRFVsmc?autoplay=1" ' +
+            'title="Musique de Noël" frameborder="0" allow="autoplay"></iframe>'
+          );
+          $(this).find("i").attr("class", "fa fa-volume-off");
+        } else {
+          $audioContainer.empty();
+          $(this).find("i").attr("class", "fa fa-volume-up");
+        }
+      });
+
+      for (var number = 1; number <= 35; number += 1) {
+        $("<span>", {
+          class: "noeloto-board-number",
+          "data-number": number,
+          text: number
+        }).appendTo("#noeloto-board");
+      }
+    });
+  </script>
+</head>
+
+<body>
+  <header class="page-header">
+    <p class="page-header__brand">
+      <strong>Forum</strong>actif fête Noël !
+    </p>
+
+    <button
+      class="page-header__music"
+      type="button"
+      title="Activer ou désactiver la musique"
+      aria-label="Activer ou désactiver la musique"
+    >
+      <i class="fa fa-volume-up" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="noeloto-welcome">
+    <i class="fa fa-tree" aria-hidden="true"></i>
+    <span id="text-welcome-hours">Bonjour</span>
+    <strong><span class="USERNAME"></span></strong>,
+    bienvenue dans la salle du grand loto du Pôle Nord !
+    <i class="fa fa-tree" aria-hidden="true"></i>
+  </div>
+
+  <div
+    id="noeloto-login-overlay"
+    class="noeloto-login-overlay"
+    aria-hidden="true"
+  >
+    <section
+      class="noeloto-login-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="noeloto-login-title"
+    >
+      <h2 id="noeloto-login-title">
+        <i class="fa fa-sign-in" aria-hidden="true"></i>
+        Connexion
+      </h2>
+
+      <p>Tu dois être connecté à ton compte Forumactif pour participer au Noëloto.</p>
+
+      <form action="/login" method="post">
+        <label for="username">Nom d’utilisateur</label>
+        <input id="username" name="username" type="text" autocomplete="username" />
+
+        <label for="password">Mot de passe</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+        />
+
+        <input type="hidden" name="redirect" value="/h20-forumactif-fete-noel-noelactif-2027" />
+
+        <div class="noeloto-actions">
+          <button class="noeloto-button" type="submit">
+            <i class="fa fa-sign-in" aria-hidden="true"></i>
+            Se connecter
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <main id="noeloto-app" class="noeloto-app">
+    <section class="noeloto-hero" aria-labelledby="noeloto-main-title">
+      <div class="noeloto-hero__content">
+        <h1 id="noeloto-main-title">Le grand loto du Pôle Nord</h1>
+        <p>
+          Récupère jusqu’à trois cartons de 12 numéros, suis les 25 tirages quotidiens et
+          qualifie-toi automatiquement aux tirages au sort !
+        </p>
+      </div>
+    </section>
+
+    <section class="noeloto-card" style="margin-bottom:20px;padding:14px 20px" aria-label="Mode de test">
+      <label class="preview-switch"><input type="checkbox" id="noeloto-preview" checked> Aperçu de la présentation (données fictives)</label>
+      <span class="noeloto-live-only"> · Simulation locale, aucun registre réel modifié.</span>
+      <fieldset class="registration-preview-tabs noeloto-preview-only"><legend class="sr-only">Situation à visualiser</legend>
+        <label><input id="preview-early" type="radio" name="registration-preview" checked><span>15–30 novembre · choix du carton</span></label>
+        <label><input id="preview-late" type="radio" name="registration-preview"><span>1–25 décembre · inscription</span></label>
+        <label><input id="preview-registered" type="radio" name="registration-preview"><span>Déjà inscrit · mes cartons</span></label>
+      </fieldset>
+      <p id="noeloto-phase-status" class="noeloto-live-only" role="status" style="margin:5px 0 0"></p>
+    </section>
+    <div class="noeloto-layout">
+      <div class="noeloto-column">
+        <section class="noeloto-card" aria-labelledby="noeloto-cards-title">
+          <h2 id="noeloto-cards-title">
+            <i class="fa fa-ticket" aria-hidden="true"></i>
+            Mes cartons
+          </h2>
+
+          <p class="noeloto-card__intro noeloto-live-only">
+            Ton premier carton est offert. Tu peux ensuite utiliser les tickets
+            conservés pendant Noëlactif pour obtenir jusqu’à deux cartons supplémentaires.
+          </p>
+          <p class="noeloto-card__intro preview-registered-only">Tes cartons sont enregistrés définitivement. Suis leur progression chaque jour.</p>
+          <div class="registration-state preview-early-only">
+        <div class="registration-status"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Inscriptions anticipées · Du 15 au 30 novembre 2027</div>
+        <p>Choisis ton premier carton parmi les propositions aléatoires. Tant que tu ne l'as pas validé, tu peux demander un autre carton.</p>
+        <div class="registration-options">
+          <article class="noeloto-mock-card registration-proposal">
+            <header class="noeloto-player-card__header"><strong>Carton proposé</strong><span>Offert</span></header>
+            <input id="preview-alt-card" class="sr-only" type="checkbox" aria-label="Afficher une autre proposition fictive">
+            <table class="noeloto-mock-grid proposal-a" aria-label="Première proposition"><tbody><tr><td>2</td><td>8</td><td>19</td><td>27</td></tr><tr><td>4</td><td>12</td><td>23</td><td>31</td></tr><tr><td>7</td><td>15</td><td>29</td><td>34</td></tr></tbody></table><table class="noeloto-mock-grid proposal-b" aria-label="Deuxième proposition"><tbody><tr><td>1</td><td>9</td><td>16</td><td>24</td></tr><tr><td>5</td><td>11</td><td>21</td><td>30</td></tr><tr><td>8</td><td>17</td><td>26</td><td>35</td></tr></tbody></table>
+            <div class="registration-proposal-actions">
+              <label for="preview-alt-card" class="noeloto-button noeloto-button--gold"><i class="fa fa-random" aria-hidden="true"></i> Autre carton</label>
+              <button type="button" class="noeloto-button noeloto-button--green mock-confirm" disabled><i class="fa fa-check" aria-hidden="true"></i> Valider mon carton</button>
+            </div>
+          </article>
+          <div class="registration-info"><strong>Choisis bien !</strong><p>Une fois validé, le carton est enregistré définitivement. Tu ne pourras plus le remplacer ni supprimer ton inscription.</p></div>
+        </div>
+        <div class="registration-extra-slots" aria-label="Cartons supplémentaires">
+  <article class="noeloto-mock-card mock-unowned"><i class="fa fa-ticket" aria-hidden="true"></i><div><strong>Deuxième carton</strong><small>3 tickets Noëlactif 2026</small></div><button class="noeloto-button" disabled type="button">Utiliser 3 tickets</button></article>
+  <article class="noeloto-mock-card mock-unowned"><i class="fa fa-ticket" aria-hidden="true"></i><div><strong>Troisième carton</strong><small>5 tickets Noëlactif 2026</small></div><button class="noeloto-button" disabled type="button">Utiliser 5 tickets</button></article>
+</div>
+        </div><div class="registration-state preview-late-only">
+          <div class="registration-status"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Loto en cours · Du 1er au 25 décembre 2027</div>
+          <p>Tu peux encore rejoindre le Noëloto jusqu’au 25 décembre à 23h59. Ton carton sera attribué au hasard, sans possibilité de le changer.</p>
+          <article class="registration-auto">
+            <div class="registration-ticket-icon"><i class="fa fa-ticket" aria-hidden="true"></i></div>
+            <div><h3>Ton premier carton est offert !</h3><p>12 numéros aléatoires · 3 lignes de 4</p><p class="registration-retro"><i class="fa fa-check-circle" aria-hidden="true"></i> Les boules déjà tirées seront prises en compte.</p></div>
+            <button type="button" class="noeloto-button noeloto-button--green mock-confirm" disabled>Recevoir mon carton</button>
+          </article>
+          <div class="registration-extra-slots" aria-label="Cartons supplémentaires">
+  <article class="noeloto-mock-card mock-unowned"><i class="fa fa-ticket" aria-hidden="true"></i><div><strong>Deuxième carton</strong><small>3 tickets Noëlactif 2026</small></div><button class="noeloto-button" disabled type="button">Utiliser 3 tickets</button></article>
+  <article class="noeloto-mock-card mock-unowned"><i class="fa fa-ticket" aria-hidden="true"></i><div><strong>Troisième carton</strong><small>5 tickets Noëlactif 2026</small></div><button class="noeloto-button" disabled type="button">Utiliser 5 tickets</button></article>
+</div>
+        </div>
+
+          <div class="noeloto-preview-only mock-cards preview-registered-cards"><article class="noeloto-mock-card">
+      <header class="noeloto-player-card__header"><strong>Carton n°1</strong><span>6/12</span></header>
+      <table class="noeloto-mock-grid" aria-label="Carton de démonstration 1"><tbody><tr><td class="mock-hit" aria-label="2 — tiré">2</td><td class="mock-hit" aria-label="8 — tiré">8</td><td class="mock-hit" aria-label="19 — tiré">19</td><td class="mock-hit" aria-label="27 — tiré">27</td></tr><tr><td class="">4</td><td class="mock-hit" aria-label="12 — tiré">12</td><td class="">23</td><td class="">31</td></tr><tr><td class="">7</td><td class="">15</td><td class="">29</td><td class="mock-hit" aria-label="34 — tiré">34</td></tr></tbody></table>
+      <footer class="mock-card-footer"><span class="mock-card-status qualified">✓ Quine obtenue</span><div class="mock-progress" aria-label="6 numéros trouvés sur 12"><span style="width:50.00%"></span></div></footer>
+    </article><article class="noeloto-mock-card">
+      <header class="noeloto-player-card__header"><strong>Carton n°2</strong><span>3/12</span></header>
+      <table class="noeloto-mock-grid" aria-label="Carton de démonstration 2"><tbody><tr><td class="">1</td><td class="">9</td><td class="">16</td><td class="">24</td></tr><tr><td class="">5</td><td class="">11</td><td class="mock-hit" aria-label="21 — tiré">21</td><td class="mock-hit" aria-label="30 — tiré">30</td></tr><tr><td class="mock-hit" aria-label="8 — tiré">8</td><td class="">17</td><td class="">26</td><td class="">35</td></tr></tbody></table>
+      <footer class="mock-card-footer"><span class="mock-card-status ">En cours</span><div class="mock-progress" aria-label="3 numéros trouvés sur 12"><span style="width:25.00%"></span></div></footer>
+    </article><article class="noeloto-mock-card mock-unowned"><i class="fa fa-ticket" aria-hidden="true"></i><div><strong>Troisième carton</strong><small>5 tickets Noëlactif 2026</small></div><button class="noeloto-button" disabled type="button">Utiliser 5 tickets</button></article></div>
+          <div class="noeloto-ticket-slots noeloto-live-only">
+            <article id="noeloto-card-slot-1" class="noeloto-ticket-slot">
+              <span class="noeloto-ticket-slot__number">1</span>
+              <strong>Premier carton</strong>
+              <small>Offert à chaque participant</small>
+              <button
+                id="noeloto-get-card-1"
+                class="noeloto-button noeloto-button--gold"
+                type="button"
+              >
+                Obtenir gratuitement
+              </button>
+            </article>
+
+            <article id="noeloto-card-slot-2" class="noeloto-ticket-slot">
+              <span class="noeloto-ticket-slot__number">2</span>
+              <strong>Deuxième carton</strong>
+              <small>Coût : 3 tickets</small>
+              <button
+                id="noeloto-get-card-2"
+                class="noeloto-button"
+                type="button"
+                disabled
+              >
+                Utiliser 3 tickets
+              </button>
+            </article>
+
+            <article id="noeloto-card-slot-3" class="noeloto-ticket-slot">
+              <span class="noeloto-ticket-slot__number">3</span>
+              <strong>Troisième carton</strong>
+              <small>Coût : 5 tickets</small>
+              <button
+                id="noeloto-get-card-3"
+                class="noeloto-button"
+                type="button"
+                disabled
+              >
+                Utiliser 5 tickets
+              </button>
+            </article>
+          </div>
+
+          <p id="noeloto-card-status" class="noeloto-status noeloto-live-only" role="status"></p>
+
+          <div id="noeloto-cards-list" class="noeloto-cards-list noeloto-live-only">
+            <div id="noeloto-no-card" class="noeloto-empty-state">
+              <i class="fa fa-ticket fa-2x" aria-hidden="true"></i>
+              <p>Tu ne possèdes encore aucun carton.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Anciens points d'accroche du moteur, masqués : le tirage est désormais dans le carnet. -->
+        <div hidden aria-hidden="true">
+          <div id="noeloto-current-ball">?</div>
+          <button id="noeloto-replay-draw" type="button" disabled>Revoir le dernier tirage</button>
+        </div>
+
+        <section class="noeloto-card noeloto-live-only" aria-labelledby="noeloto-history-title">
+          <h2 id="noeloto-history-title">
+            <i class="fa fa-history" aria-hidden="true"></i>
+            Historique des tirages
+          </h2>
+
+          <ul id="noeloto-draw-history" class="noeloto-history">
+            <li id="noeloto-empty-history">Aucun numéro n’a encore été tiré.</li>
+          </ul>
+        </section>
+
+      </div>
+
+      <aside class="noeloto-column">
+        <section id="noeloto-carnet" class="noeloto-card noeloto-carnet" aria-labelledby="noeloto-carnet-title">
+          <h2 id="noeloto-carnet-title">Mon carnet de Noël</h2>
+          <section class="noeloto-dashboard" aria-label="Résumé de ta participation">
+      <article class="noeloto-stat">
+        <span>Ticket(s)</span>
+        <strong id="noeloto-ticket-balance" class="noeloto-live-only">0</strong><strong class="noeloto-preview-only preview-registered-stats">5</strong><strong class="preview-unregistered-only">8</strong>
+      </article>
+
+      <article class="noeloto-stat">
+        <span>Carton(s)</span>
+        <strong class="noeloto-live-only"><span id="noeloto-card-count">0</span> / 3</strong><strong class="noeloto-preview-only preview-registered-stats">2 / 3</strong><strong class="preview-unregistered-only">0 / 3</strong>
+      </article>
+
+      <article class="noeloto-stat">
+        <span>Tirage(s)</span>
+        <strong class="noeloto-live-only"><span id="noeloto-draw-count">0</span> / 25</strong><strong class="noeloto-preview-only preview-after-start">9 / 25</strong><strong class="preview-early-only">0 / 25</strong>
+      </article>
+    </section>
+          <div class="carnet-beneficiary">
+            <strong>Forum bénéficiaire</strong>
+            <div class="carnet-beneficiary-row">
+              <a id="noeloto-beneficiary-link" target="_blank" rel="noopener noreferrer" hidden></a>
+              <span id="noeloto-beneficiary-empty">Non renseigné</span>
+              <button id="noeloto-beneficiary-edit" class="noeloto-button noeloto-button--green" type="button" disabled>Modifier</button>
+            </div>
+            <form id="noeloto-beneficiary-form" hidden>
+              <label for="noeloto-beneficiary-url">Adresse du forum bénéficiaire</label>
+              <input id="noeloto-beneficiary-url" type="text" inputmode="url" autocomplete="url" placeholder="https://mon-forum.forumactif.com/" required>
+              <div class="carnet-edit-actions">
+                <button class="noeloto-button noeloto-button--green" type="submit">Enregistrer</button>
+                <button id="noeloto-beneficiary-cancel" class="noeloto-button" type="button">Annuler</button>
+              </div>
+            </form>
+            <p id="noeloto-beneficiary-status" role="status" class="noeloto-status"></p>
+          </div>
+          <section class="carnet-board" aria-labelledby="noeloto-board-title">
+            <h2 id="noeloto-board-title">Les boules tirées</h2>
+            <div class="noeloto-board noeloto-preview-only preview-after-start" aria-label="Exemple des 35 boules"><span class="mock-board-number">1</span><span class="mock-board-number mock-drawn" aria-label="2 — tiré">2</span><span class="mock-board-number">3</span><span class="mock-board-number">4</span><span class="mock-board-number">5</span><span class="mock-board-number">6</span><span class="mock-board-number">7</span><span class="mock-board-number mock-drawn" aria-label="8 — tiré">8</span><span class="mock-board-number">9</span><span class="mock-board-number">10</span><span class="mock-board-number">11</span><span class="mock-board-number mock-drawn" aria-label="12 — tiré">12</span><span class="mock-board-number">13</span><span class="mock-board-number mock-drawn" aria-label="14 — tiré">14</span><span class="mock-board-number">15</span><span class="mock-board-number">16</span><span class="mock-board-number">17</span><span class="mock-board-number">18</span><span class="mock-board-number mock-drawn" aria-label="19 — tiré">19</span><span class="mock-board-number">20</span><span class="mock-board-number mock-drawn" aria-label="21 — tiré">21</span><span class="mock-board-number">22</span><span class="mock-board-number">23</span><span class="mock-board-number">24</span><span class="mock-board-number">25</span><span class="mock-board-number">26</span><span class="mock-board-number mock-drawn" aria-label="27 — tiré">27</span><span class="mock-board-number">28</span><span class="mock-board-number">29</span><span class="mock-board-number mock-drawn" aria-label="30 — tiré">30</span><span class="mock-board-number">31</span><span class="mock-board-number">32</span><span class="mock-board-number">33</span><span class="mock-board-number mock-drawn mock-last" aria-label="34 — tiré">34</span><span class="mock-board-number">35</span></div>
+            <div class="noeloto-board preview-early-only" aria-label="Les 35 boules avant le tirage"><span class="mock-board-number">1</span><span class="mock-board-number">2</span><span class="mock-board-number">3</span><span class="mock-board-number">4</span><span class="mock-board-number">5</span><span class="mock-board-number">6</span><span class="mock-board-number">7</span><span class="mock-board-number">8</span><span class="mock-board-number">9</span><span class="mock-board-number">10</span><span class="mock-board-number">11</span><span class="mock-board-number">12</span><span class="mock-board-number">13</span><span class="mock-board-number">14</span><span class="mock-board-number">15</span><span class="mock-board-number">16</span><span class="mock-board-number">17</span><span class="mock-board-number">18</span><span class="mock-board-number">19</span><span class="mock-board-number">20</span><span class="mock-board-number">21</span><span class="mock-board-number">22</span><span class="mock-board-number">23</span><span class="mock-board-number">24</span><span class="mock-board-number">25</span><span class="mock-board-number">26</span><span class="mock-board-number">27</span><span class="mock-board-number">28</span><span class="mock-board-number">29</span><span class="mock-board-number">30</span><span class="mock-board-number">31</span><span class="mock-board-number">32</span><span class="mock-board-number">33</span><span class="mock-board-number">34</span><span class="mock-board-number">35</span></div>
+            <div id="noeloto-board" class="noeloto-board noeloto-live-only" aria-label="Tableau des numéros de 1 à 35"></div>
+            <div class="carnet-board-key"><span><i class="key-drawn"></i> Boule tirée</span><span class="noeloto-preview-only preview-after-start"><i class="key-last"></i> Dernière boule</span></div>
+            <p class="carnet-last-date noeloto-preview-only preview-after-start">Dernier tirage : <strong>9 décembre 2027</strong></p><p class="carnet-last-date preview-early-only">Premier tirage : <strong>1er décembre 2027</strong></p>
+            <p class="carnet-last-date noeloto-live-only">Dernier tirage : <strong id="noeloto-last-draw-date">aucun tirage pour le moment</strong></p>
+          </section>
+          <ul id="noeloto-carnet-inventory" hidden aria-hidden="true"></ul>
+          <details class="noeloto-recovery carnet-recovery">
+            <summary id="noeloto-recovery-title">J’ai perdu mes données de participation</summary>
+            <div class="carnet-recovery-body">
+          <p class="noeloto-card__intro">
+            Tu as changé d’appareil ou supprimé les données de ton navigateur ?
+            Demande un code de restauration aux Lutins.
+          </p>
+
+          <button
+            id="noeloto-request-recovery"
+            class="noeloto-button noeloto-button--green"
+            type="button"
+          >
+            Demander une restauration
+          </button>
+
+          <p
+            id="noeloto-recovery-request-status"
+            class="noeloto-status"
+            role="status"
+          ></p>
+
+          <label for="noeloto-recovery-code" class="sr-only">
+            Code de restauration
+          </label>
+
+          <textarea
+            id="noeloto-recovery-code"
+            placeholder="Colle ici le code transmis par les Lutins."
+          ></textarea>
+
+          <div class="noeloto-actions">
+            <button
+              id="noeloto-restore-participation"
+              class="noeloto-button"
+              type="button"
+            >
+              Restaurer mes cartons
+            </button>
+          </div>
+
+          <p id="noeloto-recovery-status" class="noeloto-status" role="status"></p>
+            </div>
+          </details>
+
+          <div class="carnet-chat">
+            <div class="carnet-chat-header">
+              <h3>En direct de l’atelier du Père Noël...</h3>
+              <button id="noeloto-story-replay" type="button" class="carnet-replay"><i class="fa fa-repeat" aria-hidden="true"></i> Rejouer</button>
+            </div>
+            <div id="noeloto-story-messages" class="carnet-chat-messages" aria-live="polite" tabindex="0"></div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+
+    <section class="noeloto-card noeloto-gains-panel" aria-labelledby="noeloto-gains-title">
+      <h2 id="noeloto-gains-title">
+        <i class="fa fa-trophy" aria-hidden="true"></i>
+        Les gains
+      </h2>
+
+      <p class="noeloto-card__intro gain-intro">Les membres qualifiés apparaîtront ici au fil des tirages. Chaque carton qualifié donne une chance au tirage au sort correspondant.</p>
+      <div class="gain-groups">
+<details class="gain-group gain-full" open>
+  <summary>
+<i class="fa fa-trophy gain-icon" aria-hidden="true"></i>
+<span class="gain-heading"><strong>Carton plein</strong><small>3 lignes complètes</small></span>
+<span class="gain-reward">1 200 crédits</span>
+<span class="gain-count noeloto-preview-only preview-after-start">0 membres</span><span class="gain-count preview-early-only">0 membre</span>
+<span class="gain-count noeloto-live-only" id="noeloto-gain-count-full">—</span>
+<i class="fa fa-chevron-down gain-chevron" aria-hidden="true"></i>
+  </summary>
+  <div class="gain-list-body">
+<ul class="gain-members noeloto-preview-only preview-after-start"><li class="gain-empty">Aucun membre qualifié pour le moment.</li></ul>
+<ul class="gain-members preview-early-only"><li class="gain-empty">Les tirages débuteront le 1er décembre.</li></ul>
+    <ul class="gain-members noeloto-live-only" id="noeloto-gain-members-full"><li class="gain-empty">Liste en attente de connexion au registre.</li></ul>
+  </div>
+</details>
+<details class="gain-group gain-double" open>
+  <summary>
+<i class="fa fa-star gain-icon" aria-hidden="true"></i>
+<span class="gain-heading"><strong>Double quine</strong><small>2 lignes complètes</small></span>
+<span class="gain-reward">1 000 crédits</span>
+<span class="gain-count noeloto-preview-only preview-after-start">1 membre</span><span class="gain-count preview-early-only">0 membre</span>
+<span class="gain-count noeloto-live-only" id="noeloto-gain-count-double">—</span>
+<i class="fa fa-chevron-down gain-chevron" aria-hidden="true"></i>
+  </summary>
+  <div class="gain-list-body">
+<ul class="gain-members noeloto-preview-only preview-after-start"><li><span>LutinBoréal</span><span class="gain-chance">1 carton</span></li></ul>
+<ul class="gain-members preview-early-only"><li class="gain-empty">Les tirages débuteront le 1er décembre.</li></ul>
+    <ul class="gain-members noeloto-live-only" id="noeloto-gain-members-double"><li class="gain-empty">Liste en attente de connexion au registre.</li></ul>
+  </div>
+</details>
+<details class="gain-group gain-quine" open>
+  <summary>
+<i class="fa fa-star gain-icon" aria-hidden="true"></i>
+<span class="gain-heading"><strong>Quine</strong><small>1 ligne complète</small></span>
+<span class="gain-reward">800 crédits</span>
+<span class="gain-count noeloto-preview-only preview-after-start">3 membres</span><span class="gain-count preview-early-only">0 membre</span>
+<span class="gain-count noeloto-live-only" id="noeloto-gain-count-quine">—</span>
+<i class="fa fa-chevron-down gain-chevron" aria-hidden="true"></i>
+  </summary>
+  <div class="gain-list-body">
+<ul class="gain-members noeloto-preview-only preview-after-start"><li><span>LutinBoréal</span><span class="gain-chance">1 carton</span></li><li><span>FloconÉtoilé</span><span class="gain-chance">2 cartons</span></li><li><span>HouxDoré</span><span class="gain-chance">1 carton</span></li></ul>
+<ul class="gain-members preview-early-only"><li class="gain-empty">Les tirages débuteront le 1er décembre.</li></ul>
+    <ul class="gain-members noeloto-live-only" id="noeloto-gain-members-quine"><li class="gain-empty">Liste en attente de connexion au registre.</li></ul>
+  </div>
+</details>
+<details class="gain-group gain-badge" open>
+  <summary>
+<i class="fa fa-certificate gain-icon" aria-hidden="true"></i>
+<span class="gain-heading"><strong>Au moins un numéro</strong><small>1 numéro trouvé</small></span>
+<span class="gain-reward">Badge événementiel</span>
+<span class="gain-count noeloto-preview-only preview-after-start">6 membres</span><span class="gain-count preview-early-only">0 membre</span>
+<span class="gain-count noeloto-live-only" id="noeloto-gain-count-badge">—</span>
+<i class="fa fa-chevron-down gain-chevron" aria-hidden="true"></i>
+  </summary>
+  <div class="gain-list-body">
+<ul class="gain-members noeloto-preview-only preview-after-start"><li><span>LutinBoréal</span></li><li><span>FloconÉtoilé</span></li><li><span>HouxDoré</span></li><li><span>ÉtoilePolaire</span></li><li><span>NeigeVanillée</span></li><li><span>RenneGivré</span></li></ul>
+<ul class="gain-members preview-early-only"><li class="gain-empty">Les tirages débuteront le 1er décembre.</li></ul>
+    <ul class="gain-members noeloto-live-only" id="noeloto-gain-members-badge"><li class="gain-empty">Liste en attente de connexion au registre.</li></ul>
+  </div>
+</details>
+      </div>
+      <p class="gain-note">Les qualifications sont cumulatives. Les noms affichés ne désignent pas encore les gagnants.</p>
+    </section>
+
+    <section
+      id="noeloto-admin-panel"
+      class="noeloto-card noeloto-admin-panel"
+      hidden
+      aria-labelledby="noeloto-admin-title"
+    >
+      <details class="admin-root">
+        <summary class="admin-root-summary"><h2 id="noeloto-admin-title"><i class="fa fa-cogs" aria-hidden="true"></i> Atelier d’administration</h2><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary>
+        <div class="admin-root-body">
+          <p class="admin-intro">Espace réservé à l’équipe autorisée. Les outils de simulation sont locaux ; les outils connectés au registre sont désactivés dans cette maquette.</p>
+          <h3 class="admin-section-title">Tests et simulations</h3>
+<details class="admin-operation">
+        <summary><i class="fa fa-calendar" aria-hidden="true"></i><span>Simuler une date et le tirage du jour</span><small class="admin-status status-local">Simulation locale</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary>
+        <div class="noeloto-admin-content">
+          <p>
+            Modifie la date de simulation (avant le 15 novembre, inscriptions anticipées, loto en cours ou clôture). Décoche l’aperçu en haut de page pour observer la simulation réelle du moteur local. Du 1er au 25 décembre, une seule boule peut être tirée par jour, sans remise.
+          </p>
+          <label for="noeloto-sim-date">Date simulée</label>
+          <input type="date" id="noeloto-sim-date" value="2027-11-15">
+          <button
+            id="noeloto-admin-draw"
+            class="noeloto-button noeloto-button--gold"
+            type="button"
+          >
+            Simuler le tirage du jour
+          </button>
+          <p id="noeloto-admin-draw-status" class="noeloto-status" role="status"></p>
+        </div>
+      </details>
+<details class="admin-operation">
+        <summary><i class="fa fa-list-ol" aria-hidden="true"></i><span>Consulter les tirages simulés</span><small class="admin-status status-local">Simulation locale</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary>
+        <div class="noeloto-admin-content">
+          <button
+            id="noeloto-analyze-registry"
+            class="noeloto-button noeloto-button--green"
+            type="button"
+          >
+            Afficher la simulation
+          </button>
+          <p id="noeloto-registry-status" class="noeloto-status" role="status"></p>
+          <textarea
+            id="noeloto-registry-output"
+            readonly
+            placeholder="Les opérations enregistrées apparaîtront ici."
+          ></textarea>
+        </div>
+      </details>
+          <h3 class="admin-section-title">Registres et participation</h3>
+<details class="admin-operation"><summary><i class="fa fa-database" aria-hidden="true"></i><span>Consulter et vérifier le registre général</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Contrôler les inscriptions, les cartons attribués, les tirages publiés et les éventuels doublons.</p><div class="admin-metrics"><div><small>Participants</small><strong>—</strong></div><div><small>Cartons</small><strong>—</strong></div><div><small>Tirages</small><strong>—</strong></div><div><small>Anomalies</small><strong>—</strong></div></div><button type="button" class="noeloto-button noeloto-button--green" disabled>Analyser le registre général</button><div class="admin-result">Les résultats de l’analyse apparaîtront ici.</div></div></details>
+<details class="admin-operation"><summary><i class="fa fa-book" aria-hidden="true"></i><span>Consulter le journal privé d’un membre</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Rechercher un membre par son ID Forumactif et contrôler ses cartons, ses tickets de 2026 et son forum bénéficiaire.</p><label for="admin-preview-member">Identifiant numérique du membre</label><input id="admin-preview-member" type="number" min="1" placeholder="Identifiant Forumactif" disabled><button type="button" class="noeloto-button noeloto-button--green" disabled>Analyser le journal privé</button><div class="admin-result">Historique des opérations et état de participation.</div></div></details>
+<details class="admin-operation"><summary><i class="fa fa-life-ring" aria-hidden="true"></i><span>Consulter les demandes de restauration</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Retrouver les demandes, comparer le journal privé au registre général et préparer le code de restauration sans créer de nouvelle participation.</p><div class="admin-metrics"><div><small>Demandes à traiter</small><strong>—</strong></div><div><small>Demandes traitées</small><strong>—</strong></div></div><button type="button" class="noeloto-button noeloto-button--green" disabled>Afficher les demandes</button><div class="admin-result">Demandes de restauration en attente de connexion.</div></div></details>
+<details class="admin-operation">
+        <summary><i class="fa fa-key" aria-hidden="true"></i><span>Générer un code de restauration local</span><small class="admin-status status-local">Simulation locale</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary>
+        <div class="noeloto-admin-content">
+          <p>Cette simulation peut uniquement produire un code pour le compte actuellement connecté. La restauration via les journaux sera connectée ultérieurement.</p><label for="noeloto-recovery-member-id">Identifiant du membre</label>
+          <input
+            id="noeloto-recovery-member-id"
+            type="number"
+            min="1"
+            placeholder="Identifiant Forumactif"
+          />
+
+          <button
+            id="noeloto-generate-recovery"
+            class="noeloto-button noeloto-button--green"
+            type="button"
+          >
+            Analyser et générer le code
+          </button>
+
+          <textarea
+            id="noeloto-generated-recovery-code"
+            readonly
+            placeholder="Le code de restauration apparaîtra ici."
+          ></textarea>
+
+          <p
+            id="noeloto-recovery-admin-status"
+            class="noeloto-status"
+            role="status"
+          ></p>
+        </div>
+      </details>
+<details class="admin-operation"><summary><i class="fa fa-check-square-o" aria-hidden="true"></i><span>Contrôler les qualifications</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Recalculer les qualifications cumulatives à partir des cartons et des boules validées, puis vérifier leur cohérence avec le registre général.</p><div class="admin-metrics"><div><small>Carton plein</small><strong>—</strong></div><div><small>Double quine</small><strong>—</strong></div><div><small>Quine</small><strong>—</strong></div><div><small>Au moins un numéro</small><strong>—</strong></div></div><button type="button" class="noeloto-button noeloto-button--green" disabled>Vérifier les qualifications</button><div class="admin-result">Cartons qualifiés et éventuelles incohérences.</div></div></details>
+          <h3 class="admin-section-title">Clôture et récompenses</h3>
+<details class="admin-operation"><summary><i class="fa fa-trophy" aria-hidden="true"></i><span>Préparer les tirages au sort finaux</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Après la clôture du 25 décembre à 23h59, vérifier les listes de cartons qualifiés. Si une catégorie est vide, appliquer le principe de rattrapage validé.</p><div class="admin-prizes"><div><strong>Carton plein</strong><span>1 200 crédits</span></div><div><strong>Double quine</strong><span>1 000 crédits</span></div><div><strong>Quine</strong><span>800 crédits</span></div></div><button type="button" class="noeloto-button noeloto-button--green" disabled>Préparer les listes du tirage au sort</button><div class="admin-result">Les listes et les résultats pourront être contrôlés avant publication.</div></div></details>
+<details class="admin-operation"><summary><i class="fa fa-certificate" aria-hidden="true"></i><span>Préparer les badges événementiels</span><small class="admin-status status-pending">À connecter</small><i class="fa fa-chevron-down admin-chevron" aria-hidden="true"></i></summary><div class="noeloto-admin-content"><p>Identifier les membres éligibles aux badges de participation, de qualification et de gagnant. Afficher une liste dédoublonnée pour contrôle avant toute attribution.</p><button type="button" class="noeloto-button noeloto-button--green" disabled>Préparer la liste des badges</button><div class="admin-result">Les badges et les bénéficiaires apparaîtront ici.</div></div></details>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="noeloto-footer">
+    <p><strong>Noëlactif 2027 — Le grand loto du Pôle Nord</strong></p>
+    <p>Une animation proposée par Forumactif à sa communauté.</p>
+    <p><a href="https://www.forumactif.com/" target="_blank" rel="noopener">© 2027 - forumactif.com</a></p>
+  </footer>
+
+  <div id="noeloto-music-container" aria-hidden="true"></div>
+
+  <!-- Moteur du Noëloto 2027 hébergé sur Forumactif. -->
+  <script src="https://xoumi.forumactif.com/25276.js?v=20261219-phase1"></script>
+</body>
+</html>
