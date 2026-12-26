@@ -4023,8 +4023,17 @@ $(function () {
             .always(function () {
               journalPublicationInProgress = false;
               schedulePendingJournalPublication();
+              if (isDepositUnlockMember()) renderAllocation();
             });
         }, delay);
+      }
+
+      // Correctif individuel temporaire : dagszs (148499).
+      // Le contrôle central reste obligatoire au clic sur Déposer.
+      function isDepositUnlockMember() {
+        return !CONFIG.testMode
+          && window.location.hostname === CONFIG.remoteLog.hostname
+          && Number(getMember().id) === 148499;
       }
 
       function renderAllocation() {
@@ -4073,7 +4082,11 @@ $(function () {
             || cooldownRemaining > 0 || Boolean(pendingAllocationJournal)))
         );
 
-        if (waitingDeposit && isOpen) {
+        if (isDepositUnlockMember() && isOpen && currentForumPause() > Date.now()) {
+          $("#noelactif-allocation-state").text("Le serveur demande une pause temporaire. Le bouton se réactivera automatiquement après le délai de sécurité.");
+        } else if (isDepositUnlockMember() && isOpen && (centralSyncInProgress || journalPublicationInProgress)) {
+          $("#noelactif-allocation-state").text("Vérification en cours, patiente quelques instants.");
+        } else if (waitingDeposit && isOpen) {
           $("#noelactif-allocation-state").text("Dépôt en attente : vérifier son enregistrement avant tout nouvel envoi.");
         } else if (pendingAllocationJournal && cooldownRemaining > 0 && isOpen) {
           $("#noelactif-allocation-state").text(
@@ -5114,6 +5127,16 @@ $(function () {
       if (window.location.hostname === CONFIG.remoteLog.hostname) {
         resolveForumMember().done(function () {
           renderDebugPanel();
+          // Ne pas verrouiller la boutique pendant une synchronisation
+          // automatique pour ce membre restauré, sans opération en attente.
+          // Le gestionnaire de dépôt relit le registre général AVANT tout POST.
+          if (isDepositUnlockMember() && allocationWindowIsOpen()
+              && Number(state.balance) > 0 && state.history.length
+              && !state.pendingSpin && !state.pendingAllocation
+              && !state.pendingJournal && !(state.pendingJournalQueue || []).length) {
+            render();
+            return;
+          }
           synchronizeParticipationFromCentral()
             .done(function (result) {
               render();
