@@ -22,15 +22,17 @@ function legacyCookie(cookie){
  return [...new Set(found)];
 }
 function read(){
- const raw=localStorage.getItem(key);if(raw===null)return {v:1,legacy:[],resolved:[],statuses:{}};
+ const raw=localStorage.getItem(key);if(raw===null)return {v:1,legacy:[],resolved:[],statuses:{},messages:{}};
  const x=JSON.parse(raw);
  if(x?.v!==1||!Array.isArray(x.legacy)||!Array.isArray(x.resolved)||!x.statuses||typeof x.statuses!=='object'||Array.isArray(x.statuses)||!x.legacy.every(validHash)||!x.resolved.every(validKey)||!Object.entries(x.statuses).every(([k,v])=>validKey(k)&&stateIds.includes(v)))throw Error('Sauvegarde du suivi invalide ; conservation des données existantes.');
+ if(x.messages===undefined)x.messages={};else if(!x.messages||typeof x.messages!=='object'||Array.isArray(x.messages)||!Object.entries(x.messages).every(([k,v])=>/^(?:inbox|outbox|sentbox|savebox):\d+$/.test(k)&&validKey(v)))throw Error('Correspondances du suivi invalides.');
  return x;
 }
 function migrate(state,hashes,items){
  const legacy=new Set([...state.legacy,...hashes]);const resolved=new Set(state.resolved);
  for(const item of items)if(item.aliases.some(alias=>legacy.has(alias)))resolved.add(item.id);
- return {v:1,legacy:[...legacy],resolved:[...resolved],statuses:{...state.statuses}};
+ const messages={...state.messages};for(const item of items)if(item.messageKey)messages[item.messageKey]=item.id;
+ return {v:1,legacy:[...legacy],resolved:[...resolved],statuses:{...state.statuses},messages};
 }
 function statusOf(state,id){return Object.hasOwn(state.statuses,id)?state.statuses[id]:state.resolved.includes(id)?'done':'pending';}
 function persist(state){const value=JSON.stringify(state);if(localStorage.getItem(key)!==value)localStorage.setItem(key,value);return state;}
@@ -42,14 +44,17 @@ function identity(subject,legacyProfile,profile){
  return {id:groupKey(subject,u.pathname),aliases:[...new Set([legacyHash(subject.replace('Re: ','')+legacyProfile),legacyHash(canonical+legacyProfile),legacyHash(canonical+u.pathname)])]};
 }
 const items=[];
+const messageKey=p=>/^\d+$/.test(p||'')?folder+':'+p:null;
 if(mode==='read'){
- const title=root.querySelector('.postbody div.h3'),author=root.querySelector('.postprofile dt a[href]');
- const anchor=root.querySelector('.buttons')||title;
- if(title&&author&&anchor){const href=author.getAttribute('href'),item=identity(title.textContent,href,href);if(item)items.push({...item,anchor,read:true,row:null});}
+ const title=root.querySelector('.postbody div.h3'),legacyAuthor=root.querySelector('.postprofile dt a[href]');
+ const profile=legacyAuthor||title?.closest('.postbody')?.querySelector(':scope > div:not(.content) a[href^="/u"] > img#i_icon_profile')?.closest('a');
+ const anchor=root.querySelector('.buttons')||title,k=messageKey(query.get('p'));
+ let known;try{known=k&&read().messages[k];}catch{return;}
+ if(title&&anchor){const href=profile?.getAttribute('href');const derived=folder==='inbox'&&href?identity(title.textContent,legacyAuthor?.getAttribute('href')??'undefined',href):null;const item=known?{id:known,aliases:derived?.id===known?derived.aliases:[]}:derived;if(item)items.push({...item,anchor,read:true,row:null,messageKey:k});}
 }else{
  for(const link of root.querySelectorAll('dl.icon a.topictitle')){
   const row=link.closest('li.row'),p=link.parentElement,oldProfile=p.querySelector('span a'),profile=p.querySelector('span a[href^="/u"]');if(!row||!profile)continue;
-  const item=identity(link.textContent,oldProfile?.getAttribute('href')??'undefined',profile.getAttribute('href'));if(item)items.push({...item,anchor:link,row,read:false});
+  const item=identity(link.textContent,oldProfile?.getAttribute('href')??'undefined',profile.getAttribute('href'));const pmId=new URL(link.getAttribute('href'),location.href).searchParams.get('p');if(item)items.push({...item,anchor:link,row,read:false,messageKey:messageKey(pmId)});
  }
 }
 if(!items.length)return;
