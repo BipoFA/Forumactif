@@ -22,12 +22,21 @@
       ['support','tutorial','archive','other'].includes(r.type)&&Object.hasOwn(reasons,r.reason)&&
       typeof r.title==='string'&&r.title.length<=150&&typeof r.comment==='string'&&r.comment.length<=1500;
   }
-  function message(r){
-    if(!valid(r))throw Error('Signalement invalide.');
-    // Le contenu utilisateur est encodé pour empêcher toute injection de BBCode/HTML.
-    return '[b]Signalement FdF V2027 — '+reasons[r.reason]+'[/b]\nSujet : [url=/t'+r.topic+'-]Consulter le sujet[/url]\nRéférence : '+r.id+'\nFDFSIG1:'+encode(r);
+  const states=['En attente','En cours','Traité','Rejeté'];
+  const safeText=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');
+  const validHistory=h=>Array.isArray(h)&&h.length<=150&&h.every(d=>d&&states.includes(d.state)&&typeof d.note==='string'&&d.note.length<=1000&&Number.isSafeInteger(d.uid)&&d.uid===112158&&typeof d.name==='string'&&d.name.length<=100&&typeof d.date==='string'&&d.date.length<=150&&typeof d.token==='string'&&/^[a-f0-9-]{36}$/.test(d.token));
+  function payload(r,history=[]){
+    if(!valid(r)||!validHistory(history))throw Error('Signalement invalide.');
+    return {v:2,id:r.id,topic:r.topic,type:r.type,reason:r.reason,title:r.title,comment:r.comment,history};
   }
-  const api={config,reasons,topicId,encode,decode,valid,message};
+  function message(r,history=[],identity={}){
+    const p=payload(r,history),status=history.at(-1)?.state||'En attente';
+    const lines=['[b]Signalement FdF V2027[/b]','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safeText(r.title||'Consulter le sujet')+'[/url]','[b]Signalé par :[/b] '+safeText(identity.name||'Bipo')+' — '+safeText(identity.date||new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})),'[b]Motif :[/b] '+reasons[r.reason],'[b]Commentaire :[/b] '+safeText(r.comment),'[b]Statut :[/b] '+status];
+    if(history.length){lines.push('[b]Historique :[/b]');for(const h of history)lines.push('• '+safeText(h.date)+' — '+safeText(h.name)+' — '+h.state+' : '+safeText(h.note));}
+    lines.push('[size=1][color=transparent]FDFSIG2:'+encode(p)+'[/color][/size]');
+    const body=lines.join('\n');if(body.length>55000||encode(p).length>24000)throw Error('Historique trop long : intervention manuelle nécessaire.');return body;
+  }
+  const api={config,reasons,topicId,encode,decode,valid,message,payload,validHistory};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   if(location.origin!=='https://'+config.host||!/^\/h16(?:-|$)/.test(location.pathname)||root.FDFSignalements||root.top!==root||Number(root._userdata?.user_id)!==112158)return;
   const member=()=>{const id=Number(root._userdata?.user_id);return Number.isSafeInteger(id)&&id===112158?id:0;};
@@ -47,7 +56,7 @@
     action.searchParams.set('t',config.registry);action.searchParams.set('mode','reply');
     fields.set('t',config.registry);fields.set('mode','reply');
     for(const k of ['preview','draft','poll_title','poll_option_text','notify','attach_sig','post_icon'])fields.delete(k);
-    fields.set('notify','0');fields.set('attach_sig','0');fields.set('disable_html','1');fields.set('disable_smilies','1');
+    fields.delete('disable_bbcode');fields.set('notify','0');fields.set('attach_sig','0');fields.set('disable_html','1');fields.set('disable_smilies','1');
     return {action,fields};
   }
   async function submit(prepared,body){
@@ -62,11 +71,33 @@
     if(!success||!link)throw Error('Envoi non confirmé : aucun renvoi automatique.');
     return {post:Number(new URL(link.getAttribute('href'),location.origin).hash.replace(/\D/g,''))};
   }
+  async function prepareEdit(post,expectedMarker){
+    if(!member()||!Number.isSafeInteger(post)||post===3445526)throw Error('Édition non autorisée.');
+    const res=await fetch('/post?p='+post+'&mode=editpost',{credentials:'same-origin',cache:'no-store'});
+    if(!res.ok||new URL(res.url).origin!==location.origin)throw Error('Formulaire d’édition indisponible.');
+    const page=doc(await res.text()),f=[...page.forms].find(f=>f.querySelector('textarea[name=message]')&&f.querySelector('[name=p]')?.value===String(post)&&f.querySelector('[name=mode]')?.value==='editpost');
+    if(!f)throw Error('Permission native d’édition non confirmée.');
+    const action=new URL(f.getAttribute('action'),location.origin);
+    if(action.origin!==location.origin||action.pathname!=='/post')throw Error('Destination inattendue.');
+    const raw=f.querySelector('textarea[name=message]').value;
+    const markers=[...raw.matchAll(/FDFSIG[12]:[a-f0-9]+/g)].map(m=>m[0]);
+    if(markers.length!==1||markers[0]!==expectedMarker)throw Error('Le message a changé. Actualiser avant de traiter.');
+    const fields=new URLSearchParams(new FormData(f));
+    for(const k of ['delete','preview','draft','add_file','filecomment','disable_bbcode','modif_topic_title','notify','post_icon','attach_sig'])fields.delete(k);
+    fields.set('p',String(post));fields.set('mode','editpost');fields.set('edit_reason','Suivi du signalement V2027');fields.set('disable_html','1');fields.set('disable_smilies','1');
+    return {action,fields};
+  }
+  async function edit(prepared,body){
+    if(!member())throw Error('Session non autorisée.');
+    prepared.fields.set('message',body);prepared.fields.set('post','Envoyer');
+    const res=await fetch(prepared.action,{method:'POST',credentials:'same-origin',body:prepared.fields,redirect:'follow'});
+    if(!res.ok||new URL(res.url).origin!==location.origin)throw Error('Enregistrement non confirmé.');
+  }
   async function locked(key,fn){
     if(!navigator.locks)throw Error('Verrouillage indisponible sur ce navigateur.');
     return navigator.locks.request(key,{ifAvailable:true},lock=>{if(!lock)throw Error('Un envoi est déjà en cours.');return fn();});
   }
-  Object.assign(api,{member,doc,getForm,submit,locked});
+  Object.assign(api,{member,doc,getForm,submit,prepareEdit,edit,locked});
   root.FDFSignalements=Object.freeze(api);
 })(typeof window==='undefined'?globalThis:window);
 
@@ -77,7 +108,7 @@
     const a=window.FDFSignalements;
     if(!a||location.hostname!==a.config.host||!a.config.staff.includes(a.member())||!panel||panel.dataset.initialized)return;
     panel.dataset.initialized='1';
-    const icons={refresh:'M20 7v5h-5M4 17v-5h5M5 10a7 7 0 0 1 12-4l3 4M19 14a7 7 0 0 1-12 4l-3-4',external:'M13 5h6v6m0-6-9 9m7-1v6H5V7h6',plus:'M12 5v14M5 12h14',flag:'M5 21V3m0 1h14l-3 5 3 5H5',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',progress:'M3 12a9 9 0 1 0 2.5-6.2L3 8M3 3v5h5M12 7v5l3 2',check:'M4 12l5 5L20 6',reject:'M6 6l12 12M18 6 6 18',chevron:'m9 18 6-6-6-6',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm6-2 4 4'};
+    const icons={refresh:'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5',external:'M13 5h6v6m0-6-9 9m7-1v6H5V7h6',plus:'M12 5v14M5 12h14',flag:'M5 21V3m0 1h14l-3 5 3 5H5',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',progress:'M3 12a9 9 0 1 0 2.5-6.2L3 8M3 3v5h5M12 7v5l3 2',check:'M4 12l5 5L20 6',reject:'M6 6l12 12M18 6 6 18',chevron:'m9 18 6-6-6-6',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm6-2 4 4'};
     const icon=(name)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
     panel.classList.add('sig-workspace');
     panel.innerHTML=`
@@ -112,13 +143,13 @@
     .sig-detail-card{min-width:0;border:1px solid var(--line);border-radius:9px;padding:15px;background:var(--panel)}
     .sig-detail-card h3{margin:0 0 8px;font-size:15px}.sig-detail-card p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .sig-detail-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
-    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}
+    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}.sig-form .sig-save{background:#68a900;color:#fff;border-color:transparent}.sig-form .sig-save:hover{background:#589600;border-color:transparent}.sig-contact{margin-top:8px}
     .sig-history{margin-top:14px}.sig-history summary{cursor:pointer;font-weight:650;color:var(--blue)}.sig-history-entry{border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
     .sig-empty{text-align:center;padding:32px!important;color:var(--muted)}.sig-status{margin:12px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.sig-status[data-error]{color:#e9553c}
     @media(max-width:900px){.sig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sig-detail-grid{grid-template-columns:1fr}}
     @media(max-width:620px){.sig-filters{grid-template-columns:1fr}.sig-list{padding:12px}.sig-stats{gap:8px;margin-bottom:14px}.sig-stat{padding:12px;gap:8px}.sig-stat-icon{width:34px;height:34px}.sig-stat-number{font-size:22px}.sig-table th,.sig-table td{padding:10px}.sig-table th:nth-child(3),.sig-row td:nth-child(3){display:none}.sig-table th:nth-child(2),.sig-row td:nth-child(2){display:none}.sig-head .tr-actions{width:100%}.sig-head .tr-btn{font-size:12px;padding:8px 10px}}
     </style>
-    <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements des sujets, tutoriels et archives.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a><button class="tr-btn primary" type="button" data-test>${icon('plus')} Signalement de test</button></div></div>
+    <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements relatifs aux astuces, tutoriels et entraides archivées du Forum des Forums.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a><button class="tr-btn primary" type="button" data-test>${icon('plus')} Signalement de test</button></div></div>
     <div class="sig-stats" data-counts></div>
     <section class="tr-card sig-list"><div class="sig-list-head"><div><h2>Signalements reçus</h2><span class="sig-meta" data-result-count></span></div></div>
     <div class="sig-filters"><label class="tr-field">Rechercher un signalement<input type="search" data-search aria-label="Rechercher" placeholder="Sujet, motif ou membre"></label><label class="tr-field">Catégorie<select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select></label><label class="tr-field">Statut<select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></label></div>
@@ -163,15 +194,15 @@
       if(visited.size<total)throw Error('Indexation incomplète du registre.');
       const reports=new Map(),updates=[],warnings=[];
       for(const p of [...posts.values()].sort((x,y)=>x.post-y.post)){
-        const matches=[...p.text.matchAll(/FDFSIG1:([a-f0-9]+)/g)];
+        const matches=[...p.text.matchAll(/FDFSIG([12]):([a-f0-9]+)/g)];
         const decisions=[...p.text.matchAll(/FDFSIGSTATE1:([a-f0-9]+)/g)];
         if(matches.length+decisions.length>1){warnings.push('Message ambigu #'+p.post);continue;}
         try{
           if(matches.length){
-            const r=a.decode(matches[0][1]);if(!a.valid(r))throw Error();
+            const raw=a.decode(matches[0][2]);const r={...raw,v:1};if(!a.valid(r)||raw.v!==Number(matches[0][1])||raw.v===2&&!a.validHistory(raw.history))throw Error();
             if(p.uid!==112158){warnings.push('Signalement hors pilote #'+p.post);continue;}
             if(reports.has(r.id)){warnings.push('Référence répétée : '+r.id);continue;}
-            reports.set(r.id,{...r,...p,state:'En attente',history:[]});
+            const history=raw.v===2?raw.history:[];reports.set(r.id,{...r,...p,marker:matches[0][0],version:raw.v,state:history.at(-1)?.state||'En attente',history:[...history]});
           }else if(decisions.length){
             if(!a.config.staff.includes(p.uid)){warnings.push('Décision sans auteur staff autorisé #'+p.post);continue;}
             const d=a.decode(decisions[0][1]);
@@ -180,7 +211,7 @@
           }
         }catch{warnings.push('Message invalide #'+p.post);}
       }
-      for(const d of updates){const r=reports.get(d.id);if(!r||d.post<=r.post){warnings.push('Décision sans signalement valide #'+d.post);continue;}r.state=d.state;r.history.push(d);}
+      for(const d of updates){const r=reports.get(d.id);if(!r||d.post<=r.post){warnings.push('Décision sans signalement valide #'+d.post);continue;}if(r.version===2&&r.history.some(h=>h.token===d.token))continue;if(r.version===2){warnings.push('Ancienne décision non intégrée #'+d.post);continue;}r.state=d.state;r.history.push(d);}
       const list=[...reports.values()].reverse();
       for(const r of list)r.duplicate=list.some(x=>x.id!==r.id&&x.uid===r.uid&&x.topic===r.topic&&x.reason===r.reason);
       return {list,warnings};
@@ -210,12 +241,12 @@
         const info=el('section','');info.className='sig-detail-card';grid.append(info);
         info.append(el('h3','Motif et commentaire'),el('p',r.comment));
         const meta=el('span',typeLabels[r.type]+' · '+r.name+' (ID '+r.uid+') · '+displayDate(r));meta.className='sig-sub';info.append(meta);
-        const foot=el('div','');foot.className='sig-detail-foot';const source=el('a','Voir le message dans le registre');source.href='/t'+a.config.registry+'-#'+r.post;source.target='_blank';source.rel='noopener';foot.append(source);info.append(foot);
+        const foot=el('div','');foot.className='sig-detail-foot';const contact=el('a','Contacter le membre');contact.className='tr-btn sig-contact';contact.href='/privmsg?mode=post&u='+r.uid;contact.target='_blank';contact.rel='noopener';contact.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg> Contacter le membre';foot.append(contact);info.append(foot);
         if(r.history.length){const h=el('details','');h.className='sig-history';h.append(el('summary','Historique ('+r.history.length+')'));
           for(const d of r.history){const entry=el('div','');entry.className='sig-history-entry';entry.append(el('strong',d.state+' — '+d.name),el('p',d.note));const md=el('span',displayDate(d));md.className='sig-sub';entry.append(md);h.append(entry);}info.append(h);}
         const treatment=el('section','');treatment.className='sig-detail-card';treatment.append(el('h3','Traiter le signalement'));grid.append(treatment);
         const form=el('form',''),select=el('select',''),note=el('textarea',''),button=el('button','Enregistrer');
-        select.setAttribute('aria-label','Nouveau statut');note.placeholder='Note de traitement';note.setAttribute('aria-label','Note de traitement');note.maxLength=1000;note.required=true;note.rows=3;button.type='submit';button.className='tr-btn primary';button.innerHTML=icon('check')+' Enregistrer';
+        select.setAttribute('aria-label','Nouveau statut');note.placeholder='Note de traitement';note.setAttribute('aria-label','Note de traitement');note.maxLength=1000;note.required=true;note.rows=3;button.type='submit';button.className='tr-btn primary sig-save';button.innerHTML=icon('check')+' Enregistrer';
         for(const state of states)select.add(new Option(state,state));select.value=r.state;
         form.className='sig-form';const sl=el('label','Nouveau statut');sl.className='tr-field';sl.append(select);const nl=el('label','Note de traitement');nl.className='tr-field';nl.append(note);const actions=el('div','');actions.className='tr-actions';actions.append(button);form.append(sl,nl,actions);treatment.append(form);
         detail.id='sig-detail-'+r.id;toggle.setAttribute('aria-controls',detail.id);
@@ -229,15 +260,17 @@
           try{
             await a.locked('FDFSIG1:staff:'+a.member(),async()=>{
               const current=await readLedger(),fresh=current.list.find(x=>x.id===r.id);
-              if(!fresh||fresh.state!==r.state||fresh.history.at(-1)?.post!==r.history.at(-1)?.post)throw Error('Le signalement a changé. Actualiser avant de traiter.');
+              if(!fresh||fresh.state!==r.state||fresh.marker!==r.marker||fresh.history.at(-1)?.token!==r.history.at(-1)?.token)throw Error('Le signalement a changé. Actualiser avant de traiter.');
               const key='FDFSIG1:decision:'+a.member()+':'+r.id;
               const old=JSON.parse(localStorage.getItem(key)||'null');
               if(old&&!fresh.history.some(d=>d.token===old.token))throw Error('Décision précédente incertaine : vérifier le registre.');
-              const d={v:1,id:r.id,state:select.value,note:note.value.trim(),token:crypto.randomUUID()};
-              const prepared=await a.getForm();localStorage.setItem(key,JSON.stringify(d));
-              try{await a.submit(prepared,'[b]Traitement signalement FdF V2027[/b]\nFDFSIGSTATE1:'+a.encode(d));}catch(e){status.textContent='Confirmation native incertaine : vérification du registre…';}
+              const d={state:select.value,note:note.value.trim(),token:crypto.randomUUID(),uid:a.member(),name:'Bipo',date:new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})};
+              const history=fresh.history.map(h=>({state:h.state,note:h.note,token:h.token,uid:h.uid,name:h.name,date:h.date||'Message #'+h.post}));history.push(d);
+              const body=a.message(fresh,history,{name:fresh.name,date:displayDate(fresh)});
+              const prepared=await a.prepareEdit(fresh.post,fresh.marker);localStorage.setItem(key,JSON.stringify(d));
+              try{await a.edit(prepared,body);}catch(e){status.textContent='Confirmation native incertaine : vérification du registre…';}
               const verified=await readLedger();
-              if(!verified.list.find(x=>x.id===r.id)?.history.some(x=>x.token===d.token))throw Error('Décision non confirmée. Pas de nouvel envoi.');
+              if(!verified.list.find(x=>x.id===r.id&&x.post===fresh.post)?.history.some(x=>x.token===d.token))throw Error('Décision non confirmée. Pas de nouvel envoi.');
               localStorage.removeItem(key);
             });
           }catch(err){status.textContent=err.message;status.setAttribute('data-error','');ready=false;return;}
@@ -250,7 +283,7 @@
     }
     async function load(){
       ready=false;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
-      try{const ledger=await readLedger();records=ledger.list;ready=true;render();
+      try{const ledger=await readLedger();records=ledger.list;ready=true;render();if(window.FDFModNotifications){window.FDFModNotifications.markSeen(records.map(r=>r.post));}else{try{const key='fdf-signals-seen-v2:112158',seen=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set([...seen,...records.map(r=>r.post)])].slice(-10000)));}catch{}}
         status.textContent=ledger.warnings.length?'Anomalies : '+ledger.warnings.join(' ; '):'Registre à jour.';
       }catch(err){status.textContent=err.message;status.setAttribute('data-error','');rows.replaceChildren();emptyRow('Impossible de charger les signalements.');}
       finally{refresh.disabled=false;test.disabled=!ready;}
@@ -271,7 +304,7 @@
           const report={v:1,id:crypto.randomUUID(),topic:78679,type:'tutorial',reason:'other',title:'[TEST FICTIF] Listing des questions / réponses fréquentes',comment:'Signalement de validation du gestionnaire V2027. Aucun problème réel ni action demandée.'};
           const prepared=await a.getForm();localStorage.setItem(key,JSON.stringify({id:report.id}));
           status.textContent='Envoi du signalement fictif…';
-          try{await a.submit(prepared,a.message(report));}catch(e){status.textContent='Confirmation native incertaine : vérification du registre…';}
+          try{await a.submit(prepared,a.message(report,[],{name:'Bipo'}));}catch(e){status.textContent='Confirmation native incertaine : vérification du registre…';}
           const ledger=await readLedger();if(!ledger.list.some(r=>r.id===report.id))throw Error('Enregistrement non confirmé. Aucun renvoi automatique.');
           localStorage.removeItem(key);
         });
