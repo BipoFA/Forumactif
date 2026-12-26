@@ -1,8 +1,8 @@
 /* Espace équipe — édition et MP rapides, production FdF pour le staff. */
 (() => {
   'use strict';
-  const isTopic=/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname),isPosting=location.pathname==='/post';
-  if (window.top !== window || location.hostname !== 'forum.forumactif.com' || !window.FATeamConfig?.enabled || ![1,2].includes(Number(window._userdata?.user_level)) || (!isTopic&&!isPosting) || window.__faQuickMessages) return;
+  const isTopic=/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname),isPosting=location.pathname==='/post',isPrivatePosting=location.pathname==='/privmsg'&&!!document.querySelector('form[action="/privmsg"][method="post" i] textarea[name=message]');
+  if (window.top !== window || location.hostname !== 'forum.forumactif.com' || !window.FATeamConfig?.enabled || ![1,2].includes(Number(window._userdata?.user_level)) || (!isTopic&&!isPosting&&!isPrivatePosting) || window.__faQuickMessages) return;
   window.__faQuickMessages = true;
   function quickEnabled(kind){try{const u=window._userdata||{},key='fdf-trames-personal-order-v1:'+String(u.user_id||u.username||'Équipe'),p=JSON.parse(localStorage.getItem(key)||'{}'),flags=p[JSON.stringify(['global','options',''])];return !Array.isArray(flags)||!flags.includes(kind==='edit'?'disable-quick-edit':'disable-quick-pm');}catch(_){return true;}}
   // Gestionnaire autonome, compatible avec les clés historiques d'Ea.
@@ -44,7 +44,7 @@
     try{if(initial&&!editor.val())editor.val(initial);}catch(_){}
     const form=textarea.closest('form');if(form&&new URL(form.getAttribute('action')||location.href,textarea.ownerDocument.location.href).pathname==='/post')form.addEventListener('submit',()=>{try{editor.updateOriginal?.();textarea.value=editor.val();}catch(_){}},true);
   }
-  function mountPageSavedMessages(){const textarea=isTopic?(document.querySelector('#quick_reply textarea[name=message]')||document.querySelector('#quick_reply #text_editor_textarea')):document.querySelector('form[action="/post"] textarea#text_editor_textarea[name=message],form[action="/post"] textarea[name=message]');if(!textarea)return false;if(!nativeValues.has(textarea))nativeValues.set(textarea,textarea.value);try{const editor=window.jQuery?.(textarea).sceditor('instance');if(!editor)return false;syncNativeEditor(editor,textarea,nativeValues.get(textarea)||textarea.value);return mountSavedMessages(editor,textarea);}catch(_){return false;}}
+  function mountPageSavedMessages(){const textarea=isTopic?(document.querySelector('#quick_reply textarea[name=message]')||document.querySelector('#quick_reply #text_editor_textarea')):isPrivatePosting?document.querySelector('form[action="/privmsg"][method="post" i] textarea[name=message]'):document.querySelector('form[action="/post"] textarea#text_editor_textarea[name=message],form[action="/post"] textarea[name=message]');if(!textarea)return false;if(!nativeValues.has(textarea))nativeValues.set(textarea,textarea.value);try{const editor=window.jQuery?.(textarea).sceditor('instance');if(!editor)return false;syncNativeEditor(editor,textarea,nativeValues.get(textarea)||textarea.value);return mountSavedMessages(editor,textarea);}catch(_){return false;}}
   {let attempts=0;const timer=setInterval(()=>{if(mountPageSavedMessages()||++attempts>35)clearInterval(timer);},200);}
 
   if(!isTopic)return;

@@ -167,7 +167,7 @@
       } else {
         if (gate && validHub) await script('js/espace-equipe.js');
         if (window.top === window && (/^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname) || (location.hostname==='forum.forumactif.com' && (/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)||(location.pathname==='/search'&&new URLSearchParams(location.search).get('search_id')==='newposts'))))) await script('js/moderation-sujets.js');
-        if (window.top === window && location.hostname==='forum.forumactif.com' && (/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname) || location.pathname==='/post')) { try { await script('js/moderation-messages.js'); } catch (e) { console.warn('[Espace équipe] Messages rapides indisponibles', e); } }
+        if (window.top === window && location.hostname==='forum.forumactif.com' && (/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname) || location.pathname==='/post' || (location.pathname==='/privmsg' && document.querySelector('form[action="/privmsg"][method="post" i] textarea[name=message]')))) { try { await script('js/moderation-messages.js'); } catch (e) { console.warn('[Espace équipe] Messages rapides indisponibles', e); } }
         if (window.top === window && cfg.interventionsEnabled === true) await script('js/interventions.js');
       }
     } catch (e) {
