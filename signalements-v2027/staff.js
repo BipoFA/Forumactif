@@ -9,7 +9,7 @@
     const panel=document.createElement('section');panel.id='fdfsig-staff';
     panel.style.cssText='padding:20px;margin:16px 0;border:1px solid #9ba8b5;border-radius:12px;background:Canvas;color:CanvasText';
     panel.innerHTML='<h2>Gestion des signalements — test V2027</h2><p>Registre central · aucune action de modération automatique</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button type="button" class="button" data-refresh>Actualiser</button><select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></div><p role="status" aria-live="polite"></p><div data-rows></div>';
-    document.querySelector('h1')?.after(panel);
+    (document.querySelector('h1.page-title') || Array.from(document.querySelectorAll('h1')).find(h=>h.getClientRects().length))?.after(panel);
     const status=panel.querySelector('[role=status]'),rows=panel.querySelector('[data-rows]'),filter=panel.querySelector('select'),refresh=panel.querySelector('[data-refresh]');
     const states=['En attente','En cours','Traité','Rejeté'];
     let records=[],ready=false,busy=false;
