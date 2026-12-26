@@ -3,6 +3,7 @@
 Phase de migration, version 0.1.0. Les scripts sont hébergés sur GitHub Pages ; l'exécution doit être initiée par un JavaScript Forumactif réservé aux administrateurs et modérateurs. Aucun forum n'a été basculé à cette version.
 
 - `loader.js` : chargement par page et module ; le forum doit fournir une configuration explicite.
+  Le bloc `BEGIN INLINE MP` / `END INLINE MP` embarque une copie exacte de `js/mp-followup-bipo.js` pour l'initialisation anticipée de la messagerie ; mettre à jour les deux en même temps. Le module autonome est conservé pour compatibilité.
 - `config.js` : paramètres publics non sensibles.
 - `js/` : interface et trames, interventions, diagnostic et suggestions (neuf modules).
 - `html/` : structures des trois anciennes pages et conteneur unique à installer.
