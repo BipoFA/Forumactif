@@ -590,6 +590,7 @@ $(function () {
 
         if (authorized) {
           ensureFinalDrawPanel();
+          ensureClosingBalancePanel();
           $(".noelactif-admin-details > .noelactif-note").text(
             CONFIG.testMode
               ? "Espace technique réservé à l’équipe de test autorisée. "
@@ -3598,6 +3599,277 @@ $(function () {
         $("<textarea>",{id:"noelactif-final-bbcode",readonly:true,rows:10,hidden:true, "aria-label":"BBCode de l’annonce des gagnants"}).css({width:"100%",marginTop:"10px"}).appendTo($panel);
         $host.append($panel);
         finalDrawRender();
+      }
+
+      // Registre de clôture 2026 : lecture uniquement, indépendant du tirage.
+      const CLOSING_BALANCE_TITLE = "[Noëlactif 2026] Registre des soldes définitifs";
+      let closingBalanceBusy = false;
+      let closingBalanceReport = null;
+
+      function closingPosts(html) {
+        const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+        const posts = $(doc).find(".post");
+        if (!posts.length) throw new Error("Page de registre ou de journal sans messages identifiables.");
+        return posts.toArray();
+      }
+
+      function closingText(node) {
+        const copy = $(node).clone();
+        copy.find("blockquote,.quote,.signature,.signature_div").remove();
+        return pageText(copy);
+      }
+
+      function closingJournalTopics(pages) {
+        const topics = new Map();
+        pages.forEach(function (html) {
+          const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+          $(doc).find("a[href]").each(function () {
+            const title = $(this).text().replace(/\s+/g," ").trim();
+            const match = title.match(/No[eë]lactif 2026\]\s*Journal\s*—\s*(.*?)\s*—\s*ID\s+(\d+)(?:\D|$)/i);
+            if (!match) return;
+            const url = new URL(this.getAttribute("href"), window.location.origin);
+            const topic = url.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|$)/i);
+            if (url.origin !== window.location.origin || !topic) return;
+            topics.set(Number(topic[1]), {id:Number(topic[1]), memberId:Number(match[2]), username:match[1].trim(), url:"/t"+topic[1]+"-"});
+          });
+        });
+        return Array.from(topics.values()).sort(function(a,b){return a.id-b.id;});
+      }
+
+      function closingManualAuthor(node) {
+        const profile = $(node).children(".postprofile").add($(node).children(".inner").children(".postprofile")).first();
+        const name = profile.find("dt strong, .postprofile-name").first();
+        if (!name.length) return false;
+        const owner = CONFIG.debugOwners.find(function (o) { return o.username.toLowerCase() === name.text().trim().toLowerCase(); });
+        if (!owner) return false;
+        const href = name.find("a[href]").first().attr("href") || name.closest("a[href]").attr("href");
+        if (!href) return true;
+        const url = new URL(href, window.location.origin);
+        return url.origin === window.location.origin && new RegExp("^/u"+owner.id+"(?:[-/]|$)").test(url.pathname);
+      }
+
+      function closingCalculate(rotationPages, privatePages, journals, startedAfterClose) {
+        const people = new Map(), issues = [], warnings = [];
+        function person(id, username) {
+          id = Number(id);
+          if (!Number.isSafeInteger(id) || id < 1) throw new Error("Identifiant invalide dans un registre.");
+          if (!people.has(id)) people.set(id,{id:id, username:"", rotations:[], adjustments:new Map(), legacy:new Set(), journalDays:new Set(), hasJournal:false});
+          const row = people.get(id);
+          if (username && username !== "Membre") row.username = username;
+          return row;
+        }
+        // L'archive embarquée est comparée avec les lectures complètes.
+        const readRotations = new Map();
+        rotationPages.forEach(function(html) {
+          const texts = closingPosts(html).map(closingText);
+          const rotations = rotationEntriesFromPage(html);
+          const deposits = publicDepositEntries([html]);
+          if (texts.filter(function(t){return t.indexOf("[NOELACTIF 2026 — ROTATION CENTRALE]")>=0;}).length !== rotations.length ||
+              texts.filter(function(t){return t.indexOf("[NOELACTIF 2026 — DÉPÔT CENTRAL]")>=0;}).length !== deposits.length) {
+            issues.push("Bulletin central non reconnu ou ambigu : vérifier les pages du registre.");
+          }
+          rotations.forEach(function(e) {
+            if (!Number.isInteger(e.day) || e.day < 1 || e.day > 25 ||
+                !CONFIG.wheel.some(function(r){return r.tickets === e.tickets;}) ||
+                [0,CONFIG.albumCompletionBonus].indexOf(e.bonusTickets) < 0) {
+              issues.push("Rotation invalide — ID "+e.id+" / jour "+e.day); return;
+            }
+            person(e.id,e.username).rotations.push(e);
+            readRotations.set(e.id+":"+e.postId,e);
+          });
+        });
+        Object.keys(ARCHIVED_ROTATIONS).forEach(function(id) {
+          archivedRotationEntriesFor(id).forEach(function(e) {
+            const read = readRotations.get(e.id+":"+e.postId);
+            if (!read || read.day !== e.day || read.tickets !== e.tickets || read.bonusTickets !== e.bonusTickets) {
+              issues.push("Archive centrale divergente — ID "+id+" / jour "+e.day);
+            }
+            if (!read) person(id).rotations.push(e);
+          });
+        });
+        if (!readRotations.size) throw new Error("Aucune rotation centrale lisible.");
+        const publicEntries = publicDepositEntries(rotationPages);
+        const privateTokens = new Map();
+        privatePages.forEach(function(html) {
+          const privateText = closingPosts(html).map(closingText);
+          if (/ce sujet a ete automatiquement divise/i.test(new DOMParser().parseFromString(html,"text/html").body.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," "))) {
+            throw new Error("Registre privé divisé : la suite doit être contrôlée.");
+          }
+          const parsed = registryEntriesFromPage(html);
+          if (privateText.filter(function(t){return t.indexOf("[NOELACTIF 2026 — DÉPÔT DE TICKETS]")>=0;}).length !== parsed.length) issues.push("Bulletin privé non reconnu ou ambigu : vérifier le registre des hottes.");
+          parsed.forEach(function(e) {
+            const p = person(e.id,e.username);
+            if (e.publicToken) { privateTokens.set(e.publicToken,e); return; }
+            Object.keys(e.tags).filter(function(k){return e.tags[k];}).forEach(function(k){p.legacy.add(k);});
+          });
+        });
+        publicEntries.forEach(function(e){person(e.id,e.username);});
+        journals.forEach(function(j) {
+          const p = person(j.topic.memberId,j.topic.username);
+          p.hasJournal = true;
+          j.pages.forEach(function(html) {
+            closingPosts(html).forEach(function(node) {
+              const clean = closingText(node);
+              if (/ce sujet a ete automatiquement divise/i.test(clean.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," "))) issues.push("Journal divisé — ID "+p.id+" / t"+j.topic.id);
+              if (clean.indexOf("[NOELACTIF 2026 — AJOUT MANUEL DE TICKETS]") >= 0) {
+                const id = clean.match(/Identifiant\s*:\s*(\d+)/i);
+                const amount = clean.match(/Tickets ajoutés\s*:\s*(\d+)/i);
+                const date = clean.match(/Date de l’ajout\s*:\s*([^\n]+)/i);
+                const reason = clean.match(/Motif\s*:\s*([^\n]+)/i);
+                const claimed = clean.match(/Ajout effectué par\s*:\s*([^\n]+)/i);
+                if (!id || Number(id[1]) !== p.id || !amount || !Number.isSafeInteger(Number(amount[1])) || Number(amount[1]) < 1 || !date || !closingManualAuthor(node)) {
+                  issues.push("Ajout manuel à contrôler — ID "+p.id+" / journal t"+j.topic.id); return;
+                }
+                const signature = [amount[1],date[1].trim(),reason?reason[1].trim():"",claimed?claimed[1].trim():""].join("|");
+                p.adjustments.set(signature,Number(amount[1]));
+              }
+            });
+            rotationsFromJournalPage(html,p.id).forEach(function(e){p.journalDays.add(e.day);});
+          });
+        });
+        const acceptedTokens = new Set();
+        const rows = [];
+        people.forEach(function(p) {
+          const byDay = new Map();
+          p.rotations.sort(function(a,b){return a.postId-b.postId || a.order-b.order;}).forEach(function(e) {
+            const old = byDay.get(e.day);
+            if (!old) byDay.set(e.day,e);
+            else if (rotationTotalTickets(old) !== rotationTotalTickets(e)) warnings.push("Rotation doublonnée, premier bulletin retenu — ID "+p.id+" / jour "+e.day);
+          });
+          const canonical = Array.from(byDay.values());
+          p.journalDays.forEach(function(day) {
+            if (!byDay.has(day)) issues.push("Rotation privée absente du registre central — ID "+p.id+" / jour "+day);
+          });
+          if (!p.hasJournal && canonical.length) issues.push("Journal privé introuvable — ID "+p.id+" (ajouts manuels non vérifiés)");
+          if (!canonical.length && !p.adjustments.size && !p.legacy.size && !publicEntries.some(function(e){return e.id===p.id;})) return;
+          const earned = canonical.reduce(function(s,e){return s+rotationTotalTickets(e);},0);
+          const manual = Array.from(p.adjustments.values()).reduce(function(s,v){return s+v;},0);
+          const ledger = publicDepositLedger(rotationPages,p.id,canonical,publicEntries);
+          ledger.rejected.forEach(function(e){warnings.push("Dépôt central rejeté — ID "+p.id+" / "+e.token);});
+          if (ledger.manualTotal > manual) issues.push("Crédit manuel central non justifié — ID "+p.id+" ("+ledger.manualTotal+" annoncé, "+manual+" vérifié)");
+          const keys = new Set(p.legacy);
+          ledger.accepted.forEach(function(e) {
+            acceptedTokens.add(e.token);
+            const copy = privateTokens.get(e.token);
+            if (!copy) warnings.push("Copie privée manquante (dépôt central retenu) — ID "+p.id+" / "+e.token);
+            else if (copy.id !== p.id || Object.keys(copy.tags).filter(function(k){return copy.tags[k];}).sort().join(",") !== e.keys.slice().sort().join(",")) issues.push("Copie privée divergente — ID "+p.id+" / "+e.token);
+            e.keys.forEach(function(k) {
+              if (keys.has(k)) issues.push("Hotte présente dans un ancien et un nouveau dépôt — ID "+p.id+" / "+k);
+              keys.add(k);
+            });
+          });
+          const spent = allocationCost(Array.from(keys));
+          const balance = earned + manual - spent;
+          if (balance < 0) issues.push("Solde négatif — ID "+p.id+" ("+balance+")");
+          rows.push({id:p.id,username:p.username||"ID "+p.id,rotations:canonical.length,earned:earned,manual:manual,spent:spent,balance:balance});
+        });
+        privateTokens.forEach(function(e,token){if(!acceptedTokens.has(token)) issues.push("Copie privée sans dépôt central accepté — ID "+e.id+" / "+token);});
+        rows.sort(function(a,b){return a.username.localeCompare(b.username,"fr",{sensitivity:"base"}) || a.id-b.id;});
+        return {version:1,event:"noelactif-2026",closed:startedAfterClose && finalDrawIsOpen(),generatedAt:new Date().toISOString(),members:rows,issues:Array.from(new Set(issues)),warnings:Array.from(new Set(warnings))};
+      }
+
+      function closingBalanceBBCode(report) {
+        return ["[center][b][color=#961613] Noëlactif 2026 — Soldes définitifs [/color][/b][/center]",
+          "Clôture au 31 décembre 2026 à 23h59 (heure de Paris).",
+          "Solde = gains (bonus compris) + ajouts manuels − tickets déposés.",
+          "Archive privée destinée à Noëlactif 2027. Identifiant numérique permanent.", "Extraction : "+report.generatedAt, "",
+          "[table class=\"noelactif-soldes\" style=\"width:100%;border:1px solid #c9953e;border-collapse:collapse;\"][tr][td][b]Membre[/b][/td][td][b]ID[/b][/td][td][b]Gains[/b][/td][td][b]Ajouts[/b][/td][td][b]Dépôts[/b][/td][td][b]Solde[/b][/td][/tr]",
+          report.members.map(function(r){
+            return "[tr][td][url=https://forum.forumactif.com/u"+r.id+"]"+finalDrawSafeName(r.username)+"[/url][/td][td]"+r.id+"[/td][td]"+r.earned+"[/td][td]"+r.manual+"[/td][td]"+r.spent+"[/td][td][b]"+r.balance+"[/b][/td][/tr]";
+          }).join("\n"), "[/table]"].join("\n");
+      }
+
+      function closingBalanceRender() {
+        const panel = $("#noelactif-closing-balances");
+        if (!panel.length) return;
+        const report = closingBalanceReport;
+        const ready = Boolean(report && report.closed && !report.issues.length && finalDrawIsOpen());
+        panel.find("[data-closing-action=analyze]").prop("disabled",closingBalanceBusy);
+        panel.find("[data-closing-action=export],[data-closing-action=copy]").prop("disabled",!ready || closingBalanceBusy);
+        panel.find("[data-closing-action=draft]").prop("disabled",!report || closingBalanceBusy);
+        panel.find("[data-closing-action=topic]").prop("hidden",!ready || closingBalanceBusy);
+        panel.find("textarea").val(report ? report.members.map(function(r){return r.username+" — ID "+r.id+" : "+r.balance+" ticket(s)"+(r.manual?" (dont "+r.manual+" ajoutés)":"");}).join("\n") : "");
+        panel.find("pre").text(report ? report.issues.map(function(s){return "À résoudre : "+s;}).concat(report.warnings.map(function(s){return "Information : "+s;})).join("\n") || "Aucune anomalie détectée." : "");
+        panel.find("[data-closing-summary]").text(report ? report.members.length+" membre(s) — "+report.issues.length+" contrôle(s) bloquant(s). "+(ready?"Export définitif disponible.":report.closed?"Export suspendu jusqu’à résolution des anomalies.":"Aperçu provisoire : relancer après la clôture.") : "Lecture à lancer manuellement ; aucune publication automatique.");
+      }
+
+      function ensureClosingBalancePanel() {
+        if (!isDebugOwner() || $("#noelactif-closing-balances").length) return;
+        const host = $("#noelactif-debug-panel").first();
+        if (!host.length) return;
+        const panel = $("<section>",{id:"noelactif-closing-balances"}).css({marginTop:"16px",padding:"14px",border:"1px solid #c9953e",borderRadius:"8px"}).appendTo(host);
+        $("<h3>").text("Registre des soldes — Noëlactif 2027").appendTo(panel);
+        $("<p>",{class:"noelactif-note"}).text("Consolide les rotations, les dépôts et les ajouts manuels des journaux privés. Cette lecture peut prendre plusieurs minutes. Les exports définitifs ne sont disponibles qu’à partir du 1er janvier 2027.").appendTo(panel);
+        $("<p>",{class:"noelactif-note"}).text("Sujet privé à créer une seule fois : "+CLOSING_BALANCE_TITLE).appendTo(panel);
+        const actions = $("<div>").css({display:"flex",flexWrap:"wrap",gap:"8px"}).appendTo(panel);
+        const status = $("<p>",{class:"noelactif-note",role:"status"}).appendTo(panel);
+        function button(key,label,handler) {
+          return $("<button>",{type:"button",class:"noelactif-button","data-closing-action":key}).text(label).on("click",handler).appendTo(actions);
+        }
+        button("analyze","Calculer les soldes",function(){
+          if (!isDebugOwner() || !remoteLoggingIsAvailable() || closingBalanceBusy || finalDrawBusy) return;
+          if (!window.confirm("Lire les registres et les journaux privés ? Aucun ticket ne sera modifié. L’analyse peut prendre plusieurs minutes.")) return;
+          const startedAfterClose=finalDrawIsOpen();
+          closingBalanceBusy=true; closingBalanceReport=null; closingBalanceRender();
+          status.text("Lecture des registres centraux…");
+          const forumMatcher = function(url){return new RegExp("^/f"+CONFIG.remoteLog.privateForumId+"(?:p\\d+)?(?:-|$)","i").test(url.pathname) ||
+            (url.pathname.indexOf("/viewforum")!==-1 && url.searchParams.get("f")===String(CONFIG.remoteLog.privateForumId));};
+          // Séquentiel : réutilise la cadence de lecture et les pauses HTTP 429.
+          fetchRotationRegistryPages(true).then(function(rotations){
+            return fetchRegistryPages().then(function(deposits){
+              status.text("Inventaire des journaux privés…");
+              return fetchPaginatedPages(CONFIG.remoteLog.privateForumUrl,forumMatcher,150).then(function(forumPages){
+                const topics = closingJournalTopics(forumPages), journals=[];
+                if (!topics.length) throw new Error("Aucun journal Noëlactif trouvé dans la rubrique privée.");
+                function next(i){
+                  if(i>=topics.length) return closingCalculate(rotations,deposits,journals,startedAfterClose);
+                  const topic=topics[i];
+                  status.text("Lecture des journaux privés : "+(i+1)+" / "+topics.length+" — "+topic.username);
+                  return fetchPaginatedPages(topic.url,function(url){return rotationRegistryMatcher(url,topic.id);},50).then(function(pages){
+                    journals.push({topic:topic,pages:pages}); return next(i+1);
+                  });
+                }
+                return next(0);
+              });
+            });
+          }).done(function(report){
+            closingBalanceReport=report; status.text("Calcul terminé. Vérifie les contrôles avant d’archiver.");
+          }).fail(function(err){
+            status.text("Lecture interrompue : "+readableLotteryError(err)+". Aucun export généré.");
+          }).always(function(){closingBalanceBusy=false;closingBalanceRender();});
+        });
+        function getReady(){
+          return isDebugOwner() && !closingBalanceBusy && finalDrawIsOpen() && closingBalanceReport && closingBalanceReport.closed && !closingBalanceReport.issues.length ? closingBalanceReport : null;
+        }
+        button("copy","Copier le BBCode",function(){
+          const r=getReady(); if(!r)return;
+          const area=$("<textarea>").val(closingBalanceBBCode(r)).css({position:"fixed",left:"0",top:"0",opacity:"0"}).appendTo("body");
+          area[0].select();
+          try { if(!document.execCommand("copy")) throw new Error(); status.text("BBCode copié. Colle-le dans le sujet privé : "+CLOSING_BALANCE_TITLE); }
+          catch(e){status.text("Copie automatique indisponible : sélectionne le BBCode dans le champ ci-dessous.");panel.find("textarea").val(closingBalanceBBCode(r)).focus().select();}
+          finally{area.remove();}
+        });
+        function downloadReport(r,filename){
+          if(!r)return;
+          const blob=new Blob([JSON.stringify(r,null,2)],{type:"application/json;charset=utf-8"});
+          const url=URL.createObjectURL(blob);
+          const link=$("<a>",{href:url,download:filename}).appendTo("body");
+          link[0].click();link.remove();window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
+        }
+        button("export","Exporter le JSON 2027",function(){
+          downloadReport(getReady(),"noelactif-2026-soldes-definitifs.json");
+        });
+        button("draft","Exporter le rapport de contrôle",function(){
+          if(!isDebugOwner() || closingBalanceBusy || !closingBalanceReport)return;
+          downloadReport(Object.assign({},closingBalanceReport,{provisional:true}),"noelactif-2026-controle-soldes-PROVISOIRE.json");
+        });
+        $("<a>",{"data-closing-action":"topic",href:"/post?f="+CONFIG.remoteLog.privateForumId+"&mode=newtopic",target:"_blank",rel:"noopener",class:"noelactif-button",hidden:true}).text("Ouvrir un sujet privé").appendTo(actions);
+        $("<p>",{"data-closing-summary":"",class:"noelactif-note"}).appendTo(panel);
+        $("<textarea>",{readonly:true,rows:10,"aria-label":"Soldes des membres"}).css({width:"100%"}).appendTo(panel);
+        const details=$("<details>").appendTo(panel);
+        $("<summary>").text("Détail des contrôles").appendTo(details);
+        $("<pre>").css({whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:"240px",overflow:"auto"}).appendTo(details);
+        closingBalanceRender();
       }
 
       function registryCooldownRemaining() {
