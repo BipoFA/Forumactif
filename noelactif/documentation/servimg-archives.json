@@ -1,0 +1,121 @@
+[
+  {
+    "fichier": "servimg/231.png",
+    "url": "https://i.servimg.com/u/f28/11/40/02/06/231.png",
+    "editions": [
+      "2023"
+    ],
+    "octets": 36108,
+    "sha256": "12343f0d1e9baf8e62ab7a7fd323d3170551916afe4a8081b790a58c876ed742"
+  },
+  {
+    "fichier": "servimg/atelie10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/atelie10.png",
+    "editions": [
+      "2026",
+      "2027"
+    ],
+    "octets": 2334517,
+    "sha256": "0c1cf8bff4216e73fa2f262609ad63012293fc291ead111b9c5baa989ec2c83f"
+  },
+  {
+    "fichier": "servimg/groump12.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/groump12.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 449355,
+    "sha256": "f3595c117ef09db0ffb88ce86cb65968bb33cd0cb6303d07f114e8f4cd8e5bad"
+  },
+  {
+    "fichier": "servimg/hotte-10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/hotte-10.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 571753,
+    "sha256": "d1873c548f6cbfeacfd4df620dc73db61876fc4cd53e17da39ea7c30de70c42a"
+  },
+  {
+    "fichier": "servimg/hp52w10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/hp52w10.png",
+    "editions": [
+      "2021"
+    ],
+    "octets": 13323,
+    "sha256": "5a039fdead7a2974c3ba8495ff6cc7811b15799ea10454e07ee4c57c57a8c171"
+  },
+  {
+    "fichier": "servimg/hydrom10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/hydrom10.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 542202,
+    "sha256": "eb5060866657edbb97d324568f3d2147f8b71a273b55252317e4ae1a6e67e753"
+  },
+  {
+    "fichier": "servimg/image532.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/image532.png",
+    "editions": [
+      "2025",
+      "2026"
+    ],
+    "octets": 83503,
+    "sha256": "4040788a993f2cc3834cb59f48773fe788bcf22283c7b277423caf5cdb6b561c"
+  },
+  {
+    "fichier": "servimg/image533.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/image533.png",
+    "editions": [
+      "2025"
+    ],
+    "octets": 1871727,
+    "sha256": "69f51f6116255874dbb21ad0c0beb317020c5f0715928cb43d870ce777be5a2e"
+  },
+  {
+    "fichier": "servimg/jackpo11.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/jackpo11.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 695119,
+    "sha256": "139f72b808e78dc03f4e18758d7832ee7ee567a1d112fda814374cabc3988273"
+  },
+  {
+    "fichier": "servimg/kardo-10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/kardo-10.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 558441,
+    "sha256": "89143b0928f4a79cb50355be2fd008e578917f7be21723be950ed398af82df32"
+  },
+  {
+    "fichier": "servimg/peluch10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/peluch10.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 700798,
+    "sha256": "59d357fc34c6c70b6f97915f06d0bc2f26477cd46667501639f51d7f9c8a5e5c"
+  },
+  {
+    "fichier": "servimg/pub10.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/pub10.png",
+    "editions": [
+      "2027"
+    ],
+    "octets": 2849822,
+    "sha256": "f7c0f26e453f587105364db14f41aad26498945073bf8608d9abcbabd64a545f"
+  },
+  {
+    "fichier": "servimg/pub110.png",
+    "url": "https://i.servimg.com/u/f38/11/01/36/00/pub110.png",
+    "editions": [
+      "2026"
+    ],
+    "octets": 2719764,
+    "sha256": "3cb317c12b28b99a036320f71fba24eaf74450c1230c75740458be68c68eae30"
+  }
+]
