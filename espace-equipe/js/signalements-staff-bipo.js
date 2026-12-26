@@ -143,7 +143,7 @@
     .sig-detail-card{min-width:0;border:1px solid var(--line);border-radius:9px;padding:15px;background:var(--panel)}
     .sig-detail-card h3{margin:0 0 8px;font-size:15px}.sig-detail-card p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .sig-detail-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
-    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}.sig-form .sig-save{background:#68a900;color:#fff;border-color:transparent}.sig-form .sig-save:hover{background:#589600;border-color:transparent}.sig-contact{margin-top:8px}
+    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}.sig-workspace .sig-form .tr-btn.sig-save{background:#68a900!important;color:#fff!important;border-color:transparent!important}.sig-workspace .sig-form .tr-btn.sig-save:hover{background:#589600!important;border-color:transparent!important}.sig-contact{margin-top:8px}
     .sig-history{margin-top:14px}.sig-history summary{cursor:pointer;font-weight:650;color:var(--blue)}.sig-history-entry{border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
     .sig-empty{text-align:center;padding:32px!important;color:var(--muted)}.sig-status{margin:12px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.sig-status[data-error]{color:#e9553c}
     @media(max-width:900px){.sig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sig-detail-grid{grid-template-columns:1fr}}
