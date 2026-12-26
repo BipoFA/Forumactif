@@ -334,12 +334,19 @@ body{background:#191c18}.na-page{background:radial-gradient(ellipse at 50% 140px
 .na-page{--na-entrance-art:url("https://raw.githubusercontent.com/BipoFA/Forumactif/d22275fb66e6e51485063b3315fcc87268ca6d4f/chemin-noelactif/noelactif-village-entree.webp");--na-exit-art:url("https://raw.githubusercontent.com/BipoFA/Forumactif/d22275fb66e6e51485063b3315fcc87268ca6d4f/chemin-noelactif/noelactif-village-sortie.webp")}
 .na-exit.na-art-ready{--na-exit-visible:var(--na-exit-art)}
 @media(max-width:680px){.na-page{--na-entrance-art:url("https://raw.githubusercontent.com/BipoFA/Forumactif/d22275fb66e6e51485063b3315fcc87268ca6d4f/chemin-noelactif/noelactif-village-entree-mobile.webp");--na-exit-art:url("https://raw.githubusercontent.com/BipoFA/Forumactif/d22275fb66e6e51485063b3315fcc87268ca6d4f/chemin-noelactif/noelactif-village-sortie-mobile.webp")}}
+
+/* Réserve stable avant l’initialisation : 3 scènes 2:3 moins 16,5 % et 4,5 % de recouvrement. */
+#na-map:empty{aspect-ratio:100/429}
+.na-logo-source{display:contents}
+/* Confort tactile et footer lisible sur les écrans étroits. */
+@media(max-width:600px){.na-dialog .na-modal-nav button{min-height:44px}.na-dialog .na-nav-dots .na-nav-dot{height:40px;min-height:40px}.na-dialog .na-modal-actions .na-btn,.na-dialog .na-archive>summary{min-height:44px}}
+@media(max-width:420px){.na-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 12px}.na-footer img{grid-column:1;grid-row:1;width:90px;max-width:100%;justify-self:start}.na-footer a{grid-column:2;grid-row:1;padding:12px 4px;min-height:44px;display:flex;align-items:center}.na-footer span{grid-column:1/-1;grid-row:2;text-align:center;padding:0 0 4px}.na-dialog .na-modal-nav{padding-inline:8px}.na-dialog .na-nav-dots{flex-wrap:wrap}}
 </style>
-<noscript><style>.na-exit{--na-exit-visible:var(--na-exit-art)}</style></noscript>
+<noscript><style>.na-exit{--na-exit-visible:var(--na-exit-art)}#na-map:empty{aspect-ratio:auto}</style></noscript>
 </head>
 <body><div class="na-page" id="na-page">
 <header class="na-toolbar" aria-label="Navigation Noëlactif">
-  <a class="na-hud-brand" href="#na-top" aria-label="Noëlactif — accueil" title="Accueil Noëlactif"><img src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" width="1440" height="480"></a>
+  <a class="na-hud-brand" href="#na-top" aria-label="Noëlactif — accueil" title="Accueil Noëlactif"><picture class="na-logo-source"><source media="(max-width:680px)" srcset="https://raw.githubusercontent.com/BipoFA/Forumactif/4311facca61a85099a3f72915b69d2ba4d4b4bd5/chemin-noelactif/noelactif-logo-forumactif-mobile.webp"><img src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" width="1440" height="480"></picture></a>
   <nav class="na-hud-nav" aria-label="Parcourir Noëlactif">
     <a class="na-hud-tab" href="#na-top">Accueil</a>
     <a class="na-hud-tab" href="#na-history">Village</a>
@@ -352,7 +359,7 @@ body{background:#191c18}.na-page{background:radial-gradient(ellipse at 50% 140px
 <main id="na-top"><div class="na-entrance">
   <section class="na-hero" aria-labelledby="na-title">
     <div class="na-game-sparkles" aria-hidden="true"><i style="--sx:14%;--sy:18%;--dur:3.7s;--delay:-1s"></i><i style="--sx:86%;--sy:29%;--dur:4.8s;--delay:-3s"></i><i style="--sx:24%;--sy:57%;--dur:5s;--delay:-1.6s"></i><i style="--sx:78%;--sy:69%;--dur:4s;--delay:-2s"></i><i style="--sx:7%;--sy:73%;--dur:5.7s;--delay:-4s"></i><i style="--sx:92%;--sy:56%;--dur:3.9s;--delay:-1.7s"></i></div>
-    <h1 id="na-title"><img class="na-title-logo" width="1440" height="480" src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" decoding="async"><span>Une histoire magique sur Forumactif</span></h1>
+    <h1 id="na-title"><picture class="na-logo-source"><source media="(max-width:680px)" srcset="https://raw.githubusercontent.com/BipoFA/Forumactif/4311facca61a85099a3f72915b69d2ba4d4b4bd5/chemin-noelactif/noelactif-logo-forumactif-mobile.webp"><img class="na-title-logo" width="1440" height="480" src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" decoding="async"></picture><span>Une histoire magique sur Forumactif</span></h1>
     <p class="na-intro">Suivez le chemin enneigé et ouvrez les portes des chalets pour revivre les aventures de Noëlactif.</p>
     <div class="na-hero-buttons">
       <a class="na-btn na-ghost" href="#na-history">Entrer dans le village</a>
@@ -361,14 +368,14 @@ body{background:#191c18}.na-page{background:radial-gradient(ellipse at 50% 140px
   </section>
   <div class="na-history-anchor" id="na-history" aria-hidden="true"></div>
 </div>
-    <div class="na-map" id="na-map" aria-label="Chronologie des événements"></div>
+    <div class="na-map na-village" id="na-map" aria-label="Chronologie des événements"></div>
     <noscript><p style="text-align:center"><a href="https://forum.forumactif.com/t410845-noelactif-une-histoire-magique-sur-forumactif">Retrouver l’histoire de Noëlactif sur le forum</a>.</p></noscript>
     <div class="na-exit">
     <section class="na-end">
       <h3>La magie continue…</h3>
       <p>Chaque hiver, une nouvelle aventure rejoint le chemin.</p>
     </section>
-  <footer class="na-footer" role="contentinfo"><img src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" width="1440" height="480"><span>Forum des Forums · Forumactif</span><a href="#na-top">↑ Revenir en haut</a></footer>
+  <footer class="na-footer" role="contentinfo"><picture class="na-logo-source"><source media="(max-width:680px)" srcset="https://raw.githubusercontent.com/BipoFA/Forumactif/4311facca61a85099a3f72915b69d2ba4d4b4bd5/chemin-noelactif/noelactif-logo-forumactif-mobile.webp"><img src="https://raw.githubusercontent.com/BipoFA/Forumactif/8c51ba46b1b633bad804171552f45125680c8cf8/chemin-noelactif/noelactif-logo-forumactif.webp" alt="Noëlactif" width="1440" height="480"></picture><span>Forum des Forums · Forumactif</span><a href="#na-top">↑ Revenir en haut</a></footer>
   </div>
   </main>
   <div class="na-snow" id="na-snow" aria-hidden="true" hidden></div>
