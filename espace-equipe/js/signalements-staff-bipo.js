@@ -143,7 +143,7 @@
     .sig-detail-card{min-width:0;border:1px solid var(--line);border-radius:9px;padding:15px;background:var(--panel)}
     .sig-detail-card h3{margin:0 0 8px;font-size:15px}.sig-detail-card p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .sig-detail-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
-    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}.sig-workspace .sig-form .tr-btn.sig-save{background:#68a900!important;color:#fff!important;border-color:transparent!important}.sig-workspace .sig-form .tr-btn.sig-save:hover{background:#589600!important;border-color:transparent!important}.sig-contact{margin-top:8px}
+    .sig-form{display:grid;gap:12px}.sig-form .tr-field textarea{min-height:84px;resize:vertical}.sig-form .tr-actions{justify-content:flex-end}.sig-workspace .sig-form .tr-btn.sig-save{background:#68a900!important;color:#fff!important;border-color:transparent!important}.sig-workspace .sig-form .tr-btn.sig-save:hover{background:#589600!important;border-color:transparent!important}.sig-workspace .sig-contact{margin-top:8px;text-decoration:none!important}.sig-contact-feedback{font-size:12px;color:var(--muted);margin:5px 0}.sig-contact-feedback[data-error]{color:#e9553c}
     .sig-history{margin-top:14px}.sig-history summary{cursor:pointer;font-weight:650;color:var(--blue)}.sig-history-entry{border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
     .sig-empty{text-align:center;padding:32px!important;color:var(--muted)}.sig-status{margin:12px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.sig-status[data-error]{color:#e9553c}
     @media(max-width:900px){.sig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sig-detail-grid{grid-template-columns:1fr}}
@@ -156,14 +156,15 @@
     <div class="sig-table-wrap"><table class="sig-table"><thead><tr><th>Sujet signalé</th><th>Catégorie</th><th>Signalé par</th><th>Statut</th><th class="sig-action">Action</th></tr></thead><tbody data-rows></tbody></table></div><p class="sig-status" role="status" aria-live="polite"></p></section>`;
     const status=panel.querySelector('[role=status]'),rows=panel.querySelector('[data-rows]'),filter=panel.querySelector('select[aria-label="Filtrer par statut"]'),search=panel.querySelector('[data-search]'),category=panel.querySelector('[data-category]'),refresh=panel.querySelector('[data-refresh]');
     const states=['En attente','En cours','Traité','Rejeté'];const test=panel.querySelector('[data-test]'),counts=panel.querySelector('[data-counts]');test.disabled=true;
-    let records=[],ready=false,busy=false;
+    let records=[],ready=false,busy=false,pmLoading=null;
+    function loadQuickPM(){if(window.FDFQuickPMFromSignalement)return Promise.resolve(window.FDFQuickPMFromSignalement);if(!pmLoading)pmLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://bipofa.github.io/Forumactif/espace-equipe/js/moderation-messages.js?v=97200306384df929ab2b417773be76fba12057e1';script.onload=()=>window.FDFQuickPMFromSignalement?resolve(window.FDFQuickPMFromSignalement):reject(Error('Module de MP rapide indisponible.'));script.onerror=()=>{script.remove();reject(Error('Impossible de charger le MP rapide.'));};document.head.append(script);}).finally(()=>{pmLoading=null;});return pmLoading;}
     const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
     function scan(page){
       const posts=[...page.querySelectorAll('.post[id^="p"]')].map(p=>{
         const body=p.querySelector('.content'),profile=p.querySelector('.postprofile');
         const author=profile?.querySelector('a[href^="/u"]');
         const uid=Number(author?.getAttribute('href')?.match(/^\/u(\d+)$/)?.[1])||0;
-        return {post:Number(p.id.slice(1)),uid,name:author?.querySelector('img')?.alt||author?.textContent?.trim()||'Membre '+uid,
+        return {post:Number(p.id.slice(1)),uid,name:author?.querySelector('img')?.alt||author?.textContent?.trim()||'Membre '+uid,avatar:author?.querySelector('img')?.getAttribute('src')||profile?.querySelector('img[alt="avatar" i]')?.getAttribute('src')||'',
           date:p.querySelector('.author, .post-date, time')?.textContent?.trim()||'',text:body?.textContent||''};
       }).filter(p=>p.post&&p.uid);
       if(!posts.length)throw Error('Page du registre non lisible.');
@@ -241,7 +242,7 @@
         const info=el('section','');info.className='sig-detail-card';grid.append(info);
         info.append(el('h3','Motif et commentaire'),el('p',r.comment));
         const meta=el('span',typeLabels[r.type]+' · '+r.name+' (ID '+r.uid+') · '+displayDate(r));meta.className='sig-sub';info.append(meta);
-        const foot=el('div','');foot.className='sig-detail-foot';const contact=el('a','Contacter le membre');contact.className='tr-btn sig-contact';contact.href='/privmsg?mode=post&u='+r.uid;contact.target='_blank';contact.rel='noopener';contact.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg> Contacter le membre';foot.append(contact);info.append(foot);
+        const foot=el('div','');foot.className='sig-detail-foot';const contact=el('button','Contacter le membre');contact.type='button';contact.className='tr-btn sig-contact';contact.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg> Contacter le membre';const feedback=el('p','');feedback.className='sig-contact-feedback';feedback.setAttribute('role','status');foot.append(contact);info.append(foot,feedback);contact.onclick=async()=>{if(contact.disabled||a.member()!==112158)return;contact.disabled=true;feedback.removeAttribute('data-error');feedback.textContent='Chargement du MP rapide…';try{const pm=await loadQuickPM();if(!contact.isConnected)return;feedback.textContent='';pm.open({uid:r.uid,name:r.name,avatar:r.avatar,subject:'Signalement : '+(r.title||'Sujet '+r.topic),trigger:contact,onSent:()=>{feedback.textContent='Message privé envoyé.';status.removeAttribute('data-error');status.textContent='Message privé envoyé.';}});}catch(e){feedback.textContent=e.message;feedback.setAttribute('data-error','');}finally{contact.disabled=false;}};
         if(r.history.length){const h=el('details','');h.className='sig-history';h.append(el('summary','Historique ('+r.history.length+')'));
           for(const d of r.history){const entry=el('div','');entry.className='sig-history-entry';entry.append(el('strong',d.state+' — '+d.name),el('p',d.note));const md=el('span',displayDate(d));md.className='sig-sub';entry.append(md);h.append(entry);}info.append(h);}
         const treatment=el('section','');treatment.className='sig-detail-card';treatment.append(el('h3','Traiter le signalement'));grid.append(treatment);
@@ -254,9 +255,8 @@
         toggle.onclick=()=>setOpen(detail.hidden);
         form.onsubmit=async e=>{
           e.preventDefault();if(!ready||busy)return;
-          if(!note.value.trim())return;
-          if(!confirm('Enregistrer le statut « '+select.value+' » pour ce signalement ?'))return;
-          busy=true;button.disabled=true;refresh.disabled=true;
+          const nextState=select.value,nextNote=note.value.trim();if(!nextNote||!states.includes(nextState))return;
+          busy=true;button.disabled=true;select.disabled=true;note.disabled=true;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Enregistrement du signalement…';
           try{
             await a.locked('FDFSIG1:staff:'+a.member(),async()=>{
               const current=await readLedger(),fresh=current.list.find(x=>x.id===r.id);
@@ -264,7 +264,7 @@
               const key='FDFSIG1:decision:'+a.member()+':'+r.id;
               const old=JSON.parse(localStorage.getItem(key)||'null');
               if(old&&!fresh.history.some(d=>d.token===old.token))throw Error('Décision précédente incertaine : vérifier le registre.');
-              const d={state:select.value,note:note.value.trim(),token:crypto.randomUUID(),uid:a.member(),name:'Bipo',date:new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})};
+              const d={state:nextState,note:nextNote,token:crypto.randomUUID(),uid:a.member(),name:'Bipo',date:new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})};
               const history=fresh.history.map(h=>({state:h.state,note:h.note,token:h.token,uid:h.uid,name:h.name,date:h.date||'Message #'+h.post}));history.push(d);
               const body=a.message(fresh,history,{name:fresh.name,date:displayDate(fresh)});
               const prepared=await a.prepareEdit(fresh.post,fresh.marker);localStorage.setItem(key,JSON.stringify(d));
@@ -274,17 +274,17 @@
               localStorage.removeItem(key);
             });
           }catch(err){status.textContent=err.message;status.setAttribute('data-error','');ready=false;return;}
-          finally{busy=false;button.disabled=false;refresh.disabled=false;}
-          await load();
+          finally{busy=false;button.disabled=false;select.disabled=false;note.disabled=false;refresh.disabled=false;test.disabled=!ready;}
+          await load('Signalement enregistré.');
         };
         rows.append(row,detail);
       }
       if(!visible.length)emptyRow('Aucun signalement correspondant.');
     }
-    async function load(){
+    async function load(successMessage){
       ready=false;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
       try{const ledger=await readLedger();records=ledger.list;ready=true;render();if(window.FDFModNotifications){window.FDFModNotifications.markSeen(records.map(r=>r.post));}else{try{const key='fdf-signals-seen-v2:112158',seen=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set([...seen,...records.map(r=>r.post)])].slice(-10000)));}catch{}}
-        status.textContent=ledger.warnings.length?'Anomalies : '+ledger.warnings.join(' ; '):'Registre à jour.';
+        status.textContent=(typeof successMessage==='string'?successMessage+' ':'')+(ledger.warnings.length?'Anomalies : '+ledger.warnings.join(' ; '):typeof successMessage==='string'?'':'Registre à jour.');
       }catch(err){status.textContent=err.message;status.setAttribute('data-error','');rows.replaceChildren();emptyRow('Impossible de charger les signalements.');}
       finally{refresh.disabled=false;test.disabled=!ready;}
     }
