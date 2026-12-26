@@ -46,7 +46,7 @@
  ['disable-mp-followup','Suivi des messages privés','Afficher les statuts de traitement et le filtre dans la messagerie.','#68b800','M3 5h18v14H3zM7 12l3 3 6-6'],
  ['hide-date','Afficher la date','Conserver la date du jour ou la date de référence dans le menu.','#68b800','M4 5h16v16H4zM8 3v4M16 3v4M4 10h16']]){
   if(flag==='auto-redirect'&&location.hostname!=='forum.forumactif.com')continue;
-  if(flag==='disable-mp-followup'&&(!live||Number(window._userdata?.user_id)!==112158))continue;
+  if(flag==='disable-mp-followup'&&!live)continue;
   const row=document.createElement('label'),sw=document.createElement('input'),icon=document.createElement('span'),txt=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');sw.type='checkbox';sw.setAttribute('role','switch');sw.setAttribute('aria-label',label);icon.className='tr-menu-icon';icon.style.setProperty('--opt-color',color);icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';txt.className='tr-menu-text';title.textContent=label;sub.textContent=description;txt.append(title,sub);row.append(icon,txt,sw);if((flag==='hide-search'&&!live)||flag==='disable-mp-followup')row.classList.add('tr-search-card');menuOptions.append(row);menuSwitches.set(flag,sw);
   sw.addEventListener('change',()=>{const flags=menuFlags();const enabled=negativeFlags.has(flag)?!sw.checked:sw.checked;if(enabled)flags.add(flag);else flags.delete(flag);personalOrder[menuOptionScope]=[...flags];savePersonalOrder();refreshMenuOptions();window.dispatchEvent(new StorageEvent('storage',{key:orderKey,newValue:JSON.stringify(personalOrder)}));});
  }

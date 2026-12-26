@@ -1,8 +1,8 @@
-/* Suivi personnel des MP V2027 — pilote Bipo, données locales, migration non destructive d'Ea. */
+/* Suivi personnel des MP V2027 — équipe FdF, données locales, migration non destructive d'Ea. */
 (function(){
 'use strict';
 const uid=Number(window._userdata?.user_id);
-if(location.origin!=='https://forum.forumactif.com'||window.top!==window||uid!==112158||![1,2].includes(Number(window._userdata?.user_level))||location.pathname!=='/privmsg')return;
+if(location.origin!=='https://forum.forumactif.com'||window.top!==window||!Number.isSafeInteger(uid)||uid<1||![1,2].includes(Number(window._userdata?.user_level))||location.pathname!=='/privmsg')return;
 const query=new URLSearchParams(location.search),folder=query.get('folder')||'inbox',mode=query.get('mode')||'';
 if(!['inbox','outbox','sentbox','savebox'].includes(folder)||!['','read'].includes(mode))return;
 const root=document.querySelector('#main-content');if(!root||root.querySelector('[data-fdf-mp-followup]'))return;
@@ -77,7 +77,7 @@ function message(text){if(feedback)feedback.textContent=text;}
 function paint(){
  const n={all:items.length,pending:0,progress:0,done:0};
  for(const item of items){const status=statusOf(state,item.id);n[status]++;item.select.value=status;item.select.dataset.status=status;item.select.title='Suivi personnel : '+labels[status];item.row?.classList.toggle('fdf-mp-filtered',filter!=='all'&&filter!==status);}
- if(filterControl){for(const o of filterControl.options)o.textContent=(o.value==='all'?'Tous les statuts':labels[o.value])+' ('+n[o.value]+')';filterControl.value=filter;count.textContent=n[filter]+' sur '+n.all+' MP de cette page';}
+ if(filterControl){for(const o of filterControl.options)o.textContent=(o.value==='all'?'Tous les statuts':labels[o.value])+' ('+n[o.value]+')';filterControl.value=filter;count.textContent=n[filter]+' sur '+n.all+' messages privés sur cette page';}
 }
 for(const item of items){
  const wrap=document.createElement('span');wrap.className='fdf-mp-control';wrap.dataset.fdfMpFollowup='';
