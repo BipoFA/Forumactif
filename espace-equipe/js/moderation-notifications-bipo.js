@@ -1,12 +1,12 @@
-/* FdF V2027 / notifications de modération, pilote Bipo uniquement. */
+/* FdF V2027 / notifications de modération, équipe FdF uniquement. */
 (function(){
 'use strict';
-const allowed=()=>location.origin==='https://forum.forumactif.com'&&window.top===window&&Number(window._userdata?.user_id)===112158&&[1,2].includes(Number(window._userdata?.user_level));
+const uid=Number(window._userdata?.user_id);const allowed=()=>location.origin==='https://forum.forumactif.com'&&window.top===window&&Number.isSafeInteger(uid)&&uid>0&&Number(window._userdata?.user_id)===uid&&[1,2].includes(Number(window._userdata?.user_level));
 if(!allowed()||window.FDFModNotifications)return;
-const seenKey='fdf-signals-seen-v2:112158',cacheKey='fdf-mod-alerts-v3:112158',vitrineSeenKey='fdf-vitrine-seen-v1:112158';
+const seenKey='fdf-signals-seen-v2:'+uid,cacheKey='fdf-mod-alerts-v3:'+uid,vitrineSeenKey='fdf-vitrine-seen-v1:'+uid;
 const kinds=['reports','signalements','vitrine'],defaults={reports:null,signalements:null,vitrine:null,pm:null,ids:[],vitrineIds:[]};
 const safeJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}};
-try{localStorage.removeItem('fdf-mod-alerts-simulation-v1:112158');}catch{}
+try{localStorage.removeItem('fdf-mod-alerts-simulation-v1:'+uid);}catch{}
 let busy=false,last=0,data={...defaults},pendingSignals=new Set();
 const icons={reports:'M5 21V3m0 1h14l-3 5 3 5H5',signalements:'M12 3 2 20h20L12 3zM12 9v4m0 3h.01',vitrine:'M3 9l2-5h14l2 5M3 9v3a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 15v6h14v-6M10 21v-6h4v6'};
 const labels={reports:'Rapports de modération',signalements:'Signalements',vitrine:'Signalements de la Vitrine',pm:'Messagerie privée'};
@@ -22,7 +22,7 @@ async function signalIds(){
  while(queue.length){const path=queue.shift(),offset=path.match(/^\/t414318p(\d+)-/)?.[1]||'0';if(visited.has(offset))continue;if(visited.size>=100)throw Error('Registre trop long');visited.add(offset);const page=await doc(path);
  if(!page.querySelector('p a[href^="/f110-"]')||!page.querySelector('.post a[href*="mode=editpost"]'))throw Error('Registre privé inaccessible');
  if(offset==='0'&&!page.querySelector('#p3445526 .content')?.textContent.includes('Registre technique expérimental V2027'))throw Error('Registre non reconnu');
- for(const p of page.querySelectorAll('.post[id^="p"]')){const author=p.querySelector('.postprofile a[href^="/u"]');if(author?.getAttribute('href')!=='/u112158')continue;const text=p.querySelector('.content')?.textContent||'';const m=[...text.matchAll(/FDFSIG[12]:([a-f0-9]+)/g)];if(m.length===1){const id=Number(p.id.slice(1));if(Number.isSafeInteger(id))ids.add(id);}}
+ for(const p of page.querySelectorAll('.post[id^="p"]')){const author=p.querySelector('.postprofile a[href^="/u"]');if(!/^\/u[1-9]\d*$/.test(author?.getAttribute('href')||''))continue;const text=p.querySelector('.content')?.textContent||'';const m=[...text.matchAll(/FDFSIG[12]:([a-f0-9]+)/g)];if(m.length===1){try{const hex=m[0][1];if(hex.length%2||hex.length>24000)continue;const record=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(hex.match(/../g),v=>parseInt(v,16))));const id=Number(p.id.slice(1));if(Number.isSafeInteger(id)&&id>0&&[1,2].includes(record.v)&&/^[a-f0-9-]{36}$/.test(record.id)&&Number.isSafeInteger(record.topic)&&record.topic>0&&record.topic!==414318)ids.add(id);}catch{}}}
  for(const pag of page.querySelectorAll('.pagination')){const m=pag.textContent.match(/Page\s*\d+\s*sur\s*(\d+)/i);if(m)total=Math.max(total,Number(m[1]));for(const a of pag.querySelectorAll('a[href]')){const u=new URL(a.getAttribute('href'),location.origin);if(u.origin===location.origin&&/^\/t414318(?:p\d+)?-/.test(u.pathname))queue.push(u.pathname);}}
  }if(visited.size<total)throw Error('Registre incomplet');return [...ids];
 }
@@ -77,7 +77,7 @@ async function poll(force){
  ];
  await Promise.allSettled(jobs.map(async ([kind,run])=>{const value=await run();if(kind==='signalements'){for(const id of value)pendingSignals.delete(id);data.ids=[...new Set([...value,...pendingSignals])];data.signalements=unread();}else if(kind==='vitrine'){if(safeJSON(vitrineSeenKey,null)===null)saveSeen(vitrineSeenKey,value);data.vitrineIds=value;data.vitrine=unseen(value,vitrineSeenKey).length;markVitrinePage();}else if(isCount(value)){data[kind]=value;}else return;paint();publish();}));last=Date.now();publish();
 }
-async function refresh(force=false){if(!allowed()||busy||document.hidden||Date.now()-last<(force?5000:25000))return;busy=true;try{if(navigator.locks?.request)await navigator.locks.request('fdf-mod-alerts-refresh:112158',{ifAvailable:true},async lock=>{if(lock)await poll(force);else{const cached=safeJSON(cacheKey,null);if(cached?.data)setData(cached.data);}});else await poll(force);}catch{}finally{busy=false;}}
+async function refresh(force=false){if(!allowed()||busy||document.hidden||Date.now()-last<(force?5000:25000))return;busy=true;try{if(navigator.locks?.request)await navigator.locks.request('fdf-mod-alerts-refresh:'+uid,{ifAvailable:true},async lock=>{if(lock)await poll(force);else{const cached=safeJSON(cacheKey,null);if(cached?.data)setData(cached.data);}});else await poll(force);}catch{}finally{busy=false;}}
 window.FDFModNotifications=Object.freeze({refresh,markSeen,notifySignal});
 window.addEventListener('storage',e=>{if(e.key===cacheKey){const value=safeJSON(cacheKey,null);if(value){last=value.at||last;setData(value.data);}}else if(e.key===seenKey||e.key===vitrineSeenKey){if(data.signalements!==null)data.signalements=unread();if(data.vitrine!==null)data.vitrine=unseen(data.vitrineIds,vitrineSeenKey).length;paint();}});
 window.addEventListener('focus',()=>{paint();refresh(true);});document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();refresh(true);}});setInterval(()=>{paint();refresh();},30000);new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&['faTeamWorkspace','fdf-intervention-launcher'].includes(n.id))))paint();}).observe(document.body,{childList:true});const cached=safeJSON(cacheKey,null);if(cached?.data){setData(cached.data);last=cached.at;}paint();refresh();
