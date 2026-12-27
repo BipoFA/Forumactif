@@ -7,9 +7,8 @@ window.__fdfSearchMerge=true;
 const key='fdf-search-merge-v1:'+uid, origin=location.origin;
 const url=h=>{try{const u=new URL(h,origin);return u.origin===origin?u:null;}catch{return null;}};
 const id=(h,type)=>url(h)?.pathname.match(type==='t'?/^\/t(\d+)(?:p\d+)?(?:-|$)/:/^\/f(\d+)(?:p\d+)?(?:-|$)/)?.[1]||'';
-const registryIds=new Set(['388679','390845','413384','401522','409062',...(window.FATeamProtect?.topics||[]),id(window.FATeamConfig.registryUrl,'t')]);
-const protectedTitle=t=>/registre (?:central|général|des)|archives des signalements|réception des (?:signalements|interviews)|signalements de la vitrine|vitrine.*signalements|paramétrages? outil de modération/i.test(t);
-const protectedTopic=(i,t)=>registryIds.has(i)||(String(i)!=='414318'&&protectedTitle(t));
+const registryIds=new Set(['388679','390845','401522','409062',...(window.FATeamProtect?.topics||[]),id(window.FATeamConfig.registryUrl,'t')]);
+const protectedTopic=i=>registryIds.has(String(i));
 const valid=x=>typeof x==='string'&&/^[1-9]\d*$/.test(x);
 async function read(h){
  const u=url(h);if(!u)throw Error('Adresse native invalide.');
@@ -34,7 +33,7 @@ async function checkTopic(t,f){
  const heading=doc.querySelector('h1.page-title a[href]');
  const title=heading?.textContent.trim()||'';
  const link=mergeLink(doc,t);
- if(id(h,'t')!==t||id(heading?.getAttribute('href'),'t')!==t||!title||protectedTopic(t,title)||forumOf(doc)!==f||!nativeModeration(doc,f)||!link)throw Error('Droits ou sujet non confirmés (n°'+t+').');
+ if(id(h,'t')!==t||id(heading?.getAttribute('href'),'t')!==t||!title||protectedTopic(t)||forumOf(doc)!==f||!nativeModeration(doc,f)||!link)throw Error('Droits ou sujet non confirmés (n°'+t+').');
  return {title,link};
 }
 function writeStyle(){
@@ -44,7 +43,7 @@ function writeStyle(){
 function el(tag,txt){const x=document.createElement(tag);if(txt)x.textContent=txt;return x;}
 function nativeHandoff(){
  let p;try{p=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);}catch{return;}
- if(!p||p.uid!==uid||!valid(p.source)||!valid(p.target)||!valid(p.forum)||p.source===p.target||!Number.isFinite(p.at)||Date.now()-p.at>120000||Date.now()<p.at||new URLSearchParams(location.search).get('t')!==p.source||typeof p.title!=='string'||protectedTopic(p.target,p.title)||registryIds.has(p.source))return;
+ if(!p||p.uid!==uid||!valid(p.source)||!valid(p.target)||!valid(p.forum)||p.source===p.target||!Number.isFinite(p.at)||Date.now()-p.at>120000||Date.now()<p.at||new URLSearchParams(location.search).get('t')!==p.source||typeof p.title!=='string'||protectedTopic(p.target)||registryIds.has(p.source))return;
  const form=[...document.querySelectorAll('#main-content form')].find(f=>url(f.getAttribute('action'))?.pathname==='/merge'&&f.method.toLowerCase()==='post'&&f.querySelector('input[type=hidden][name=from_topic]')?.value===p.source&&['','0'].includes(f.querySelector('input[type=hidden][name=to_topic]')?.value)&&f.querySelector('input[type=hidden][name=f]')&&f.querySelector('input[type=hidden][name=fid]')&&f.querySelector('input[type=hidden][name=tid]')?.value&&f.querySelector('input[type=submit][name=select_to]')&&f.querySelector('input[type=submit][name=submit]'));
  if(!form)return; // Ne jamais injecter dans un formulaire inconnu ou de confirmation.
  const target=form.querySelector('input[name=to_topic]'),selector=form.querySelector('input[name=select_to]'),submit=form.querySelector('input[name=submit]');
@@ -61,7 +60,7 @@ if(!list)return; // Recherche de messages ou formulaire vide : aucun outil.
 const groups=new Map(),seen=new Set();
 for(const row of list.querySelectorAll('li.row')){
  const d=row.querySelector('dd.dterm'),a=d?.querySelector('a.topictitle[href]'),t=id(a?.getAttribute('href'),'t'),title=a?.textContent.trim()||'';
- if(!t||!title||seen.has(t)||protectedTopic(t,title))continue;
+ if(!t||!title||seen.has(t)||protectedTopic(t))continue;
  const forums=[...new Set([...d.querySelectorAll('a[href]')].map(a=>id(a.getAttribute('href'),'f')).filter(Boolean))];
  if(forums.length!==1)continue;const f=forums[0];seen.add(t);
  if(!groups.has(f))groups.set(f,[]);groups.get(f).push({row,a,t,title,f});
