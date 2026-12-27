@@ -4,6 +4,7 @@
   const isTopic=/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname),isPosting=location.pathname==='/post',isPrivatePosting=location.pathname==='/privmsg'&&!!document.querySelector('form[action="/privmsg"][method="post" i] textarea[name=message]');
   const isHub=/^\/h16(?:-|$)/.test(location.pathname)&&(Number.isSafeInteger(Number(window._userdata?.user_id))&&Number(window._userdata?.user_id)>0&&[1,2].includes(Number(window._userdata?.user_level)))&&!!document.querySelector('#faTeamWorkspace');
   if (window.top !== window || location.hostname !== 'forum.forumactif.com' || !window.FATeamConfig?.enabled || ![1,2].includes(Number(window._userdata?.user_level)) || (!isTopic&&!isPosting&&!isPrivatePosting&&!isHub) || window.__faQuickMessages) return;
+  if(isTopic&&window.FATeamProtect?.isProtected(window.FATeamProtect.pathId(location.pathname)))return;
   window.__faQuickMessages = true;
   function quickEnabled(kind){try{const u=window._userdata||{},key='fdf-trames-personal-order-v1:'+String(u.user_id||u.username||'Équipe'),p=JSON.parse(localStorage.getItem(key)||'{}'),flags=p[JSON.stringify(['global','options',''])];return !Array.isArray(flags)||!flags.includes(kind==='edit'?'disable-quick-edit':'disable-quick-pm');}catch(_){return true;}}
   // Gestionnaire autonome, compatible avec les clés historiques d'Ea.
@@ -211,3 +212,4 @@
     });
   }
 })();
+

@@ -1,7 +1,7 @@
 /* FdF V2027 — PILOTE FdF — équipe uniquement. */
 (function(root){
   'use strict';
-  const config=Object.freeze({host:'forum.forumactif.com',registry:414318,forum:110});
+  const config=Object.freeze({host:'forum.forumactif.com',registry:390845,forum:110});
   const reasons=Object.freeze({
     title:'Titre inexplicite',obsolete:'Sujet obsolète',useless:'Sujet sans utilité',
     duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',update:'Mise à jour nécessaire',
@@ -34,7 +34,7 @@
   function message(r){
     if(!valid(r))throw Error('Signalement invalide.');
     // Le contenu utilisateur est encodé pour empêcher toute injection de BBCode/HTML.
-    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027 — TEST ÉQUIPE[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+safe(reasonLabel(r))+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
+    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+safe(reasonLabel(r))+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
   }
   const api={config,reasons,reasonLabel,topicId,encode,decode,valid,message};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
@@ -79,7 +79,7 @@
       const res=await fetch(path,{credentials:'same-origin',cache:'no-store'});
       if(!res.ok||topicId(res.url,location.origin)!==config.registry)throw Error('Registre inaccessible.');
       const page=doc(await res.text());
-      if(!page.querySelector('p a[href^="/f110-"]')||offset==='0'&&!page.querySelector('#p3445526 .content')?.textContent.includes('Registre technique expérimental V2027'))throw Error('Registre non reconnu.');
+      if(!page.querySelector('p a[href^="/f110-"]')||offset==='0'&&!page.querySelector('#p3279077 .content')?.textContent.includes('FDFSIGCONFIG1:'))throw Error('Registre non reconnu.');
       for(const post of page.querySelectorAll('.post[id^="p"]')){
         const id=Number(post.id.slice(1));if(!id||expectedPost&&id!==expectedPost)continue;
         if(!post.querySelector('.postprofile a[href="/u'+uid+'"]'))continue;
@@ -123,14 +123,14 @@
   root.FDFSignalementsMemberPilot=Object.freeze(api);
   async function mount(){
     const t=topicId(location.href,location.origin),uid=member(),heading=(document.querySelector('h1.page-title') || Array.from(document.querySelectorAll('h1')).find(h=>h.getClientRects().length));
-    if(!uid||!t||[config.registry,390845].includes(t)||!heading||document.getElementById('fdfsig-open'))return;
+    if(!uid||!t||[config.registry,388679,401522,414318].includes(t)||!heading||document.getElementById('fdfsig-open'))return;
     const forumId=()=>{for(const selector of ['.sub-header-path a.nav','.pathname-box a.nav','.breadcrumbs a.nav','a.nav[href^="/f"]','p a[href^="/f"]']){const links=[...document.querySelectorAll(selector)].map(a=>Number(a.getAttribute('href')?.match(/^\/f(\d+)-/)?.[1])).filter(Boolean);if(links.length)return links.at(-1);}return 0;};
     const forum=forumId(),settings=root.FDFSignalementsConfig;if(!forum||!settings)return;const state=await settings.read(),policy=settings.resolve(state.config,forum,state.defaults);if(!policy.enabled||!policy.reasons.length||member()!==uid)return;
     const type=[8,14].includes(forum)?'tutorial':state.archives.has(forum)?'archive':[71,74,72,79,7,75,12,53,63,19].includes(forum)?'support':'other';
     const noun=forum===14?'tutoriel':forum===8?'astuce':'sujet';
     const panelTitle=forum===8?'Signaler cette astuce':'Signaler ce '+noun;
     const warning='<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
-    const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.title='Nouveau formulaire de signalement — test équipe';
+    const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.title='Signaler le sujet';
     button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','fdfsig-dialog');
     button.innerHTML=warning+'<span>Signaler le sujet</span>';
     button.style.cssText='all:unset;display:flex;align-items:center;gap:6px;float:right;position:relative;margin:2px;padding:6px 9px;border:0;border-radius:3px;background:#3399cc;color:#fff;font:400 18px/normal "Noto Sans",Verdana,Arial,Helvetica,sans-serif;cursor:pointer;box-sizing:border-box;height:38px;text-decoration:none';
@@ -193,15 +193,15 @@
       if(forumId()!==forum||member()!==uid){status.textContent='Rubrique ou session non autorisée.';send.disabled=false;return;}
       const reason=form.elements.reason.value,comment=tidy(form.elements.comment.value,1480);
       if(!comment||!reasonSet.includes(reason)){status.textContent='Merci de préciser le motif.';send.disabled=false;return;}
-      const key='FDFSIG1:'+uid+':'+t+':'+reason;
+      const key='FDFSIG390845:'+uid+':'+t+':'+reason;
       try{
-        await locked('FDFSIG1:'+uid,async()=>{
+        await locked('FDFSIG390845:'+uid,async()=>{
           if(member()!==uid)throw Error('Session modifiée.');
           const fresh=await settings.read(),livePolicy=settings.resolve(fresh.config,forum,fresh.defaults),selected=livePolicy.reasons.find(r=>r.id===reason);if(!livePolicy.enabled||!selected||selected.label!==policy.reasons.find(r=>r.id===reason)?.label)throw Error('Les motifs ou le forum ont changé. Actualisez la page.');
           let previous=JSON.parse(localStorage.getItem(key)||'null');
           if(previous?.state==='pending')throw Error('Une tentative précédente reste à vérifier par le staff. Référence : '+previous.id);
           if(previous?.state==='confirmed'&&Date.now()-previous.at<86400000)throw Error('Ce motif a déjà été signalé aujourd’hui. Référence : '+previous.id);
-          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,forum,reason,reasonText:selected.label,title:tidy(heading.textContent,150),comment:'[TEST ÉQUIPE] '+comment};
+          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,forum,reason,reasonText:selected.label,title:tidy(heading.textContent,150),comment};
           const body=message(r);status.textContent='Vérification du formulaire…';
           const prepared=await getForm();
           if(member()!==uid)throw Error('Session modifiée.');
@@ -231,3 +231,4 @@
   }
   const boot=()=>mount().catch(e=>console.warn('[Signalements pilote]',e));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(typeof window==='undefined'?globalThis:window);
+

@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/interventions.js','js/signalements-membres-bipo.js','js/moderation-messages.js','js/signalements-config.js'].includes(path) ? '20261227-equipe-v3' : version);
+    url.searchParams.set('v', location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/interventions.js','js/signalements-membres-bipo.js','js/moderation-messages.js','js/signalements-config.js'].includes(path) ? '20261227-protect-v1' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
@@ -358,9 +358,16 @@ if(!boot()&&document.readyState==='loading'){
     const validHub = cfg.hubPath && new URL(cfg.hubPath,location.origin).pathname === location.pathname;
     const route = gate && validHub ? new URLSearchParams(location.search).get('faTeamTool') : null;
     try {
+      if(location.hostname==='forum.forumactif.com'&&window.top===window) await script('js/protect.js');
       await script('config.js');
       cfg = window.FATeamConfig;
       setupPreferences();
+      const protectedTopic=window.FATeamProtect?.isProtected(window.FATeamProtect.pathId(location.pathname));
+      if(protectedTopic){
+        // Le registre continue à être lu et modifié uniquement via les outils dédiés.
+        try{await script('js/moderation-notifications-bipo.js');}catch(e){console.warn('[Notifications]',e);}
+        return;
+      }
       if(location.origin==='https://forum.forumactif.com' && window.top===window && (/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)||(gate&&validHub))) { try { await script('js/signalements-config.js'); } catch(e) { console.warn('[Signalements configuration]',e); } }
       // Pilote formulaire membre : toute l’équipe FdF uniquement, jamais sur Xoumi.
       if(location.origin==='https://forum.forumactif.com' && window.top===window && (Number.isSafeInteger(Number(window._userdata?.user_id))&&Number(window._userdata?.user_id)>0&&[1,2].includes(Number(window._userdata?.user_level))) && /^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)) {
@@ -392,3 +399,4 @@ if(!boot()&&document.readyState==='loading'){
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
 })();
+
