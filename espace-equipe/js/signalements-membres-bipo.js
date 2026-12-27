@@ -210,6 +210,7 @@
           status.textContent='Envoi en cours…';
           let nativeReceipt;try{nativeReceipt=await submit(prepared,body);}catch(e){console.warn('[Signalements pilote] Confirmation native incertaine',e);}
           const receipt=await verifyRegistry(body.match(/FDFSIG2:[a-f0-9]+/)[0],nativeReceipt?.post);
+          try{window.FDFModNotifications?.notifySignal(receipt.post);}catch(e){console.warn('[Signalements pilote] Notification locale indisponible',e);}
           const confirmed={state:'confirmed',id:r.id,at:Date.now(),post:receipt.post,copy:'pending'};
           localStorage.setItem(key,JSON.stringify(confirmed));
           form.reset();status.textContent='';close();
