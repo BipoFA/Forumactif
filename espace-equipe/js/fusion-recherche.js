@@ -7,9 +7,9 @@ window.__fdfSearchMerge=true;
 const key='fdf-search-merge-v1:'+uid, origin=location.origin;
 const url=h=>{try{const u=new URL(h,origin);return u.origin===origin?u:null;}catch{return null;}};
 const id=(h,type)=>url(h)?.pathname.match(type==='t'?/^\/t(\d+)(?:p\d+)?(?:-|$)/:/^\/f(\d+)(?:p\d+)?(?:-|$)/)?.[1]||'';
-const registryIds=new Set(['388679','390845','413384','414318','401522','409062',...(window.FATeamProtect?.topics||[]),id(window.FATeamConfig.registryUrl,'t')]);
+const registryIds=new Set(['388679','390845','413384','401522','409062',...(window.FATeamProtect?.topics||[]),id(window.FATeamConfig.registryUrl,'t')]);
 const protectedTitle=t=>/registre (?:central|général|des)|archives des signalements|réception des (?:signalements|interviews)|signalements de la vitrine|vitrine.*signalements|paramétrages? outil de modération/i.test(t);
-const protectedTopic=(i,t)=>registryIds.has(i)||protectedTitle(t);
+const protectedTopic=(i,t)=>registryIds.has(i)||(String(i)!=='414318'&&protectedTitle(t));
 const valid=x=>typeof x==='string'&&/^[1-9]\d*$/.test(x);
 async function read(h){
  const u=url(h);if(!u)throw Error('Adresse native invalide.');
