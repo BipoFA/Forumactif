@@ -4,9 +4,17 @@
   const config=Object.freeze({host:'forum.forumactif.com',registry:414318,forum:110,staff:[112158]});
   const reasons=Object.freeze({
     title:'Titre inexplicite',obsolete:'Sujet obsolète',useless:'Sujet sans utilité',
-    duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',
+    duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',update:'Mise à jour nécessaire',
     rule:'Non-respect du règlement',other:'Autre motif'
   });
+  function reasonLabel(r){
+    const noun=r.forum===14?'Tutoriel':r.forum===8?'Astuce':r.type==='archive'?'Sujet':null;
+    if(!noun)return reasons[r.reason];
+    if(r.reason==='obsolete'||r.reason==='obsolete_tip')return noun+' obsolète';
+    if(r.reason==='update')return noun+' à mettre à jour';
+    if(r.reason==='duplicate')return noun+' en doublon';
+    return reasons[r.reason];
+  }
   const topicId=(url,origin='https://'+config.host)=>{
     try {const u=new URL(url,origin);if(u.origin!==origin)return 0;
       return Number(u.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|$)/)?.[1] ||
@@ -27,16 +35,16 @@
   const validHistory=h=>Array.isArray(h)&&h.length<=150&&h.every(d=>d&&states.includes(d.state)&&typeof d.note==='string'&&d.note.length<=1000&&Number.isSafeInteger(d.uid)&&d.uid===112158&&typeof d.name==='string'&&d.name.length<=100&&typeof d.date==='string'&&d.date.length<=150&&typeof d.token==='string'&&/^[a-f0-9-]{36}$/.test(d.token));
   function payload(r,history=[]){
     if(!valid(r)||!validHistory(history))throw Error('Signalement invalide.');
-    return {v:2,id:r.id,topic:r.topic,type:r.type,reason:r.reason,title:r.title,comment:r.comment,history};
+    return {v:2,id:r.id,topic:r.topic,type:r.type,reason:r.reason,title:r.title,comment:r.comment,...(Number.isSafeInteger(r.forum)&&r.forum>0?{forum:r.forum}:{}),history};
   }
   function message(r,history=[],identity={}){
     const p=payload(r,history),status=history.at(-1)?.state||'En attente';
-    const lines=['[b]Signalement FdF V2027[/b]','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safeText(r.title||'Consulter le sujet')+'[/url]','[b]Signalé par :[/b] '+safeText(identity.name||'Bipo')+' — '+safeText(identity.date||new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})),'[b]Motif :[/b] '+reasons[r.reason],'[b]Commentaire :[/b] '+safeText(r.comment),'[b]Statut :[/b] '+status];
+    const lines=['[b]Signalement FdF V2027[/b]','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safeText(r.title||'Consulter le sujet')+'[/url]','[b]Signalé par :[/b] '+safeText(identity.name||'Bipo')+' — '+safeText(identity.date||new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})),'[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safeText(r.comment),'[b]Statut :[/b] '+status];
     if(history.length){lines.push('[b]Historique :[/b]');for(const h of history)lines.push('• '+safeText(h.date)+' — '+safeText(h.name)+' — '+h.state+' : '+safeText(h.note));}
     lines.push('[size=1][color=transparent]FDFSIG2:'+encode(p)+'[/color][/size]');
     const body=lines.join('\n');if(body.length>55000||encode(p).length>24000)throw Error('Historique trop long : intervention manuelle nécessaire.');return body;
   }
-  const api={config,reasons,topicId,encode,decode,valid,message,payload,validHistory};
+  const api={config,reasons,reasonLabel,topicId,encode,decode,valid,message,payload,validHistory};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   if(location.origin!=='https://'+config.host||!/^\/h16(?:-|$)/.test(location.pathname)||root.FDFSignalements||root.top!==root||Number(root._userdata?.user_id)!==112158)return;
   const member=()=>{const id=Number(root._userdata?.user_id);return Number.isSafeInteger(id)&&id===112158?id:0;};
@@ -226,13 +234,13 @@
     function render(){
       rows.replaceChildren();counts.replaceChildren();let newestEntry=null;
       states.forEach((state,i)=>{const b=el('button','');b.type='button';b.className='sig-stat sig-tone-'+i;b.setAttribute('aria-pressed',String(filter.value===state));const graphic=el('span','');graphic.className='sig-stat-icon';graphic.innerHTML=icon(stateIcons[i]);const copy=el('span','');copy.className='sig-stat-copy';const number=el('span',String(records.filter(r=>r.state===state).length));number.className='sig-stat-number';const label=el('span',state);label.className='sig-stat-label';copy.append(number,label);b.append(graphic,copy);b.onclick=()=>{filter.value=filter.value===state?'':state;render();};counts.append(b);});
-      const visible=records.filter(r=>(!filter.value||r.state===filter.value)&&(!category.value||r.type===category.value)&&(!search.value||[r.title,r.name,r.comment,r.topic,a.reasons[r.reason]].join(' ').toLowerCase().includes(search.value.toLowerCase())));
+      const visible=records.filter(r=>(!filter.value||r.state===filter.value)&&(!category.value||r.type===category.value)&&(!search.value||[r.title,r.name,r.comment,r.topic,a.reasonLabel(r)].join(' ').toLowerCase().includes(search.value.toLowerCase())));
       panel.querySelector('[data-result-count]').textContent=visible.length+' sur '+records.length+' signalement'+(records.length===1?'':'s');
       for(const r of visible){
         const row=el('tr','');row.className='sig-row';
         const subject=cell(row,'');
         const link=el('a',r.title||'Sujet '+r.topic);link.href='/t'+r.topic+'-';link.target='_blank';link.rel='noopener';link.className='sig-subject';subject.append(link);
-        const reason=el('span',a.reasons[r.reason]+(r.duplicate?' · doublon possible':''));reason.className='sig-sub';subject.append(reason);
+        const reason=el('span',a.reasonLabel(r)+(r.duplicate?' · doublon possible':''));reason.className='sig-sub';subject.append(reason);
         cell(row,typeLabels[r.type]);
         const reporter=cell(row,r.name),date=el('span',displayDate(r));date.className='sig-sub';reporter.append(date);
         const state=cell(row,''),badge=el('span',r.state);badge.className='sig-pill sig-tone-'+states.indexOf(r.state);state.append(badge);
