@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/interventions.js','js/signalements-membres-bipo.js','js/moderation-messages.js'].includes(path) ? '20261227-equipe-v1' : version);
+    url.searchParams.set('v', location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/interventions.js','js/signalements-membres-bipo.js','js/moderation-messages.js'].includes(path) ? '20261227-equipe-v2' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
