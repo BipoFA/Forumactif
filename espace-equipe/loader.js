@@ -361,6 +361,10 @@ if(!boot()&&document.readyState==='loading'){
       await script('config.js');
       cfg = window.FATeamConfig;
       setupPreferences();
+      // Pilote formulaire membre : compte Bipo uniquement, jamais sur Xoumi.
+      if(location.origin==='https://forum.forumactif.com' && window.top===window && Number(window._userdata?.user_id)===112158 && /^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)) {
+        try { await script('js/signalements-membres-bipo.js'); } catch(e) { console.warn('[Signalements pilote]',e); }
+      }
       if (gate && validHub && (route === 'diagnostic' || route === 'suggestions')) {
         const response = await fetch(assetUrl('html/'+route+'.html'),{credentials:'omit',cache:'default'});
         if (!response.ok) throw new Error('Page indisponible');
