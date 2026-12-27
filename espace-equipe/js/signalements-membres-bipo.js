@@ -1,7 +1,7 @@
-/* FdF V2027 — PILOTE FdF — exclusivement Bipo (112158). */
+/* FdF V2027 — PILOTE FdF — équipe uniquement. */
 (function(root){
   'use strict';
-  const config=Object.freeze({host:'forum.forumactif.com',registry:414318,forum:110,staff:[112158]});
+  const config=Object.freeze({host:'forum.forumactif.com',registry:414318,forum:110});
   const reasons=Object.freeze({
     title:'Titre inexplicite',obsolete:'Sujet obsolète',useless:'Sujet sans utilité',
     duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',update:'Mise à jour nécessaire',
@@ -33,12 +33,12 @@
   function message(r){
     if(!valid(r))throw Error('Signalement invalide.');
     // Le contenu utilisateur est encodé pour empêcher toute injection de BBCode/HTML.
-    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027 — TEST PILOTE BIPO[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+reasonLabel(r)+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
+    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027 — TEST ÉQUIPE[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+reasonLabel(r)+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
   }
   const api={config,reasons,reasonLabel,topicId,encode,decode,valid,message};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
-  if(location.origin!=='https://'+config.host||Number(root._userdata?.user_id)!==112158||root.FDFSignalementsMemberPilot||root.top!==root)return;
-  const member=()=>{const id=Number(root._userdata?.user_id);return id===112158?id:0;};
+  if(location.origin!=='https://'+config.host||!(Number.isSafeInteger(Number(root._userdata?.user_id))&&Number(root._userdata?.user_id)>0&&[1,2].includes(Number(root._userdata?.user_level)))||root.FDFSignalementsMemberPilot||root.top!==root)return;
+  const member=()=>{const id=Number(root._userdata?.user_id);return Number.isSafeInteger(id)&&id>0&&[1,2].includes(Number(root._userdata?.user_level))?id:0;};
   const doc=html=>new DOMParser().parseFromString(html,'text/html');
   async function getForm(){
     if(!member())throw Error('Compte non autorisé.');
@@ -70,8 +70,8 @@
     if(!success||!link)throw Error('Envoi non confirmé : aucun renvoi automatique.');
     return {post:Number(new URL(link.getAttribute('href'),location.origin).hash.replace(/\D/g,''))};
   }
-  async function verifyRegistry(marker,expectedPost){
-    const queue=['/t'+config.registry+'-'],seen=new Set();let hit=null;
+  async function verifyRegistry(marker,expectedPost,uid){
+    if(!uid||member()!==uid)throw Error('Session non autorisée.');const queue=['/t'+config.registry+'-'],seen=new Set();let hit=null;
     while(queue.length && seen.size<100){
       const path=queue.shift(),offset=path.match(/^\/t\d+(?:p(\d+))?-/)?.[1]||'0';
       if(seen.has(offset))continue;seen.add(offset);
@@ -81,35 +81,35 @@
       if(!page.querySelector('p a[href^="/f110-"]')||offset==='0'&&!page.querySelector('#p3445526 .content')?.textContent.includes('Registre technique expérimental V2027'))throw Error('Registre non reconnu.');
       for(const post of page.querySelectorAll('.post[id^="p"]')){
         const id=Number(post.id.slice(1));if(!id||expectedPost&&id!==expectedPost)continue;
-        if(!post.querySelector('.postprofile a[href="/u112158"]'))continue;
+        if(!post.querySelector('.postprofile a[href="/u'+uid+'"]'))continue;
         if(post.querySelector('.content')?.textContent.includes(marker)){if(hit&&hit!==id)throw Error('Signalement en double.');hit=id;}
       }
       for(const a of page.querySelectorAll('.pagination a[href]')){const u=new URL(a.getAttribute('href'),location.origin);if(topicId(u.href,location.origin)===config.registry)queue.push(u.pathname);}
     }
-    if(!hit)throw Error('Envoi non confirmé dans le registre ; aucun renvoi automatique.');
+    if(member()!==uid||!hit)throw Error('Envoi non confirmé dans le registre ; aucun renvoi automatique.');
     return {post:hit};
   }
   // Copie personnelle : le compte connecté reste le véritable expéditeur.
-  async function sendCopy(r,comment){
-    if(member()!==112158)throw Error('Session non autorisée.');
-    const href='/privmsg?mode=post&u=112158';
+  async function sendCopy(r,comment,uid){
+    if(!uid||member()!==uid)throw Error('Session non autorisée.');
+    const name=String(root._userdata?.username||'').trim();if(!name)throw Error('Identité non confirmée.');const href='/privmsg?mode=post&u='+uid;
     const response=await fetch(href,{credentials:'same-origin',cache:'no-store',redirect:'follow'});
     const url=new URL(response.url);
-    if(!response.ok||url.origin!==location.origin||url.pathname!=='/privmsg'||url.searchParams.get('mode')!=='post'||url.searchParams.get('u')!=='112158')throw Error('Formulaire de copie inaccessible.');
+    if(!response.ok||url.origin!==location.origin||url.pathname!=='/privmsg'||url.searchParams.get('mode')!=='post'||url.searchParams.get('u')!==String(uid))throw Error('Formulaire de copie inaccessible.');
     const page=doc(await response.text());
     const f=[...page.forms].find(f=>{try{return new URL(f.getAttribute('action'),location.origin).origin===location.origin&&new URL(f.getAttribute('action'),location.origin).pathname==='/privmsg'&&f.method.toLowerCase()==='post'&&f.querySelector('[name=mode]')?.value==='post'&&f.querySelector('textarea[name=message]')&&f.querySelector('[name=post]:not([disabled])');}catch{return false;}});
     if(!f)throw Error('Formulaire de copie indisponible.');
     const users=[...f.querySelectorAll('[name="username[]"],[name=username]')].filter(e=>!e.disabled);
-    if(users.length!==1||users[0].value.trim()!=='Bipo'||member()!==112158)throw Error('Destinataire personnel non confirmé.');
+    if(users.length!==1||users[0].value.trim()!==name||member()!==uid)throw Error('Destinataire personnel non confirmé.');
     const params=new URLSearchParams(new FormData(f));
     for(const k of ['username','username[]','userfriend','usergroup','preview','save','draft','delete','add_username','post_icon','attach_sig','disable_bbcode','notify'])params.delete(k);
     params.append(users[0].name,users[0].value);
     const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠');
     const date=new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'});
     params.set('subject','Confirmation de votre signalement');
-    params.set('message',['Bonjour Bipo,','','Votre signalement a bien été transmis à l’équipe du Forum des Forums. Voici votre copie personnelle.','','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]','[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safe(comment),'[b]Date :[/b] '+date,'','Merci pour votre contribution.'].join('\n'));
+    params.set('message',['Bonjour '+safe(name)+',','','Votre signalement a bien été transmis à l’équipe du Forum des Forums. Voici votre copie personnelle.','','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]','[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safe(comment),'[b]Date :[/b] '+date,'','Merci pour votre contribution.'].join('\n'));
     params.set('post',f.querySelector('[name=post]').value||'Envoyer');params.set('disable_html','1');params.set('disable_smilies','1');
-    const res=await fetch('/privmsg',{method:'POST',credentials:'same-origin',body:params,redirect:'follow'});
+    if(member()!==uid)throw Error('Session modifiée.');const res=await fetch('/privmsg',{method:'POST',credentials:'same-origin',body:params,redirect:'follow'});
     if(!res.ok||new URL(res.url).origin!==location.origin)throw Error('Copie non confirmée.');
     const result=doc(await res.text());const msg=(result.querySelector('#main-content')?.textContent||result.body?.textContent||'').replace(/\s+/g,' ');
     if(!/votre message (?:privé )?(?:a bien été|a été) (?:envoyé|posté|enregistré)(?: avec succès)?|message (?:privé )?envoyé avec succès/i.test(msg))throw Error('Copie non confirmée.');
@@ -132,10 +132,10 @@
     const noun=forum===14?'tutoriel':forum===8?'astuce':'sujet';
     const panelTitle=forum===8?'Signaler cette astuce':'Signaler ce '+noun;
     const warning='<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
-    const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.title='Nouveau formulaire de signalement — test Bipo';
+    const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.title='Nouveau formulaire de signalement — test équipe';
     button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','fdfsig-dialog');
     button.innerHTML=warning+'<span>Signaler le sujet</span>';
-    button.style.cssText='all:unset;display:flex;align-items:center;gap:5px;float:right;position:relative;margin:2px;padding:6px 9px;border:0;border-radius:3px;background:#3399cc;color:#fff;font:400 18px/normal "Noto Sans",Verdana,Arial,Helvetica,sans-serif;cursor:pointer;box-sizing:border-box;height:38px;text-decoration:none';
+    button.style.cssText='all:unset;display:flex;align-items:center;gap:6px;float:right;position:relative;margin:2px;padding:6px 9px;border:0;border-radius:3px;background:#3399cc;color:#fff;font:400 18px/normal "Noto Sans",Verdana,Arial,Helvetica,sans-serif;cursor:pointer;box-sizing:border-box;height:38px;text-decoration:none';
     const original=document.querySelector('#sigmod');
     if(original){
       const st=getComputedStyle(original),link=getComputedStyle(original.querySelector('.sigLink')||original);
@@ -145,12 +145,12 @@
     }else heading.before(button);
     const css=document.createElement('style');css.textContent=`
       #fdfsig-open:focus-visible{outline:2px solid #2d3134;outline-offset:2px}
-      #fdfsig-open:hover span{text-decoration:underline}
+      #fdfsig-open,#fdfsig-open span,#fdfsig-open:hover span{text-decoration:none!important} #fdfsig-open>svg{width:20px!important;height:20px!important;flex:0 0 20px;display:block;stroke:currentColor!important;stroke-width:2.5}
       #fdfsig-dialog[hidden]{display:none!important}
       #fdfsig-dialog{position:fixed;z-index:10001;width:350px;max-width:calc(100vw - 20px);max-height:calc(100vh - 70px);overflow:auto;border:1px solid #d5d5d5;border-radius:3px;background:#fff;color:#2d3134;box-shadow:0 4px 16px #0003;box-sizing:border-box;font:400 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif;text-align:left}
       #fdfsig-dialog *{box-sizing:border-box}
       #fdfsig-dialog .sig-head{display:flex;align-items:center;gap:8px;background:#359fcd;color:white;padding:10px 12px;font-size:15px;font-weight:600}
-      #fdfsig-dialog .sig-head button{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:26px;height:26px;cursor:pointer;color:white;font-size:22px;line-height:1;margin-left:auto;border-radius:3px} #fdfsig-dialog .sig-head button:hover,#fdfsig-dialog .sig-head button:focus-visible{background:#e64832;color:#fff;outline:2px solid #fff;outline-offset:1px}
+      #fdfsig-dialog .sig-head button{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:26px;height:26px;cursor:pointer;color:white;font-size:22px;line-height:1;margin-left:auto;border-radius:3px} #fdfsig-dialog .sig-head button:hover,#fdfsig-dialog .sig-head button:focus-visible{background:#e64832;color:#fff;outline:none!important;box-shadow:none!important}
       #fdfsig-dialog form{margin:0;padding:12px}
       #fdfsig-dialog [data-title]{margin:0 0 12px;font-weight:600;overflow-wrap:anywhere}
       #fdfsig-dialog label{display:block;font-weight:600;margin:0 0 10px;color:inherit}
@@ -164,12 +164,12 @@
       #fdfsig-dialog .sig-actions button[type=submit]{background:#71be47;color:#fff}
       #fdfsig-dialog .sig-actions button:hover{filter:brightness(.93)}
       #fdfsig-dialog button:disabled{opacity:.6;cursor:wait}
-      #fdfsig-dialog :focus-visible{outline:2px solid #359fcd;outline-offset:2px}
+      #fdfsig-dialog :focus{outline:none!important;box-shadow:none!important} #fdfsig-dialog select:focus,#fdfsig-dialog textarea:focus{border-color:#a6a6a6!important} #fdfsig-dialog.sig-dark select:focus,#fdfsig-dialog.sig-dark textarea:focus{border-color:#92999f!important} #fdfsig-dialog .sig-actions button:focus-visible{filter:brightness(.85)}
       #fdfsig-dialog.sig-dark{background:#2d3134;color:#f2f2f2;border-color:#51585d}
       #fdfsig-dialog.sig-dark select,#fdfsig-dialog.sig-dark textarea{background:#23272a;color:#f2f2f2;border-color:#596269}
       #fdfsig-dialog.sig-dark .sig-help{color:#d5d5d5}#fdfsig-dialog.sig-dark [role=status]{color:#ffb3a8}
-      #fdfsig-toast{position:fixed;z-index:10002;top:60px;right:12px;width:350px;max-width:calc(100vw - 24px);background:#71be47;color:#213514;padding:12px 14px;border-radius:3px;box-shadow:0 4px 16px #0003;font:600 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif}
-      #fdfsig-toast.sig-copy-error{background:#e5ad1c;color:#2d3134}
+      #fdfsig-toast{position:fixed;z-index:10002;top:60px;right:12px;width:350px;max-width:calc(100vw - 24px);background:#71be47;color:#fff!important;padding:12px 14px;border-radius:3px;box-shadow:0 4px 16px #0003;font:600 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif}
+      #fdfsig-toast.sig-copy-error{background:#e5ad1c;color:#2d3134!important}
       #fdfsig-toast button{all:unset;float:right;cursor:pointer;font-size:20px;line-height:1;margin-left:10px}
     `;document.head.append(css);
     const dialog=document.createElement('section');dialog.id='fdfsig-dialog';dialog.hidden=true;dialog.setAttribute('role','region');dialog.setAttribute('aria-labelledby','fdfsig-heading');
@@ -202,21 +202,21 @@
           let previous=JSON.parse(localStorage.getItem(key)||'null');
           if(previous?.state==='pending')throw Error('Une tentative précédente reste à vérifier par le staff. Référence : '+previous.id);
           if(previous?.state==='confirmed'&&Date.now()-previous.at<86400000)throw Error('Ce motif a déjà été signalé aujourd’hui. Référence : '+previous.id);
-          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,forum,reason,title:tidy(heading.textContent,150),comment:'[TEST PILOTE BIPO] '+comment};
+          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,forum,reason,title:tidy(heading.textContent,150),comment:'[TEST ÉQUIPE] '+comment};
           const body=message(r);status.textContent='Vérification du formulaire…';
           const prepared=await getForm();
           if(member()!==uid)throw Error('Session modifiée.');
           localStorage.setItem(key,JSON.stringify({state:'pending',id:r.id,at:Date.now()}));
           status.textContent='Envoi en cours…';
           let nativeReceipt;try{nativeReceipt=await submit(prepared,body);}catch(e){console.warn('[Signalements pilote] Confirmation native incertaine',e);}
-          const receipt=await verifyRegistry(body.match(/FDFSIG2:[a-f0-9]+/)[0],nativeReceipt?.post);
+          const receipt=await verifyRegistry(body.match(/FDFSIG2:[a-f0-9]+/)[0],nativeReceipt?.post,uid);
           try{window.FDFModNotifications?.notifySignal(receipt.post);}catch(e){console.warn('[Signalements pilote] Notification locale indisponible',e);}
           const confirmed={state:'confirmed',id:r.id,at:Date.now(),post:receipt.post,copy:'pending'};
           localStorage.setItem(key,JSON.stringify(confirmed));
           form.reset();status.textContent='';close();
           toast('Signalement enregistré. Votre signalement a bien été transmis à l’équipe.');
           try{
-            await sendCopy(r,comment);
+            await sendCopy(r,comment,uid);
             confirmed.copy='confirmed';
             toast('Signalement enregistré. Une copie vous a été envoyée par message privé.');
           }catch(e){
