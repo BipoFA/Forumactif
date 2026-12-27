@@ -150,7 +150,7 @@
       #fdfsig-dialog{position:fixed;z-index:10001;width:350px;max-width:calc(100vw - 20px);max-height:calc(100vh - 70px);overflow:auto;border:1px solid #d5d5d5;border-radius:3px;background:#fff;color:#2d3134;box-shadow:0 4px 16px #0003;box-sizing:border-box;font:400 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif;text-align:left}
       #fdfsig-dialog *{box-sizing:border-box}
       #fdfsig-dialog .sig-head{display:flex;align-items:center;gap:8px;background:#359fcd;color:white;padding:10px 12px;font-size:15px;font-weight:600}
-      #fdfsig-dialog .sig-head button{all:unset;cursor:pointer;color:white;font-size:22px;line-height:1;margin-left:auto}
+      #fdfsig-dialog .sig-head button{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:26px;height:26px;cursor:pointer;color:white;font-size:22px;line-height:1;margin-left:auto;border-radius:3px} #fdfsig-dialog .sig-head button:hover,#fdfsig-dialog .sig-head button:focus-visible{background:#e64832;color:#fff;outline:2px solid #fff;outline-offset:1px}
       #fdfsig-dialog form{margin:0;padding:12px}
       #fdfsig-dialog [data-title]{margin:0 0 12px;font-weight:600;overflow-wrap:anywhere}
       #fdfsig-dialog label{display:block;font-weight:600;margin:0 0 10px;color:inherit}
@@ -161,19 +161,19 @@
       #fdfsig-dialog [role=status]:not(:empty){margin:0 0 10px}
       #fdfsig-dialog .sig-actions{display:flex;justify-content:flex-end;gap:8px}
       #fdfsig-dialog .sig-actions button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border-radius:3px;color:#fff;font:600 13px/1.3 "Noto Sans",Verdana,Arial,sans-serif;background:#e64832}
-      #fdfsig-dialog .sig-actions button[type=submit]{background:#72be47;color:#213514}
+      #fdfsig-dialog .sig-actions button[type=submit]{background:#71be47;color:#fff}
       #fdfsig-dialog .sig-actions button:hover{filter:brightness(.93)}
       #fdfsig-dialog button:disabled{opacity:.6;cursor:wait}
       #fdfsig-dialog :focus-visible{outline:2px solid #359fcd;outline-offset:2px}
       #fdfsig-dialog.sig-dark{background:#2d3134;color:#f2f2f2;border-color:#51585d}
       #fdfsig-dialog.sig-dark select,#fdfsig-dialog.sig-dark textarea{background:#23272a;color:#f2f2f2;border-color:#596269}
       #fdfsig-dialog.sig-dark .sig-help{color:#d5d5d5}#fdfsig-dialog.sig-dark [role=status]{color:#ffb3a8}
-      #fdfsig-toast{position:fixed;z-index:10002;top:60px;right:12px;width:350px;max-width:calc(100vw - 24px);background:#72be47;color:#213514;padding:12px 14px;border-radius:3px;box-shadow:0 4px 16px #0003;font:600 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif}
+      #fdfsig-toast{position:fixed;z-index:10002;top:60px;right:12px;width:350px;max-width:calc(100vw - 24px);background:#71be47;color:#213514;padding:12px 14px;border-radius:3px;box-shadow:0 4px 16px #0003;font:600 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif}
       #fdfsig-toast.sig-copy-error{background:#e5ad1c;color:#2d3134}
       #fdfsig-toast button{all:unset;float:right;cursor:pointer;font-size:20px;line-height:1;margin-left:10px}
     `;document.head.append(css);
     const dialog=document.createElement('section');dialog.id='fdfsig-dialog';dialog.hidden=true;dialog.setAttribute('role','region');dialog.setAttribute('aria-labelledby','fdfsig-heading');
-    dialog.innerHTML='<header class="sig-head">'+warning+'<span id="fdfsig-heading"></span><button type="button" data-close aria-label="Fermer">×</button></header><form><p data-title></p><label>Motif du signalement<select name="reason" required><option value="">Sélectionner un motif</option></select></label><label>Commentaire<textarea name="comment" required maxlength="1480" rows="3" placeholder="Précisez le motif de votre signalement…"></textarea></label><p class="sig-help">Votre signalement sera transmis à l’équipe du Forum des Forums. Une copie par message privé vous sera adressée si possible.</p><p role="status" aria-live="polite"></p><div class="sig-actions"><button type="button" data-close>Annuler</button><button type="submit">Envoyer</button></div></form>';
+    dialog.innerHTML='<header class="sig-head">'+warning+'<span id="fdfsig-heading"></span><button type="button" data-close aria-label="Fermer">×</button></header><form><p data-title></p><label>Motif du signalement<select name="reason" required><option value="">Sélectionner un motif</option></select></label><label>Commentaire<textarea name="comment" required maxlength="1480" rows="3" placeholder="Précisez le motif de votre signalement…"></textarea></label><p class="sig-help">Votre signalement sera transmis à l’équipe du Forum des Forums. Une copie par message privé vous sera adressée si possible.</p><p role="status" aria-live="polite"></p><div class="sig-actions"><button type="button" data-close><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg> Annuler</button><button type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 7 17M22 2l-5 20-10-5-5-10 20-5Z"/></svg> Envoyer</button></div></form>';
     const form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]'),send=form.querySelector('button[type=submit]');
     dialog.querySelector('#fdfsig-heading').textContent=panelTitle;
     dialog.querySelector('[data-title]').textContent=heading.textContent.trim();
