@@ -166,7 +166,7 @@ function start(){const settings=window.FATeamConfig;if(!settings?.enabled||windo
  const topics=mergeSearch?new Map():lockTopics;
  // Les résultats peuvent provenir de plusieurs forums : ne présenter que les forums
  // dont le lien natif de modération est confirmé et conserver un risque minimal.
- const protectedIds=new Set(['388679','390845','413384','414318','401522','409062',...(window.FATeamProtect?.topics||[]),String(settings.overkillReportTopicId||'410718'),new URL(settings.registryUrl||'/',location.origin).pathname.match(/^\/t(\d+)/)?.[1]]);
+ const protectedIds=new Set(['388679','390845','413384','401522','409062',...(window.FATeamProtect?.topics||[]),String(settings.overkillReportTopicId||'410718'),new URL(settings.registryUrl||'/',location.origin).pathname.match(/^\/t(\d+)/)?.[1]]);
  for(const id of protectedIds)lockTopics.delete(id);
  const protectedMergeTitle=t=>/registre (?:central|général|des)|archives des signalements|réception des (?:signalements|interviews)|signalements de la vitrine|vitrine.*signalements|paramétrages? outil de modération/i.test(t);
  function searchForumId(h){try{const u=new URL(h,location.origin);return u.origin===location.origin?u.pathname.match(/^\/f(\d+)(?:p\d+)?(?:-|$)/)?.[1]||'':'';}catch{return '';}}
