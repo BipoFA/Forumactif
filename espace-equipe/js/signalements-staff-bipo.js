@@ -157,13 +157,13 @@
     @media(max-width:900px){.sig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sig-detail-grid{grid-template-columns:1fr}}
     @media(max-width:620px){.sig-filters{grid-template-columns:1fr}.sig-list{padding:12px}.sig-stats{gap:8px;margin-bottom:14px}.sig-stat{padding:12px;gap:8px}.sig-stat-icon{width:34px;height:34px}.sig-stat-number{font-size:22px}.sig-table th,.sig-table td{padding:10px}.sig-table th:nth-child(3),.sig-row td:nth-child(3){display:none}.sig-table th:nth-child(2),.sig-row td:nth-child(2){display:none}.sig-head .tr-actions{width:100%}.sig-head .tr-btn{font-size:12px;padding:8px 10px}}
     </style>
-    <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements relatifs aux astuces, tutoriels et entraides archivées du Forum des Forums.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a><button class="tr-btn primary" type="button" data-test>${icon('plus')} Signalement de test</button></div></div>
+    <div class="tr-head sig-head"><div><h1>Gestion des signalements</h1><p>Consultez et traitez les signalements relatifs aux astuces, tutoriels et entraides archivées du Forum des Forums.</p></div><div class="tr-actions"><button class="tr-btn" type="button" data-refresh title="Actualiser" aria-label="Actualiser">${icon('refresh')}</button><a class="tr-btn" href="/t414318-" target="_blank" rel="noopener" title="Consulter le registre">${icon('external')} Registre</a></div></div>
     <div class="sig-stats" data-counts></div>
     <section class="tr-card sig-list"><div class="sig-list-head"><div><h2>Signalements reçus</h2><span class="sig-meta" data-result-count></span></div></div>
     <div class="sig-filters"><label class="tr-field">Rechercher un signalement<input type="search" data-search aria-label="Rechercher" placeholder="Sujet, motif ou membre"></label><label class="tr-field">Catégorie<select data-category aria-label="Catégorie"><option value="">Toutes les catégories</option><option value="support">Entraide</option><option value="tutorial">Tutoriels et astuces</option><option value="archive">Archives</option><option value="other">Autres</option></select></label><label class="tr-field">Statut<select aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Traité</option><option>Rejeté</option></select></label></div>
     <div class="sig-table-wrap"><table class="sig-table"><thead><tr><th>Sujet signalé</th><th>Catégorie</th><th>Signalé par</th><th>Statut</th><th class="sig-action">Action</th></tr></thead><tbody data-rows></tbody></table></div><p class="sig-status" role="status" aria-live="polite"></p></section>`;
     const status=panel.querySelector('[role=status]'),rows=panel.querySelector('[data-rows]'),filter=panel.querySelector('select[aria-label="Filtrer par statut"]'),search=panel.querySelector('[data-search]'),category=panel.querySelector('[data-category]'),refresh=panel.querySelector('[data-refresh]');
-    const states=['En attente','En cours','Traité','Rejeté'];const test=panel.querySelector('[data-test]'),counts=panel.querySelector('[data-counts]');test.disabled=true;
+    const states=['En attente','En cours','Traité','Rejeté'];const counts=panel.querySelector('[data-counts]');
     let records=[],ready=false,busy=false,pmLoading=null;
     function loadQuickPM(){if(window.FDFQuickPMFromSignalement)return Promise.resolve(window.FDFQuickPMFromSignalement);if(!pmLoading)pmLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://bipofa.github.io/Forumactif/espace-equipe/js/moderation-messages.js?v=20261227-equipe-v1';script.onload=()=>window.FDFQuickPMFromSignalement?resolve(window.FDFQuickPMFromSignalement):reject(Error('Module de MP rapide indisponible.'));script.onerror=()=>{script.remove();reject(Error('Impossible de charger le MP rapide.'));};document.head.append(script);}).finally(()=>{pmLoading=null;});return pmLoading;}
     const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
@@ -264,7 +264,7 @@
         form.onsubmit=async e=>{
           e.preventDefault();if(!ready||busy||!r.canEdit||!a.member())return;
           const nextState=select.value,nextNote=note.value.trim();if(!nextNote||!states.includes(nextState))return;
-          busy=true;button.disabled=true;select.disabled=true;note.disabled=true;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Enregistrement du signalement…';
+          busy=true;button.disabled=true;select.disabled=true;note.disabled=true;refresh.disabled=true;status.removeAttribute('data-error');status.textContent='Enregistrement du signalement…';
           try{
             await a.locked('FDFSIG1:staff:'+a.member(),async()=>{
               const current=await readLedger(),fresh=current.list.find(x=>x.id===r.id);
@@ -282,7 +282,7 @@
               localStorage.removeItem(key);lastSaved={id:r.id,token:d.token};expanded.add(r.id);historyExpanded.add(r.id);if(filter.value&&filter.value!==nextState)filter.value=nextState;
             });
           }catch(err){status.textContent=err.message;status.setAttribute('data-error','');ready=false;return;}
-          finally{busy=false;button.disabled=false;select.disabled=false;note.disabled=false;refresh.disabled=false;test.disabled=!ready;}
+          finally{busy=false;button.disabled=false;select.disabled=false;note.disabled=false;refresh.disabled=false;}
           await load('Signalement enregistré.');
         };
         rows.append(row,detail);
@@ -290,36 +290,12 @@
       if(!visible.length)emptyRow('Aucun signalement correspondant.');if(newestEntry){const entry=newestEntry;lastSaved=null;requestAnimationFrame(()=>{if(!entry.isConnected)return;const rect=entry.getBoundingClientRect();if(rect.height&& (rect.top<80||rect.bottom>window.innerHeight-16))entry.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>entry.classList.remove('sig-latest-note'),3100);});}
     }
     async function load(successMessage){
-      ready=false;refresh.disabled=true;test.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
+      ready=false;refresh.disabled=true;status.removeAttribute('data-error');status.textContent='Lecture du registre…';rows.replaceChildren();emptyRow('Chargement des signalements…');
       try{const ledger=await readLedger();records=ledger.list;ready=true;render();if(window.FDFModNotifications){window.FDFModNotifications.markSeen(records.map(r=>r.post));}else{try{const key='fdf-signals-seen-v2:'+a.member(),seen=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set([...seen,...records.map(r=>r.post)])].slice(-10000)));}catch{}}
         status.textContent=(typeof successMessage==='string'?successMessage+' ':'')+(ledger.warnings.length?'Anomalies : '+ledger.warnings.join(' ; '):typeof successMessage==='string'?'':'Registre à jour.');
       }catch(err){status.textContent=err.message;status.setAttribute('data-error','');rows.replaceChildren();emptyRow('Impossible de charger les signalements.');}
-      finally{refresh.disabled=false;test.disabled=!ready;}
+      finally{refresh.disabled=false;}
     }
-    test.onclick=async()=>{
-      if(!ready||busy||!a.member())return;
-      if(!confirm('Créer un signalement fictif dans le registre de test ? Aucune action sur le sujet de référence.'))return;
-      busy=true;test.disabled=true;refresh.disabled=true;
-      try{
-        await a.locked('FDFSIG1:staff:'+a.member(),async()=>{
-          const key='FDFSIG1:test-pending:'+a.member();
-          const prior=JSON.parse(localStorage.getItem(key)||'null');
-          if(prior){
-            const ledger=await readLedger();
-            if(!ledger.list.some(r=>r.id===prior.id))throw Error('Un test précédent reste incertain : vérifier le registre. Aucun renvoi automatique.');
-            localStorage.removeItem(key);
-          }
-          const report={v:1,id:crypto.randomUUID(),topic:78679,type:'tutorial',reason:'other',title:'[TEST FICTIF] Listing des questions / réponses fréquentes',comment:'Signalement de validation du gestionnaire V2027. Aucun problème réel ni action demandée.'};
-          const prepared=await a.getForm();localStorage.setItem(key,JSON.stringify({id:report.id}));
-          status.textContent='Envoi du signalement fictif…';
-          try{await a.submit(prepared,a.message(report,[],{name:String(window._userdata?.username||('Membre '+a.member())).trim().slice(0,100)}));}catch(e){status.textContent='Confirmation native incertaine : vérification du registre…';}
-          const ledger=await readLedger();if(!ledger.list.some(r=>r.id===report.id))throw Error('Enregistrement non confirmé. Aucun renvoi automatique.');
-          localStorage.removeItem(key);
-        });
-      }catch(e){status.textContent=e.message;ready=false;return;}
-      finally{busy=false;test.disabled=!ready;refresh.disabled=false;}
-      await load();
-    };
     refresh.onclick=load;filter.onchange=render;category.onchange=render;search.oninput=render;load();
   }
   if(window.FDFSignalements?.member())window.FDFSignalementsMount=mount;
