@@ -4,9 +4,17 @@
   const config=Object.freeze({host:'forum.forumactif.com',registry:414318,forum:110,staff:[112158]});
   const reasons=Object.freeze({
     title:'Titre inexplicite',obsolete:'Sujet obsolète',useless:'Sujet sans utilité',
-    duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',
+    duplicate:'Sujet doublon',wrong_section:'Mauvaise section d’archive',obsolete_tip:'Astuce obsolète',update:'Mise à jour nécessaire',
     rule:'Non-respect du règlement',other:'Autre motif'
   });
+  function reasonLabel(r){
+    const noun=r.forum===14?'Tutoriel':r.forum===8?'Astuce':r.type==='archive'?'Sujet':null;
+    if(!noun)return reasons[r.reason];
+    if(r.reason==='obsolete'||r.reason==='obsolete_tip')return noun+' obsolète';
+    if(r.reason==='update')return noun+' à mettre à jour';
+    if(r.reason==='duplicate')return noun+' en doublon';
+    return reasons[r.reason];
+  }
   const topicId=(url,origin='https://'+config.host)=>{
     try {const u=new URL(url,origin);if(u.origin!==origin)return 0;
       return Number(u.pathname.match(/^\/t(\d+)(?:p\d+)?(?:-|$)/)?.[1] ||
@@ -25,9 +33,9 @@
   function message(r){
     if(!valid(r))throw Error('Signalement invalide.');
     // Le contenu utilisateur est encodé pour empêcher toute injection de BBCode/HTML.
-    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027 — TEST PILOTE BIPO[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+reasons[r.reason]+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
+    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠').replace(/FDFSIG(?:STATE)?[12]:/g,'Référence technique :');return '[b]Signalement FdF V2027 — TEST PILOTE BIPO[/b]\n[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]\n[b]Motif :[/b] '+reasonLabel(r)+'\n[b]Commentaire :[/b] '+safe(r.comment)+'\n[b]Statut :[/b] En attente\n[size=1][color=transparent]FDFSIG2:'+encode({...r,v:2,history:[]})+'[/color][/size]';
   }
-  const api={config,reasons,topicId,encode,decode,valid,message};
+  const api={config,reasons,reasonLabel,topicId,encode,decode,valid,message};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   if(location.origin!=='https://'+config.host||Number(root._userdata?.user_id)!==112158||root.FDFSignalementsMemberPilot||root.top!==root)return;
   const member=()=>{const id=Number(root._userdata?.user_id);return id===112158?id:0;};
@@ -81,6 +89,31 @@
     if(!hit)throw Error('Envoi non confirmé dans le registre ; aucun renvoi automatique.');
     return {post:hit};
   }
+  // Copie personnelle : le compte connecté reste le véritable expéditeur.
+  async function sendCopy(r,comment){
+    if(member()!==112158)throw Error('Session non autorisée.');
+    const href='/privmsg?mode=post&u=112158';
+    const response=await fetch(href,{credentials:'same-origin',cache:'no-store',redirect:'follow'});
+    const url=new URL(response.url);
+    if(!response.ok||url.origin!==location.origin||url.pathname!=='/privmsg'||url.searchParams.get('mode')!=='post'||url.searchParams.get('u')!=='112158')throw Error('Formulaire de copie inaccessible.');
+    const page=doc(await response.text());
+    const f=[...page.forms].find(f=>{try{return new URL(f.getAttribute('action'),location.origin).origin===location.origin&&new URL(f.getAttribute('action'),location.origin).pathname==='/privmsg'&&f.method.toLowerCase()==='post'&&f.querySelector('[name=mode]')?.value==='post'&&f.querySelector('textarea[name=message]')&&f.querySelector('[name=post]:not([disabled])');}catch{return false;}});
+    if(!f)throw Error('Formulaire de copie indisponible.');
+    const users=[...f.querySelectorAll('[name="username[]"],[name=username]')].filter(e=>!e.disabled);
+    if(users.length!==1||users[0].value.trim()!=='Bipo'||member()!==112158)throw Error('Destinataire personnel non confirmé.');
+    const params=new URLSearchParams(new FormData(f));
+    for(const k of ['username','username[]','userfriend','usergroup','preview','save','draft','delete','add_username','post_icon','attach_sig','disable_bbcode','notify'])params.delete(k);
+    params.append(users[0].name,users[0].value);
+    const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠');
+    const date=new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'});
+    params.set('subject','Confirmation de votre signalement');
+    params.set('message',['Bonjour Bipo,','','Votre signalement a bien été transmis à l’équipe du Forum des Forums. Voici votre copie personnelle.','','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]','[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safe(comment),'[b]Date :[/b] '+date,'[b]Référence :[/b] '+r.id,'','Merci pour votre contribution.'].join('\n'));
+    params.set('post',f.querySelector('[name=post]').value||'Envoyer');params.set('disable_html','1');params.set('disable_smilies','1');
+    const res=await fetch('/privmsg',{method:'POST',credentials:'same-origin',body:params,redirect:'follow'});
+    if(!res.ok||new URL(res.url).origin!==location.origin)throw Error('Copie non confirmée.');
+    const result=doc(await res.text());const msg=(result.querySelector('#main-content')?.textContent||result.body?.textContent||'').replace(/\s+/g,' ');
+    if(!/votre message (?:privé )?(?:a bien été|a été) (?:envoyé|posté|enregistré)(?: avec succès)?|message (?:privé )?envoyé avec succès/i.test(msg))throw Error('Copie non confirmée.');
+  }
   async function locked(key,fn){
     if(!navigator.locks)throw Error('Verrouillage indisponible sur ce navigateur.');
     return navigator.locks.request(key,{ifAvailable:true},lock=>{if(!lock)throw Error('Un envoi est déjà en cours.');return fn();});
@@ -96,21 +129,67 @@
     const forumId=()=>{for(const selector of ['.sub-header-path a.nav','.pathname-box a.nav','.breadcrumbs a.nav','a.nav[href^="/f"]','p a[href^="/f"]']){const links=[...document.querySelectorAll(selector)].map(a=>Number(a.getAttribute('href')?.match(/^\/f(\d+)-/)?.[1])).filter(Boolean);if(links.length)return links.at(-1);}return 0;};
     const forum=forumId();if(![8,14].includes(forum)){try{const archiveData=await root.FATeamArchives.read();for(const m of archiveData.mappings)if([18,33,76,101,102,103,104].includes(m.archive))allowedForums.add(m.archive);}catch{return;}}if(!allowedForums.has(forum)||!member())return;
     const type=[8,14].includes(forum)?'tutorial':'archive';
+    const noun=forum===14?'tutoriel':forum===8?'astuce':'sujet';
+    const panelTitle=forum===8?'Signaler cette astuce':'Signaler ce '+noun;
+    const warning='<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
     const button=document.createElement('button');button.type='button';button.id='fdfsig-open';button.title='Nouveau formulaire de signalement — test Bipo';
-    button.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><span>Signaler le sujet</span>';
-    button.style.cssText='display:inline-flex;align-items:center;gap:7px;float:right;position:relative;margin:2px;padding:6px 9px;border:0;border-radius:3px;background:#3399cc;color:#fff;font:400 18px/normal "Noto Sans",Verdana,Arial,Helvetica,sans-serif;cursor:pointer;min-height:38px;box-sizing:border-box';
-    const original=document.querySelector('#sigmod');if(original){const st=getComputedStyle(original);for(const k of ['backgroundColor','borderRadius','margin','padding','fontFamily','fontSize','fontWeight','color'])button.style[k]=st[k];original.after(button);}else heading.before(button);
-    const dialog=document.createElement('dialog');dialog.id='fdfsig-dialog';
-    dialog.style.cssText='max-width:min(520px,92vw);width:100%;border:1px solid #9ba8b5;border-radius:12px;padding:24px;color:CanvasText;background:Canvas;box-shadow:0 12px 45px #0005';
-    dialog.innerHTML='<form><h2 style="margin:0 0 16px">Signaler ce sujet</h2><p data-title></p><label>Type de signalement<select name="type" style="display:block;width:100%;margin:8px 0 16px"><option value="tutorial">Tutoriel / astuce</option><option value="archive">Sujet d’archive</option></select></label><label>Motif<select name="reason" required style="display:block;width:100%;margin:8px 0 16px"><option value="">Sélectionner un motif</option></select></label><label>Commentaire<textarea name="comment" required maxlength="1480" rows="5" style="display:block;width:100%;margin:8px 0 16px;box-sizing:border-box"></textarea></label><p>Ce signalement de test sera transmis au registre de l’équipe. Utilisez uniquement des données fictives.</p><p role="status" aria-live="polite"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" data-close>Annuler</button><button type="submit" class="button">Envoyer</button></div></form>';
+    button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','fdfsig-dialog');
+    button.innerHTML=warning+'<span>Signaler le sujet</span>';
+    button.style.cssText='all:unset;display:flex;align-items:center;gap:5px;float:right;position:relative;margin:2px;padding:6px 9px;border:0;border-radius:3px;background:#3399cc;color:#fff;font:400 18px/normal "Noto Sans",Verdana,Arial,Helvetica,sans-serif;cursor:pointer;box-sizing:border-box;height:38px;text-decoration:none';
+    const original=document.querySelector('#sigmod');
+    if(original){
+      const st=getComputedStyle(original),link=getComputedStyle(original.querySelector('.sigLink')||original);
+      for(const k of ['backgroundColor','borderRadius','margin','padding'])button.style[k]=st[k];
+      for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','color','textDecoration'])button.style[k]=link[k];
+      button.style.height=original.getBoundingClientRect().height+'px';original.after(button);
+    }else heading.before(button);
+    const css=document.createElement('style');css.textContent=`
+      #fdfsig-open:focus-visible{outline:2px solid #2d3134;outline-offset:2px}
+      #fdfsig-open:hover span{text-decoration:underline}
+      #fdfsig-dialog[hidden]{display:none!important}
+      #fdfsig-dialog{position:fixed;z-index:10001;width:350px;max-width:calc(100vw - 20px);max-height:calc(100vh - 70px);overflow:auto;border:1px solid #d5d5d5;border-radius:3px;background:#fff;color:#2d3134;box-shadow:0 4px 16px #0003;box-sizing:border-box;font:400 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif;text-align:left}
+      #fdfsig-dialog *{box-sizing:border-box}
+      #fdfsig-dialog .sig-head{display:flex;align-items:center;gap:8px;background:#359fcd;color:white;padding:10px 12px;font-size:15px;font-weight:600}
+      #fdfsig-dialog .sig-head button{all:unset;cursor:pointer;color:white;font-size:22px;line-height:1;margin-left:auto}
+      #fdfsig-dialog form{margin:0;padding:12px}
+      #fdfsig-dialog [data-title]{margin:0 0 12px;font-weight:600;overflow-wrap:anywhere}
+      #fdfsig-dialog label{display:block;font-weight:600;margin:0 0 10px;color:inherit}
+      #fdfsig-dialog select,#fdfsig-dialog textarea{display:block;width:100%;margin:4px 0 0;padding:7px 8px;border:1px solid #d5d5d5;border-radius:2px;font:inherit;font-weight:400;background:#fff;color:#2d3134;min-height:32px}
+      #fdfsig-dialog textarea{resize:vertical;min-height:76px}
+      #fdfsig-dialog .sig-help{font-size:11px;color:#62676a;margin:0 0 10px}
+      #fdfsig-dialog [role=status]{font-size:12px;color:#a52a20;min-height:0;margin:0;overflow-wrap:anywhere}
+      #fdfsig-dialog [role=status]:not(:empty){margin:0 0 10px}
+      #fdfsig-dialog .sig-actions{display:flex;justify-content:flex-end;gap:8px}
+      #fdfsig-dialog .sig-actions button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border-radius:3px;color:#fff;font:600 13px/1.3 "Noto Sans",Verdana,Arial,sans-serif;background:#e64832}
+      #fdfsig-dialog .sig-actions button[type=submit]{background:#72be47;color:#213514}
+      #fdfsig-dialog .sig-actions button:hover{filter:brightness(.93)}
+      #fdfsig-dialog button:disabled{opacity:.6;cursor:wait}
+      #fdfsig-dialog :focus-visible{outline:2px solid #359fcd;outline-offset:2px}
+      #fdfsig-dialog.sig-dark{background:#2d3134;color:#f2f2f2;border-color:#51585d}
+      #fdfsig-dialog.sig-dark select,#fdfsig-dialog.sig-dark textarea{background:#23272a;color:#f2f2f2;border-color:#596269}
+      #fdfsig-dialog.sig-dark .sig-help{color:#d5d5d5}#fdfsig-dialog.sig-dark [role=status]{color:#ffb3a8}
+      #fdfsig-toast{position:fixed;z-index:10002;top:60px;right:12px;width:350px;max-width:calc(100vw - 24px);background:#72be47;color:#213514;padding:12px 14px;border-radius:3px;box-shadow:0 4px 16px #0003;font:600 13px/1.5 "Noto Sans",Verdana,Arial,sans-serif}
+      #fdfsig-toast.sig-copy-error{background:#e5ad1c;color:#2d3134}
+      #fdfsig-toast button{all:unset;float:right;cursor:pointer;font-size:20px;line-height:1;margin-left:10px}
+    `;document.head.append(css);
+    const dialog=document.createElement('section');dialog.id='fdfsig-dialog';dialog.hidden=true;dialog.setAttribute('role','region');dialog.setAttribute('aria-labelledby','fdfsig-heading');
+    dialog.innerHTML='<header class="sig-head">'+warning+'<span id="fdfsig-heading"></span><button type="button" data-close aria-label="Fermer">×</button></header><form><p data-title></p><label>Motif du signalement<select name="reason" required><option value="">Sélectionner un motif</option></select></label><label>Commentaire<textarea name="comment" required maxlength="1480" rows="3" placeholder="Précisez le motif de votre signalement…"></textarea></label><p class="sig-help">Votre signalement sera transmis à l’équipe du Forum des Forums. Une copie par message privé vous sera adressée si possible.</p><p role="status" aria-live="polite"></p><div class="sig-actions"><button type="button" data-close>Annuler</button><button type="submit">Envoyer</button></div></form>';
     const form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]'),send=form.querySelector('button[type=submit]');
+    dialog.querySelector('#fdfsig-heading').textContent=panelTitle;
     dialog.querySelector('[data-title]').textContent=heading.textContent.trim();
-    form.elements.type.value=type;form.elements.type.disabled=true;const reasonSet=type==='tutorial'?['obsolete_tip','obsolete','duplicate','other']:['title','obsolete','useless','duplicate','wrong_section','other'];for(const id of reasonSet)form.elements.reason.add(new Option(reasons[id],id));
+    const reasonSet=type==='tutorial'?['obsolete_tip','update','duplicate','other']:['obsolete','useless','duplicate','title','wrong_section','other'];
+    for(const id of reasonSet)form.elements.reason.add(new Option(reasonLabel({forum,type,reason:id}),id));
     document.body.append(dialog);
-    button.onclick=()=>{status.textContent='';dialog.showModal();};
-    dialog.querySelector('[data-close]').onclick=()=>{if(!send.disabled)dialog.close();};
-    dialog.addEventListener('cancel',e=>{if(send.disabled)e.preventDefault();});
-    send.style.cssText='background:#25834d;color:white;border:0;border-radius:5px;padding:9px 16px;cursor:pointer';
+    function position(){if(dialog.hidden)return;const rect=button.getBoundingClientRect();const width=dialog.offsetWidth;const top=Math.max(52,Math.min(rect.bottom+5,window.innerHeight-180));dialog.style.left=Math.max(10,Math.min(rect.left,window.innerWidth-width-10))+'px';dialog.style.top=top+'px';dialog.style.maxHeight=Math.max(126,window.innerHeight-top-10)+'px';}
+    function close(){dialog.hidden=true;button.setAttribute('aria-expanded','false');}
+    function toast(text,warning=false){
+      document.querySelector('#fdfsig-toast')?.remove();const el=document.createElement('div');el.id='fdfsig-toast';el.setAttribute('role','status');if(warning)el.className='sig-copy-error';
+      const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Fermer');x.onclick=()=>el.remove();el.append(x,document.createTextNode(text));document.body.append(el);setTimeout(()=>el.remove(),warning?13000:8000);
+    }
+    button.onclick=()=>{if(!dialog.hidden){if(!send.disabled)close();return;}const bg=getComputedStyle(heading.closest('#main-content')||document.body).backgroundColor.match(/[\d.]+/g)?.map(Number);const dark=bg&&bg.length>=3&&(!bg[3]&&bg.length===4?false:bg[0]*.299+bg[1]*.587+bg[2]*.114<100);dialog.classList.toggle('sig-dark',!!dark||document.documentElement.classList.contains('darkmode')||document.body.classList.contains('darkmode'));dialog.hidden=false;button.setAttribute('aria-expanded','true');position();form.elements.reason.focus({preventScroll:true});};
+    for(const btn of dialog.querySelectorAll('[data-close]'))btn.onclick=()=>{if(!send.disabled){close();button.focus({preventScroll:true});}};
+    dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&!send.disabled){close();button.focus({preventScroll:true});}});
+    window.addEventListener('scroll',position,{passive:true});window.addEventListener('resize',position);
     form.onsubmit=async e=>{
       e.preventDefault();if(send.disabled)return;send.disabled=true;
       if(!allowedForums.has(forumId())||forumId()!==forum||member()!==uid){status.textContent='Rubrique ou session non autorisée.';send.disabled=false;return;}
@@ -123,7 +202,7 @@
           let previous=JSON.parse(localStorage.getItem(key)||'null');
           if(previous?.state==='pending')throw Error('Une tentative précédente reste à vérifier par le staff. Référence : '+previous.id);
           if(previous?.state==='confirmed'&&Date.now()-previous.at<86400000)throw Error('Ce motif a déjà été signalé aujourd’hui. Référence : '+previous.id);
-          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,reason,title:tidy(heading.textContent,150),comment:'[TEST PILOTE BIPO] '+comment};
+          const r={v:1,id:crypto.randomUUID(),topic:t,type:type,forum,reason,title:tidy(heading.textContent,150),comment:'[TEST PILOTE BIPO] '+comment};
           const body=message(r);status.textContent='Vérification du formulaire…';
           const prepared=await getForm();
           if(member()!==uid)throw Error('Session modifiée.');
@@ -131,9 +210,20 @@
           status.textContent='Envoi en cours…';
           let nativeReceipt;try{nativeReceipt=await submit(prepared,body);}catch(e){console.warn('[Signalements pilote] Confirmation native incertaine',e);}
           const receipt=await verifyRegistry(body.match(/FDFSIG2:[a-f0-9]+/)[0],nativeReceipt?.post);
-          localStorage.setItem(key,JSON.stringify({state:'confirmed',id:r.id,at:Date.now(),post:receipt.post}));
-          status.textContent='Signalement enregistré. Référence : '+r.id;
-          form.reset();form.elements.type.value=type;
+          const confirmed={state:'confirmed',id:r.id,at:Date.now(),post:receipt.post,copy:'pending'};
+          localStorage.setItem(key,JSON.stringify(confirmed));
+          form.reset();status.textContent='';close();
+          toast('Signalement enregistré. Votre signalement a bien été transmis à l’équipe.');
+          try{
+            await sendCopy(r,comment);
+            confirmed.copy='confirmed';
+            toast('Signalement enregistré. Une copie vous a été envoyée par message privé.');
+          }catch(e){
+            confirmed.copy='unconfirmed';
+            console.warn('[Signalements pilote] Copie MP non confirmée',e);
+            toast('Signalement enregistré. La copie par message privé n’a pas été confirmée. Ne renvoyez pas le signalement.',true);
+          }
+          try{localStorage.setItem(key,JSON.stringify(confirmed));}catch(e){console.warn('[Signalements pilote] État de la copie non conservé',e);}
         });
       }catch(err){status.textContent=err.message||'La confirmation est incertaine ; contactez le staff.';}
       finally{send.disabled=false;}
