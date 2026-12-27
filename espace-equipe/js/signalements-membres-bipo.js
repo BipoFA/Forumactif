@@ -107,7 +107,7 @@
     const safe=v=>String(v||'').replace(/\[/g,'［').replace(/\]/g,'］').replace(/[<>]/g,c=>c==='<'?'‹':'›').replace(/@/g,'＠');
     const date=new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'});
     params.set('subject','Confirmation de votre signalement');
-    params.set('message',['Bonjour Bipo,','','Votre signalement a bien été transmis à l’équipe du Forum des Forums. Voici votre copie personnelle.','','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]','[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safe(comment),'[b]Date :[/b] '+date,'[b]Référence :[/b] '+r.id,'','Merci pour votre contribution.'].join('\n'));
+    params.set('message',['Bonjour Bipo,','','Votre signalement a bien été transmis à l’équipe du Forum des Forums. Voici votre copie personnelle.','','[b]Sujet :[/b] [url=https://forum.forumactif.com/t'+r.topic+'-]'+safe(r.title)+'[/url]','[b]Motif :[/b] '+reasonLabel(r),'[b]Commentaire :[/b] '+safe(comment),'[b]Date :[/b] '+date,'','Merci pour votre contribution.'].join('\n'));
     params.set('post',f.querySelector('[name=post]').value||'Envoyer');params.set('disable_html','1');params.set('disable_smilies','1');
     const res=await fetch('/privmsg',{method:'POST',credentials:'same-origin',body:params,redirect:'follow'});
     if(!res.ok||new URL(res.url).origin!==location.origin)throw Error('Copie non confirmée.');
