@@ -29,8 +29,11 @@ async function main(){
    if(!await verified.get(u.hostname))return route.abort();
    return route.continue();
   });
-  const result=await page.goto(row.url,{waitUntil:'domcontentloaded',timeout:30000});
+  const result=await page.goto(row.url,{waitUntil:'commit',timeout:30000});
   if(!result||!result.ok()||!validDestination(row.url,page.url()))throw Error('Destination différente, inaccessible ou connexion requise.');
+  await page.locator('body').waitFor({state:'visible',timeout:15000});
+  await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});
+  await page.waitForFunction(()=>document.body&&document.body.innerText.trim().length>40,null,{timeout:10000});
   await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,2500))]));
   await page.waitForTimeout(1500);
   if(!validDestination(row.url,page.url()))throw Error('Redirection tardive : capture abandonnée.');
