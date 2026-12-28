@@ -26,14 +26,21 @@
       'VITRINE-V1:' + encode(entry) + '\nFIN-VITRINE-V1';
   }
   function confirmed(doc, topic, responseURL) {
-    const ok = /(?:Votre message a bien été entré|Votre message a bien été envoyé|Votre message a été enregistré|Votre message a bien été publié)/i.test(doc.body.textContent);
-    if (!ok) return false;
-    return Array.from(doc.querySelectorAll('a[href]')).some(a => {
+    // Réutilisation de la confirmation native des signalements V2027.
+    const success=/message (?:a été )?enregistré avec succès/i;
+    const native=doc.querySelector('#main-content');
+    const exact=success.test(doc.body?.textContent||'');
+    const legacy=/(?:Votre message a bien été entré|Votre message a bien été envoyé|Votre message a été enregistré|Votre message a bien été publié)/i.test(doc.body?.textContent||'');
+    if (!exact && !legacy) return false;
+    const link=Array.from(doc.querySelectorAll('a[href]')).some(a=>{
       try {
-        const u = new URL(a.getAttribute('href'),responseURL);
-        return u.origin===location.origin && new RegExp('^/t'+topic+'(?:p\\d+)?(?:-|$)').test(u.pathname) && /^#(?:p)?\d+$/.test(u.hash);
-      } catch { return false; }
+        const u=new URL(a.getAttribute('href'),responseURL);
+        return /voir (?:votre|le) message/i.test(a.textContent) && u.origin===location.origin &&
+          (topicURL(u.href,topic)||(/^\/viewtopic(?:\.php)?$/.test(u.pathname)&&u.searchParams.get('t')===String(topic))) && /^#(?:p)?\d+$/.test(u.hash);
+      } catch {return false;}
     });
+    // Les membres ordinaires n'ont pas accès en lecture au registre.
+    return link || (!!native && success.test(native.textContent));
   }
   function topicURL(url, topic) {
     try {
