@@ -1,6 +1,6 @@
-# Vitrine Forumactif — V2027
+# vitrine Forumactif — V2027
 
-Nouvelle Vitrine : direction artistique Olympe (maquette validée sur Xoumi).
+Nouvelle vitrine : direction artistique Olympe (maquette validée sur Xoumi).
 Branche de développement `vitrine-v2027`, sans modification de `main`.
 
 ## Arborescence
@@ -21,7 +21,7 @@ Les illustrations Olympe utilisent les trois ressources existantes du dépôt : 
 
 Source : https://xoumi.forumactif.com/h3-vitrine-forumactif-maquette-v2027
 
-Les 18 identifiants et la clé de stockage local `forumFavorites` sont conservés à l'identique. La migration reprend les informations présentes sur Xoumi (et non une fusion silencieuse avec l'ancienne Vitrine du FdF). Les données non vérifiées — destination effective après redirection, date de dernière vérification, date de remplacement de capture, adresse native lorsqu'un domaine personnalisé est utilisé — restent nulles. Le domaine personnalisé est déduit de l'adresse de visite existante, à confirmer lors de l'audit des adresses.
+Les 18 identifiants et la clé de stockage local `forumFavorites` sont conservés à l'identique. La migration reprend les informations présentes sur Xoumi (et non une fusion silencieuse avec l'ancienne vitrine du FdF). Les données non vérifiées — destination effective après redirection, date de dernière vérification, date de remplacement de capture, adresse native lorsqu'un domaine personnalisé est utilisé — restent nulles. Le domaine personnalisé est déduit de l'adresse de visite existante, à confirmer lors de l'audit des adresses.
 
 Le formulaire de signalement reste en mode maquette : aucun message n'est publié. Le gabarit HTML est nettoyé des informations de session affichées sur Xoumi.
 
@@ -34,3 +34,11 @@ Contrôles effectués : syntaxe JavaScript, JSON, 18 identifiants uniques, 15 ca
 ## Sécurité et publication
 
 Aucun workflow automatique ni déploiement n'est activé. Les trois fichiers historiques à la racine restent inchangés. Aucun jeton ni donnée privée dans ce dépôt public. Les rapports privés, brouillons et signalements devront rester dans un stockage privé distinct. La publication sur le FdF nécessitera validation préalable.
+
+## Suggestions — étape 1
+
+- `js/suggestions.js` : formulaire « Suggérer un forum », validation et simulation sans publication.
+- `REGISTRE.md` : contrat V1 du registre unique et préconditions de sécurité.
+- `tests/suggestions.test.cjs` : tests unitaires (`node tests/suggestions.test.cjs`).
+
+Le contrôle des doublons se limite au catalogue public. Les permissions natives, les doublons en attente dans le registre privé et les envois réels restent à vérifier avant toute activation.
