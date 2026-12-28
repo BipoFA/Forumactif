@@ -36,7 +36,17 @@ class Control(unittest.TestCase):
     def test_domain_change(self):
         self.assertEqual(m.probe(URL,mocked(response(302,"https://new.example.org/"),response()))["reason"],"address_changed")
     def test_path_change(self):
-        self.assertEqual(m.probe(URL,mocked(response(302,"/forum"),response()))["reason"],"address_changed")
+        self.assertEqual(m.probe(URL,mocked(response(302,"/forum"),response()))["reason"],"internal_redirect")
+    def test_internal_login(self):
+        send=mocked(response(302,"/login?redirect=%2F"),response())
+        r=m.check(URL,lambda u:m.probe(u,send),lambda _:None)
+        self.assertEqual((r["status"],r["reason"],r["attempts"],r["effectiveUrl"]),("review","login_required",1,"https://www.example.org/login"))
+    def test_external_login_still_redirect(self):
+        self.assertEqual(m.probe(URL,mocked(response(302,"https://other.example.org/login"),response()))["reason"],"address_changed")
+    def test_internal_redirect_accessible(self):
+        send=mocked(response(302,"/forum"),response())
+        r=m.check(URL,lambda u:m.probe(u,send),lambda _:None)
+        self.assertEqual(r["status"],"accessible")
     def test_http_downgrade(self):
         self.assertEqual(m.probe(URL,mocked(response(302,"http://example.org/"),response()))["reason"],"insecure_http")
     def test_redirect_loop(self):
