@@ -30,7 +30,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-28T18:53:19.596Z"
+    },
+    "forum-le-monde-de-dralas": {
+      "forumId": "forum-le-monde-de-dralas",
+      "catalogueUrl": "https://www.lemondededuralas.org/",
+      "effectiveUrl": "https://www.lemondededuralas.org/",
+      "file": "e8bfe92f34151ea9-ce286c62adf0c869525d6f4a34ad0dfd5ccfd1a3cff899519a392d309ba9e025.jpg",
+      "sha256": "ce286c62adf0c869525d6f4a34ad0dfd5ccfd1a3cff899519a392d309ba9e025",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-28T18:54:31.834Z"
     }
   },
-  "generatedAt": "2026-12-28T18:53:36.700Z"
+  "generatedAt": "2026-12-28T18:55:06.546Z"
 }
