@@ -10,7 +10,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-28T18:35:40.234Z"
+    },
+    "forum-rp-cendres": {
+      "forumId": "forum-rp-cendres",
+      "catalogueUrl": "https://www.rp-cendres.com/",
+      "effectiveUrl": "https://www.rp-cendres.com/",
+      "file": "98c4a8207fefd77b-bf26ca8d304d4cbdfd6c6c201b100db0e978b03a13e2103ccde5cbed10858edd.jpg",
+      "sha256": "bf26ca8d304d4cbdfd6c6c201b100db0e978b03a13e2103ccde5cbed10858edd",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-28T18:52:11.926Z"
     }
   },
-  "generatedAt": "2026-12-28T18:36:25.514Z"
+  "generatedAt": "2026-12-28T18:52:30.134Z"
 }
