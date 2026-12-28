@@ -23,7 +23,7 @@ function eventFrom(post) {
  const matches=[...body.matchAll(/VITRINE-V1:([A-Za-z0-9_-]{1,45000}?)\s*FIN-VITRINE-V1\b/g)];if(matches.length!==1)return null;
  let e;try{e=decode(matches[0][1]);}catch{return null;}
  if(![1,2].includes(e?.version)||e.version===2&&(e.type!=='VIT-SUG'||author!==PILOT)||!validID(e.id)||!e.id.startsWith(e.type+'-')||!e.payload||typeof e.payload!=='object')return null;
- return {entry:e,post:id,author,name:text(a.textContent,100),date:cleanDate(text(post.querySelector('.author')?.textContent,200),text(a.textContent,100)),marker:matches[0]};
+ return {entry:e,post:id,author,name:text(a.textContent,100),date:cleanDate(text(post.querySelector('.author')?.textContent,200),text(a.textContent,100)),marker:matches[0][1]};
 }
 function urlKey(value){try{const u=new URL(value);return u.hostname.toLowerCase().replace(/^www\./,'')+u.pathname.replace(/\/+$/,'').replace(/^\/forum$/i,'');}catch{return '';}}
 function cleanDate(value,name){let v=String(value||'').trim();const prefix='Par '+name;if(v.toLowerCase().startsWith(prefix.toLowerCase()))v=v.slice(prefix.length).replace(/^\s*[-·:,]?\s*/,'');return v;}
@@ -34,7 +34,8 @@ function applyEvent(s,r){
  if(p.action==='vote'&&s.open&&Object.hasOwn(opinions,p.opinion)){const v={opinion:p.opinion,comment:text(p.comment,1000),author:r,id:r.entry.id};s.votes.set(r.author,v);s.voteHistory.push(v);label='Avis : '+opinions[p.opinion];}
  if(p.action==='withdraw'&&s.open&&s.votes.has(r.author)){s.votes.delete(r.author);label='Avis retiré (historique)';}
  if(p.action==='status'&&Object.hasOwn(statuses,p.status)){if(['accepted','rejected','waiting','reserved','new'].includes(p.status))s.open=false;s.status=p.status;label='Statut : '+statuses[p.status];}
- if(label)s.events.push({id:r.entry.id,action:p.action,opinion:p.opinion,comment:text(p.comment,1000),status:p.status,author:r.author,name:r.name,date:r.date,post:r.post});
+ if(p.action==='rename'&&text(p.title,120)){s.title=text(p.title,120);label='Nom modifié : '+s.title;}
+ if(label)s.events.push({id:r.entry.id,action:p.action,opinion:p.opinion,comment:text(p.comment,1000),status:p.status,author:r.author,name:r.name,date:r.date,post:r.post,...(p.action==='rename'?{title:text(p.title,120),previousTitle:text(p.previousTitle,120)}:{})});
  return label;
 }
 function reduceEvents(rows){
@@ -72,7 +73,7 @@ function message(e){
  for(const [key,label] of Object.entries(opinions)){const n=[...dossier.votes.values()].filter(v=>v.opinion===key).length;lines.push(label+' : '+n+' ('+(dossier.votes.size?Math.round(n/dossier.votes.size*100):0)+' %)');}
  for(const v of dossier.voteHistory)lines.push(safe(v.author.name)+' · '+opinions[v.opinion]+' · '+safe(v.author.date)+(v.comment?' : '+safe(v.comment):''));
  if(dossier.historical.length){lines.push('','[b]Évaluations historiques – Excel[/b]');for(const v of dossier.historical)lines.push(safe(v.name)+' : '+safe(v.score));}
- lines.push('','[b]Historique des interventions[/b]');for(const x of dossier.events)lines.push(safe(x.date)+' · '+safe(x.name)+' · '+safe(x.action==='status'?statuses[x.status]:x.action==='vote'?opinions[x.opinion]:x.action==='open'?'Vote ouvert':x.action==='close'?'Vote clôturé':'Avis retiré'));
+ lines.push('','[b]Historique des interventions[/b]');for(const x of dossier.events)lines.push(safe(x.date)+' · '+safe(x.name)+' · '+safe(x.action==='status'?statuses[x.status]:x.action==='vote'?opinions[x.opinion]:x.action==='open'?'Vote ouvert':x.action==='close'?'Vote clôturé':x.action==='rename'?'Nom modifié : '+x.previousTitle+' → '+x.title:'Avis retiré'));
  const code=encode(e);if(code.length>45000)throw Error('Dossier trop volumineux : aucune donnée supprimée.');
  lines.push('','[size=1][color=transparent]VITRINE-V1:'+code+' FIN-VITRINE-V1[/color][/size]');
  const result=lines.join('\n');if(result.length>60000)throw Error('Dossier trop volumineux : aucune donnée supprimée.');return result;
@@ -124,11 +125,12 @@ async function publish(type,payload,expected){
    if(payload.action==='withdraw')throw Error('Un avis enregistré ne peut pas être retiré.');
    const date=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date());
    const x={id:'VIT-ACT-'+crypto.randomUUID(),action:payload.action,opinion:payload.opinion,comment:text(payload.comment,1000),status:payload.status,author:PILOT,name:text(root._userdata?.username,100)||'Bipo',date};
-   const candidate={entry:{id:x.id,payload:x},author:PILOT,name:x.name,date,post:s.record.post};
+   if(payload.action==='rename'){x.title=text(payload.title,120);x.previousTitle=s.title;if(!x.title||x.title===s.title)throw Error('Saisissez un nouveau nom de forum.');}
+    const candidate={entry:{id:x.id,payload:x},author:PILOT,name:x.name,date,post:s.record.post};
    const history=s.events.slice();if(!applyEvent(s,candidate))throw Error('Action non autorisée dans cet état.');
    // Les anciennes propositions d'un membre ne peuvent authentifier des votes du staff.
    // Le dossier de gestion est créé une seule fois sous le compte pilote, sans effacer l'entrée originale.
-   if(staffAuthor(s.record.author)){post=s.record.post;marker=s.record.marker?.match(/VITRINE-V1:([A-Za-z0-9_-]+)/)?.[1]||encode(s.record.entry);}
+   if(staffAuthor(s.record.author)){post=s.record.post;marker=s.record.marker;if(typeof marker!=='string'||!marker)throw Error('Marqueur du dossier invalide. Actualisez.');}
    e=snapshot(s,[...history,x],Math.max(s.legacyThrough,...fresh.map(r=>r.post)));
   }
   const body=message(e),prepared=await prepare(post,marker);prepared.fields.set('message',body);
@@ -169,6 +171,7 @@ function mount(container){
  function addForm(){let panel=el('form',undefined,'vg-panel'),title=el('input'),url=el('input'),reason=el('textarea');title.required=url.required=reason.required=true;title.maxLength=120;url.maxLength=300;url.type='url';reason.maxLength=1500;for(let [label,field] of [['Nom du forum *',title],['Adresse du forum *',url],['Motivation *',reason]]){let l=el('label',label);l.append(field);panel.append(l);}let submit=decorate(button('Enregistrer',()=>{},'tr-btn primary tr-shared-action tr-shared-save'),'Enregistrer','check');submit.type='submit';submit.disabled=uncertain||writing;let cancel=decorate(button('Annuler',()=>{focus=null;render();},'tr-btn tr-shared-action'),'Annuler','cancel');let actions=el('div',undefined,'tr-actions');actions.append(submit,cancel);panel.append(actions);panel.onsubmit=e=>{e.preventDefault();const p={title:text(title.value,120),url:webURL(url.value),relation:'Équipe Forumactif',reason:text(reason.value,1500),source:'internal'};if(!p.title||!p.url||!p.reason){setFeedback('Complétez les trois champs avec une adresse HTTP ou HTTPS valide.',true);return;}if(data.suggestions.some(s=>s.url===p.url)){setFeedback('Ce forum possède déjà une suggestion.',true);return;}focus=null;action('VIT-SUG',p);};return panel;}
  function result(s,v,withLabel=false){const n=[...s.votes.values()].filter(x=>x.opinion===v).length,r=el('div',undefined,'vg-result');r.dataset.vote=v;if(withLabel)r.append(el('span',({yes:'Favorables',reserved:'Réservés',no:'Défavorables'})[v]));r.append(el('strong',String(n)),el('small',(s.votes.size?Math.round(n/s.votes.size*100):0)+' %'));return r;}
  function detail(s){let p=el('section',undefined,'vg-panel'),visit=link(s.url,'Visiter le forum');visit.className='tr-btn';decorate(visit,'Visiter le forum','search');p.append(button('← Toutes les suggestions',()=>{focus=null;evaluating=false;render();}),el('h2',s.title),visit,el('p',s.author.name+' · '+s.source+' · '+cleanDate(s.author.date,s.author.name),'vg-note'),el('p',s.reason),el('p','Statut : '+statuses[s.status]+' · Vote '+(s.open?'ouvert':'fermé')));
+ const rename=button('Renommer le forum',()=>{const form=el('form',undefined,'vg-tools'),input=el('input');input.value=s.title;input.required=true;input.maxLength=120;input.setAttribute('aria-label','Nom du forum');const save=decorate(button('Enregistrer',()=>{},'tr-btn primary'),'Enregistrer','check');save.type='submit';form.append(input,save,decorate(button('Annuler',()=>{form.replaceWith(rename);},'tr-btn'),'Annuler','cancel'));form.onsubmit=e=>{e.preventDefault();const title=text(input.value,120);if(title&&title!==s.title)act(s.id,'rename',{title});};rename.replaceWith(form);input.focus();},'tr-btn');rename.disabled=writing||uncertain;p.append(rename);
  let controls=el('div',undefined,'vg-tools'),state=el('select');state.setAttribute('aria-label','Statut de la suggestion');for(const [v,label] of Object.entries(statuses)){let o=el('option',label);o.value=v;o.selected=v===s.status;state.append(o);}state.disabled=writing||uncertain;state.onchange=()=>{const next=state.value;state.value=s.status;if(next!==s.status)act(s.id,'status',{status:next});};controls.append(state,decorate(button(s.open?'Clôturer le vote':'Ouvrir le vote',()=>act(s.id,s.open?'close':'open'),'tr-btn'),s.open?'Clôturer le vote':'Ouvrir le vote',s.open?'close':'open'));p.append(controls);
  p.append(el('h3','Avis de l’équipe'));const tally=el('div',undefined,'vg-result-grid');for(const v of Object.keys(opinions))tally.append(result(s,v,true));p.append(tally);
  const lines=s.voteHistory.map(v=>{const opinion=el('span',opinions[v.opinion]);opinion.dataset.vote=v.opinion;const old=s.votes.get(v.author.author)?.id!==v.id;return [v.author.name+(old?' (ancien avis)':''),opinion,v.comment||'—',v.author.date];});
