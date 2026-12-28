@@ -23,7 +23,7 @@ Source : https://xoumi.forumactif.com/h3-vitrine-forumactif-maquette-v2027
 
 Les 18 identifiants et la clé de stockage local `forumFavorites` sont conservés à l'identique. La migration reprend les informations présentes sur Xoumi (et non une fusion silencieuse avec l'ancienne vitrine du FdF). Les données non vérifiées — destination effective après redirection, date de dernière vérification, date de remplacement de capture, adresse native lorsqu'un domaine personnalisé est utilisé — restent nulles. Le domaine personnalisé est déduit de l'adresse de visite existante, à confirmer lors de l'audit des adresses.
 
-Le formulaire de signalement reste en mode maquette : aucun message n'est publié. Le gabarit HTML est nettoyé des informations de session affichées sur Xoumi.
+Le formulaire de signalement utilise désormais le transport natif commun sur Xoumi ; celui du FdF reste désactivé. Le gabarit HTML est nettoyé des informations de session affichées sur Xoumi.
 
 ## Prévisualisation
 
@@ -37,8 +37,12 @@ Aucun workflow automatique ni déploiement n'est activé. Les trois fichiers his
 
 ## Suggestions — étape 1
 
-- `js/suggestions.js` : formulaire « Suggérer un forum », validation et simulation sans publication.
+- `js/suggestions.js` : formulaire « Suggérer un forum », validation et transmission native sur Xoumi.
 - `REGISTRE.md` : contrat V1 du registre unique et préconditions de sécurité.
 - `tests/suggestions.test.cjs` : tests unitaires (`node tests/suggestions.test.cjs`).
 
 Le contrôle des doublons se limite au catalogue public. Les permissions natives, les doublons en attente dans le registre privé et les envois réels restent à vérifier avant toute activation.
+
+## Corrections des modales et de la navigation
+
+Navigation intégrée, croix SVG et styles communs, focus discret sans contour supplémentaire. Le transport `js/registry.js` est activé uniquement sur Xoumi, avec confirmation native et refus explicite si le formulaire de réponse est inaccessible. Aucun changement de permissions ni mise en production FdF.
