@@ -173,7 +173,7 @@ if(vitrinePilot){
  root.querySelector('#sidebar').insertAdjacentHTML('beforeend','<div class="nav-group"><span class="nav-label">vitrine</span><button type="button" class="nav-item" data-page="vitrine" aria-label="Gestion de la vitrine" title="Gestion de la vitrine">'+storeIcon+'<span>Gestion de la vitrine</span></button></div>');
  root.querySelector('#workspaceFrame').insertAdjacentHTML('beforebegin','<section id="vitrinePane" class="tr-main" hidden><div class="tr-inner" id="vitrineContent"></div></section>');
 }
-function openVitrine(){if(!vitrinePilot)return;const pane=$('vitrineContent');if(window.FATeamVitrine){window.FATeamVitrine.mount(pane);return;}if(vitrineLoading)return;vitrineLoading=true;pane.textContent='Chargement de la gestion de la vitrine…';const js=document.createElement('script');js.src='https://cdn.jsdelivr.net/gh/BipoFA/Forumactif@cf78c003a3da599e680b812678866e09cbde51af/espace-equipe/js/vitrine-gestion.js';js.onload=()=>{vitrineLoading=false;if(window.FATeamVitrine){pane.textContent='';window.FATeamVitrine.mount(pane);}else pane.textContent='Module indisponible.';};js.onerror=()=>{vitrineLoading=false;pane.textContent='Impossible de charger le module. Revenez dans cet onglet pour réessayer.';js.remove();};document.head.append(js);}
+function openVitrine(){if(!vitrinePilot)return;const pane=$('vitrineContent');if(window.FATeamVitrine){window.FATeamVitrine.mount(pane);return;}if(vitrineLoading)return;vitrineLoading=true;pane.textContent='Chargement de la gestion de la vitrine…';const js=document.createElement('script');js.src='https://cdn.jsdelivr.net/gh/BipoFA/Forumactif@3740099135714400a5caeac0f518e2fc5be67457/espace-equipe/js/vitrine-gestion.js';js.onload=()=>{vitrineLoading=false;if(window.FATeamVitrine){pane.textContent='';window.FATeamVitrine.mount(pane);}else pane.textContent='Module indisponible.';};js.onerror=()=>{vitrineLoading=false;pane.textContent='Impossible de charger le module. Revenez dans cet onglet pour réessayer.';js.remove();};document.head.append(js);}
 var openArchives=installArchives(),openTrames=installTrames(),prefReturn='home';
 const sharedUI=document.createElement('style');sharedUI.textContent=`
 :host{--team-signal:#ad610c;--team-signal-bg:#c46b11;--team-vitrine:#8253b4;--team-save:#68a900;--team-save-hover:#589600}
@@ -185,8 +185,6 @@ const sharedUI=document.createElement('style');sharedUI.textContent=`
 #openSignalements .card-icon{color:var(--team-signal);background:color-mix(in srgb,var(--team-signal-bg) 15%,transparent)}
 #openVitrine .card-icon{color:var(--team-vitrine);background:color-mix(in srgb,#8253b4 15%,transparent)}
 :host([data-theme=dark]) #openVitrine .card-icon,:host([data-theme=dark]) #openSignalements .card-icon{background:color-mix(in srgb,currentColor 22%,transparent)}
-.nav-item[data-page="signalements"] svg{color:var(--team-signal)}
-.nav-item[data-page="signalements"]:hover,.nav-item[data-page="signalements"][aria-current=page]{background:color-mix(in srgb,var(--team-signal-bg) 13%,var(--panel));color:var(--team-signal)}
 #archivesPane .tr-btn.tr-compact-responsive,.sig-head .tr-btn.tr-compact-responsive{gap:8px;line-height:1.35}
 @media(max-width:620px){
  .tr-btn.tr-compact-responsive .tr-btn-label{display:none}
