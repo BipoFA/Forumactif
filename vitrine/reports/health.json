@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T19:23:33Z",
+  "generatedAt": "2026-12-28T19:27:27Z",
   "catalogueSha256": "9ba16454c45b04567d4061dc54555288593e751ac2c55bacbc4d1027d5fc332d",
-  "sourceCommit": "c31e2fa2fe25b8b55a831fbc4088b517dc857efd",
+  "sourceCommit": "75123dac950be811aa9db9a0fffeab4da7806ce0",
   "scope": "all",
   "forumCount": 16,
   "forums": {
     "forum-roncepourpre": {
       "title": "Roncepourpre",
       "catalogueUrl": "https://roncepourpre.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:14Z",
+      "checkedAt": "2026-12-28T19:27:10Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://roncepourpre.forumactif.com/",
@@ -22,7 +22,7 @@
     "forum-cloud-city-2177": {
       "title": "Cloud City 2177",
       "catalogueUrl": "https://www.cloudcity2177.com/",
-      "checkedAt": "2026-12-28T19:23:15Z",
+      "checkedAt": "2026-12-28T19:27:10Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.cloudcity2177.com/",
@@ -35,7 +35,7 @@
     "forum-pisrale": {
       "title": "PISRALE",
       "catalogueUrl": "https://pisrale.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:16Z",
+      "checkedAt": "2026-12-28T19:27:12Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://pisrale.forumactif.com/",
@@ -48,7 +48,7 @@
     "forum-nihilum": {
       "title": "NIHILUM",
       "catalogueUrl": "https://www.nihilum-rp.fr/",
-      "checkedAt": "2026-12-28T19:23:17Z",
+      "checkedAt": "2026-12-28T19:27:12Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.nihilum-rp.fr/",
@@ -61,7 +61,7 @@
     "Peek a Boo": {
       "title": "Peek a Boo",
       "catalogueUrl": "https://peekaboo-rpg.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:18Z",
+      "checkedAt": "2026-12-28T19:27:14Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://peekaboo-rpg.forumactif.com/",
@@ -74,7 +74,7 @@
     "Blank Theme": {
       "title": "Blank Theme",
       "catalogueUrl": "https://blankthemerpg.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:20Z",
+      "checkedAt": "2026-12-28T19:27:15Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://blankthemerpg.forumactif.com/",
@@ -87,7 +87,7 @@
     "Seven Golden Rings": {
       "title": "Seven Golden Rings",
       "catalogueUrl": "https://7goldenrings.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:21Z",
+      "checkedAt": "2026-12-28T19:27:16Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://7goldenrings.forumactif.com/",
@@ -100,7 +100,7 @@
     "One Piece Requiem": {
       "title": "One Piece Requiem",
       "catalogueUrl": "https://www.onepiece-requiem.net/",
-      "checkedAt": "2026-12-28T19:23:22Z",
+      "checkedAt": "2026-12-28T19:27:16Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.onepiece-requiem.net/",
@@ -113,7 +113,7 @@
     "forum-le-monde-de-dralas": {
       "title": "Le Monde de Dùralas",
       "catalogueUrl": "https://www.lemondededuralas.org/",
-      "checkedAt": "2026-12-28T19:23:23Z",
+      "checkedAt": "2026-12-28T19:27:18Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.lemondededuralas.org/",
@@ -126,7 +126,7 @@
     "forum-dixily": {
       "title": "Dixily",
       "catalogueUrl": "https://www.dixily.com/",
-      "checkedAt": "2026-12-28T19:23:24Z",
+      "checkedAt": "2026-12-28T19:27:19Z",
       "reason": "forum_unconfirmed",
       "httpStatus": 200,
       "effectiveUrl": "https://dixily.com/",
@@ -139,7 +139,7 @@
     "forum-epicode": {
       "title": "Epicode",
       "catalogueUrl": "https://www.epicode-entraide.com/",
-      "checkedAt": "2026-12-28T19:23:25Z",
+      "checkedAt": "2026-12-28T19:27:20Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.epicode-entraide.com/",
@@ -152,7 +152,7 @@
     "forum-epsilon": {
       "title": "epsilon",
       "catalogueUrl": "https://epsilon-ls.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:26Z",
+      "checkedAt": "2026-12-28T19:27:21Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://epsilon-ls.forumactif.com/",
@@ -165,7 +165,7 @@
     "forum-rp-cendres": {
       "title": "RP Cendres",
       "catalogueUrl": "https://www.rp-cendres.com/",
-      "checkedAt": "2026-12-28T19:23:27Z",
+      "checkedAt": "2026-12-28T19:27:21Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.rp-cendres.com/",
@@ -178,7 +178,7 @@
     "forum-ilukaan": {
       "title": "Ilukaan",
       "catalogueUrl": "https://ilukaan.forumactif.com/",
-      "checkedAt": "2026-12-28T19:23:28Z",
+      "checkedAt": "2026-12-28T19:27:23Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://ilukaan.forumactif.com/",
@@ -191,7 +191,7 @@
     "forum-lannuaire-de-forumactif": {
       "title": "L'annuaire de Forumactif",
       "catalogueUrl": "https://www.lesforumsdeforumactif.com/",
-      "checkedAt": "2026-12-28T19:23:29Z",
+      "checkedAt": "2026-12-28T19:27:24Z",
       "reason": "ok",
       "httpStatus": 200,
       "effectiveUrl": "https://www.lesforumsdeforumactif.com/",
@@ -204,7 +204,7 @@
     "forum-never-utopia": {
       "title": "Never Utopia",
       "catalogueUrl": "https://www.never-utopia.com/",
-      "checkedAt": "2026-12-28T19:23:31Z",
+      "checkedAt": "2026-12-28T19:27:25Z",
       "reason": "address_changed",
       "httpStatus": 200,
       "effectiveUrl": "https://camcaps.co/",
