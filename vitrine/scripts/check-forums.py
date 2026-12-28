@@ -6,16 +6,19 @@ import http.client
 import ipaddress
 import json
 import os
+import re
 import socket
 import ssl
 import time
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 SCHEMA = 1
 TIMEOUT = 8
 MAX_REDIRECTS = 5
+MAX_HTML_BYTES = 1024 * 1024
 TLS = ssl.create_default_context()
 STATUS = {"accessible", "redirect", "review", "unreachable"}
 RETRYABLE = {"dns", "timeout", "connection", "http_4xx", "http_5xx", "tls", "blocked", "unexpected_response", "redirect_limit"}
@@ -90,14 +93,126 @@ def request(url):
         conn = PinnedHTTP(host, port, address, p.scheme == "https")
         try:
             target = (p.path or "/") + (("?" + p.query) if p.query else "")
-            conn.request("GET", target, headers={"User-Agent": "Forumactif-Vitrine-Health/1.0", "Accept": "text/html,application/xhtml+xml", "Connection": "close"})
+            conn.request("GET", target, headers={"User-Agent": "Forumactif-Vitrine-Health/1.0", "Accept": "text/html,application/xhtml+xml", "Accept-Encoding": "identity", "Connection": "close"})
             response = conn.getresponse()
-            return response.status, response.getheader("Location"), response.getheader("Content-Type", "")
+            content_type = response.getheader("Content-Type", "")
+            body = b""
+            if 200 <= response.status < 300 and "html" in content_type.lower() and response.getheader("Content-Encoding", "identity").lower() == "identity":
+                # Bound both bytes and reading time; do not download assets.
+                deadline = time.monotonic() + TIMEOUT
+                chunks, remaining = [], MAX_HTML_BYTES
+                while remaining and time.monotonic() < deadline:
+                    chunk = response.read1(min(65536, remaining))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    remaining -= len(chunk)
+                body = b"".join(chunks)
+            return response.status, response.getheader("Location"), content_type, body
         except (OSError, http.client.HTTPException) as exc:
             last = exc
         finally:
             conn.close()
     raise last or OSError("No reachable address")
+
+class ForumEvidence(HTMLParser):
+    """Recognize independent platform and same-site navigation evidence."""
+    def __init__(self, url):
+        super().__init__(convert_charrefs=True)
+        self.url = url
+        self.host = destination_key(url)[1]
+        self.native_css = self.native_script = self.generator = False
+        self.parking_asset = self.refresh = False
+        self.routes = set()
+        self.numbered = set()
+        self.headings = []
+        self.snippets = []
+        self.text_length = 0
+        self.in_heading = self.in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("title", "h1"):
+            self.in_heading = True
+        if tag == "script":
+            self.in_script = True
+        if tag == "meta":
+            if (a.get("name") or "").lower() == "generator" and re.search(r"\b(?:forumactif|forumotion)\b", a.get("content") or "", re.I):
+                self.generator = True
+            if (a.get("http-equiv") or "").lower() == "refresh":
+                self.refresh = True
+        value = a.get("href") if tag in ("a", "link") else a.get("src") if tag in ("script", "iframe") else a.get("action") if tag == "form" else None
+        if not value:
+            return
+        try:
+            u = urlsplit(urljoin(self.url, value))
+            host = (u.hostname or "").lower().rstrip(".").removeprefix("www.")
+        except ValueError:
+            return
+        if u.scheme not in ("http", "https"):
+            return
+        path = u.path.lower()
+        same = host == self.host
+        if tag == "link" and same and re.fullmatch(r"/\d+-(?:ltr|rtl)\.css", path):
+            self.native_css = True
+        if tag == "script" and (host == "illiweb.com" or host.endswith(".illiweb.com")) and re.match(r"/(?:rs\d+|fa|forum)/", path):
+            self.native_script = True
+        if tag in ("script", "iframe") and any(host == h or host.endswith("." + h) for h in ("sedoparking.com", "parkingcrew.net", "bodis.com", "afternic.com", "dan.com", "domainmarket.com")):
+            self.parking_asset = True
+        if same and tag in ("a", "form"):
+            route = path.rstrip("/")
+            numbered = re.match(r"^/([ft])([0-9]+)(?:[-p/]|$)", route)
+            if numbered:
+                self.routes.add(numbered.group(1))
+                self.numbered.add(numbered.group(0))
+            elif route in ("/forum", "/login", "/register", "/memberlist", "/profile", "/search", "/groups", "/privmsg", "/post", "/faq"):
+                self.routes.add(route)
+
+    def handle_endtag(self, tag):
+        if tag in ("title", "h1"):
+            self.in_heading = False
+        if tag == "script":
+            self.in_script = False
+
+    def handle_data(self, data):
+        if self.in_heading and len(self.headings) < 30:
+            self.headings.append(data[:500])
+        if not self.in_script and self.text_length < 8000:
+            part = data[:8000-self.text_length]
+            self.snippets.append(part)
+            self.text_length += len(part)
+        if self.in_script and re.search(r"\b_userdata\s*(?:[.=]|\[)", data):
+            self.native_script = True
+
+    def classify(self):
+        heading = " ".join(self.headings).lower()
+        page_text = heading + " " + " ".join(self.snippets).lower()
+        # A domain sale mention inside an actual forum is not parking evidence.
+        platform = self.native_script or self.generator or (self.native_css and len(self.numbered) >= 3 and "/memberlist" in self.routes)
+        structure = bool(self.numbered) and (len(self.routes) >= 2 or len(self.numbered) >= 3)
+        navigation = len(self.routes) >= 3 and self.native_script and self.native_css
+        if not self.refresh and platform and (structure or navigation):
+            return "forum"
+        if self.parking_asset or re.search(r"\b(?:domain (?:name )?(?:for sale|is for sale|has expired|is parked)|(?:buy|purchase) this domain|this domain (?:is for sale|has expired|is parked)|nom de domaine (?:est )?(?:à vendre|expiré|en vente)|domaine (?:à vendre|en vente|expiré|parqué)|parked domain)\b", page_text):
+            return "domain_parked"
+        return "forum_unconfirmed"
+
+
+def page_identity(url, body):
+    if not body:
+        return "forum_unconfirmed"
+    try:
+        try:
+            html = body.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            html = body.decode("windows-1252", errors="replace")
+        parser = ForumEvidence(url)
+        parser.feed(html)
+        parser.close()
+        return parser.classify()
+    except (ValueError, AssertionError, UnicodeError):
+        return "forum_unconfirmed"
+
 
 def outcome(code, http=None, final=None, https=None, redirected=False):
     return {"reason": code, "httpStatus": http, "effectiveUrl": final, "https": https, "redirected": redirected}
@@ -115,7 +230,7 @@ def probe(url, send=request):
                 return outcome("redirect_limit", final=final, https=secure, redirected=True)
             seen.add(url)
             p, _, _ = parsed_url(url)
-            status, location, content_type = send(url)
+            status, location, content_type, body = send(url)
             final, secure = safe_display(url), p.scheme == "https"
             if status in (301, 302, 303, 307, 308):
                 if not location:
@@ -135,11 +250,19 @@ def probe(url, send=request):
             if not secure:
                 return outcome("insecure_http", status, final, secure, redirected)
             a, b = destination_key(original), destination_key(url)
-            # HTTPS upgrades and www/slash canonicalization are not warnings.
-            if a[1] != b[1]:
-                return outcome("address_changed", status, final, secure, redirected)
-            if redirected and b[2].lower() in ("/login", "/connexion", "/signin", "/sign-in"):
+            # HTTPS upgrades and www/slash canonicalization are not warnings,
+            # but a 200 HTML response alone is never proof of a forum.
+            identity = page_identity(url, body)
+            if identity == "domain_parked":
+                return outcome(identity, status, final, secure, redirected)
+            if a[1] == b[1] and b[2].lower() in ("/login", "/connexion", "/signin", "/sign-in"):
                 return outcome("login_required", status, final, secure, redirected)
+            if a[1] != b[1]:
+                # A cross-domain redirect is still a change to investigate,
+                # regardless of whether its destination can be identified.
+                return outcome("address_changed", status, final, secure, redirected)
+            if identity != "forum":
+                return outcome(identity, status, final, secure, redirected)
             if a[2] != b[2]:
                 return outcome("internal_redirect", status, final, secure, redirected)
             return outcome("ok", status, final, secure, redirected)
