@@ -93,3 +93,12 @@ body.v-a11y-contrast :is(#report,#v-suggest) :is(input,textarea,select):focus-vi
 /* Harmonisation actions fiche */
 #catalogue .card-footer .primary{color:#dfbb83}
 body.v-a11y-contrast #catalogue .card-footer .primary{color:#fff}
+
+/* Recette responsive — le panneau ne doit jamais dépasser la fenêtre. */
+#v-a11y-panel{box-sizing:border-box;max-height:calc(100dvh - var(--v-head-h,47px) - 22px)}
+@media(max-width:850px){#v-a11y-panel{left:12px;right:12px;width:auto;max-width:365px;margin-left:auto;max-height:calc(100dvh - var(--v-head-h,87px) - 22px)}}
+#v-a11y-panel .a11y-content{flex:1 1 auto;min-height:0;overflow-y:auto}
+#v-a11y-panel > :is(header,footer){flex-shrink:0}
+/* Un indicateur visible pour les parcours au clavier. */
+:is(.top,#catalogue,.hero,.v-footer) :is(a,button,input,select):focus-visible{outline:2px solid #f1d49a;outline-offset:3px}
+body.v-a11y-contrast :is(.top,#catalogue,.hero,.v-footer) :is(a,button,input,select):focus-visible{outline-color:#ffdf91}
