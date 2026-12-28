@@ -461,7 +461,7 @@ function mount(container){
    status.dataset.kind=copied?'success':'error';status.textContent=copied?'Catalogue copié dans le presse-papiers.':'Copie automatique indisponible. Sélectionnez le code et copiez-le manuellement.';
    if(!copied){field.focus();field.select();}
   },'tr-btn primary'),'Copier le catalogue','copy');
-  actions.append(git,copy);dialog.append(header,el('p',output.forums.length+' forum(s) · '+pending+' modification(s) à synchroniser. Aucun push effectué.','vg-note'),field,actions,status);box.append(dialog);
+  actions.append(copy,git);dialog.append(header,el('p',output.forums.length+' forum(s) · '+pending+' modification(s) à synchroniser. Aucun push effectué.','vg-note'),field,actions,status);box.append(dialog);
   dialog.addEventListener('close',()=>{dialog.remove();body.querySelector('button[aria-label="Générer le catalogue"]')?.focus();},{once:true});dialog.showModal();copy.focus();
  }
  async function exportCatalogue(){
