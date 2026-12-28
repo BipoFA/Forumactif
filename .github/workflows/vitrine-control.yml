@@ -1,0 +1,40 @@
+name: Vitrine - contrôle des forums
+on:
+  workflow_dispatch:
+    inputs:
+      forum_id:
+        description: 'ID public du forum (vide = tous les forums)'
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: vitrine-control
+  cancel-in-progress: false
+jobs:
+  control:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Lire la branche Olympe
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: vitrine-v2027
+          path: olympe
+      - name: Tester et contrôler
+        env:
+          FORUM_ID: ${{ inputs.forum_id || '' }}
+        run: |
+          cd olympe
+          python3 -m unittest discover -s vitrine/tests -p 'test_check_forums.py'
+          python3 vitrine/scripts/check-forums.py --catalogue vitrine/data/forums.json --reports vitrine/reports --source-commit "$(git rev-parse HEAD)" --forum-id "$FORUM_ID"
+      - name: Publier uniquement les rapports de contrôle
+        run: |
+          cd olympe
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- vitrine/reports/health.json vitrine/reports/history.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Vitrine : actualiser les rapports de contrôle'
+          git push origin HEAD:refs/heads/vitrine-v2027
