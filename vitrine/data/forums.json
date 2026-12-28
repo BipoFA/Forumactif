@@ -27,31 +27,6 @@
       "lastCaptureUpdate": null
     },
     {
-      "category": "Informatique",
-      "categoryLabel": "Informatique et Internet",
-      "date": "2026-08-10",
-      "description": "Le forum irrésistible qui te retourne la tête.",
-      "fav": false,
-      "id": "forum-mondalenver",
-      "image": "https://i.servimg.com/u/f38/11/01/36/00/image709.png",
-      "links": [
-        {
-          "href": "https://mondalenver.forumactif.com/",
-          "kind": "forum-link",
-          "title": "Visiter le forum"
-        }
-      ],
-      "recommended": "",
-      "title": "mondalenver",
-      "status": "published",
-      "nativeUrl": "https://mondalenver.forumactif.com/",
-      "customDomain": null,
-      "destinationUrl": "https://mondalenver.forumactif.com/",
-      "effectiveUrl": null,
-      "lastAddressCheck": null,
-      "lastCaptureUpdate": null
-    },
-    {
       "category": "Rpg",
       "categoryLabel": "Forums RPG",
       "date": "2026-08-10",
@@ -417,31 +392,6 @@
       "lastCaptureUpdate": null
     },
     {
-      "category": "Rpg",
-      "categoryLabel": "Forums RPG",
-      "date": "2025-10-07",
-      "description": "Astrebrume, un monde étrange où quelques cités survivent au milieu d'un océan de brume aux propriétés paranormales.",
-      "fav": false,
-      "id": "forum-astrebrume",
-      "image": "https://i.servimg.com/u/f38/11/01/36/00/image565.png",
-      "links": [
-        {
-          "href": "https://www.astrebrume.com/",
-          "kind": "forum-link",
-          "title": "Visiter le forum"
-        }
-      ],
-      "recommended": "",
-      "title": "Astrebrume",
-      "status": "published",
-      "nativeUrl": null,
-      "customDomain": "www.astrebrume.com",
-      "destinationUrl": "https://www.astrebrume.com/",
-      "effectiveUrl": null,
-      "lastAddressCheck": null,
-      "lastCaptureUpdate": null
-    },
-    {
       "category": "Informatique",
       "categoryLabel": "Informatique et Internet",
       "date": "2025-08-07",
@@ -499,7 +449,7 @@
       "recommended": "",
       "title": "Never Utopia",
       "status": "published",
-      "nativeUrl": null,
+      "nativeUrl": "https://never-utopia.actifforum.com/",
       "customDomain": "www.never-utopia.com",
       "destinationUrl": "https://www.never-utopia.com/",
       "effectiveUrl": null,
