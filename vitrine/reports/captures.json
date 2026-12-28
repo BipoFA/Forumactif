@@ -20,7 +20,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-28T18:52:11.926Z"
+    },
+    "Peek a Boo": {
+      "forumId": "Peek a Boo",
+      "catalogueUrl": "https://peekaboo-rpg.forumactif.com/",
+      "effectiveUrl": "https://peekaboo-rpg.forumactif.com/",
+      "file": "34eeb3bb1bfce202-0b2455045f4c045af9a02859cf10affd41c11e24c1f5415b41c63b233fe2b4ab.jpg",
+      "sha256": "0b2455045f4c045af9a02859cf10affd41c11e24c1f5415b41c63b233fe2b4ab",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-28T18:53:19.596Z"
     }
   },
-  "generatedAt": "2026-12-28T18:52:30.134Z"
+  "generatedAt": "2026-12-28T18:53:36.700Z"
 }
