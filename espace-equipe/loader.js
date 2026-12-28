@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', ['js/espace-equipe.js','js/suggestions-statistiques.js'].includes(path) ? '20261228-vitrine-v38' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
+    url.searchParams.set('v', ['js/espace-equipe.js','js/suggestions-statistiques.js'].includes(path) ? '20261228-vitrine-v39' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
@@ -380,7 +380,7 @@ if(!boot()&&document.readyState==='loading'){
             if(!found)continue;content.dataset.vitrineReadable='1';
             if(e.version===2)continue;
             const p=e.payload,fields=e.type==='VIT-SUG'?[['Adresse',p.url],['Lien avec le forum',p.relation],['Motivation',p.reason]]:e.type==='VIT-SIG'?[['Motif',p.motif],['Commentaire',p.comment],['Adresse',p.url]]:[['Action',({open:'Vote ouvert',close:'Vote clôturé',vote:'Avis enregistré',withdraw:'Ancien avis retiré',status:'Statut modifié'})[p.action]],['Avis',({yes:'Favorable',reserved:'Réservé',no:'Défavorable'})[p.opinion]],['Commentaire',p.comment],['Statut',({new:'Nouvelle',study:'En cours d’étude',waiting:'En attente',accepted:'Retenue',rejected:'Non retenue',reserved:'Réservée'})[p.status]]];
-            const block=document.createElement('div');block.className='fdf-vitrine-readable';for(const [label,value] of fields){if(typeof value!=='string'||!value.trim())continue;const line=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+' : ';line.append(strong,document.createTextNode(value));block.append(line);}content.append(block);
+            const normalizeReadable=value=>String(value).normalize('NFC').replace(/\s+/gu,' ').replace(/\s*:\s*/g,':').trim();const visible=normalizeReadable(content.textContent.replace(matches[0][0],''));const block=document.createElement('div');block.className='fdf-vitrine-readable';for(const [label,value] of fields){if(typeof value!=='string'||!value.trim()||visible.includes(normalizeReadable(label+' : '+value)))continue;const line=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+' : ';line.append(strong,document.createTextNode(value));block.append(line);}if(block.childElementCount)content.append(block);
           }catch(_){}
         }
       }
