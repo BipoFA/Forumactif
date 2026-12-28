@@ -1,0 +1,62 @@
+name: Vitrine - générer une capture
+on:
+  workflow_dispatch:
+    inputs:
+      forum_id:
+        description: 'Identifiant public du forum à capturer'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: vitrine-control
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: vitrine-v2027
+          persist-credentials: false
+      - name: Tester le moteur
+        run: node --test vitrine/tests/capture-forum.test.cjs
+      - name: Installer Playwright et Chromium
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Générer une capture publique
+        env:
+          FORUM_ID: ${{ inputs.forum_id }}
+        run: node vitrine/scripts/capture-forum.cjs vitrine/data/forums.json vitrine/reports/health.json "$FORUM_ID" "$RUNNER_TEMP/capture"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capture-candidate
+          path: ${{ runner.temp }}/capture/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: vitrine-v2027
+      - uses: actions/download-artifact@v4
+        with:
+          name: capture-candidate
+          path: ${{ runner.temp }}/capture
+      - name: Vérifier et stocker la proposition
+        run: |
+          node vitrine/scripts/publish-capture.cjs vitrine/data/forums.json vitrine/reports/captures.json vitrine/assets/captures "$RUNNER_TEMP/capture"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- vitrine/reports/captures.json vitrine/assets/captures/
+          git diff --cached --quiet && exit 0
+          git commit -m 'Vitrine : ajouter une proposition de capture'
+          git push origin HEAD:refs/heads/vitrine-v2027
