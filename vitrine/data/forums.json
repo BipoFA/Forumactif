@@ -266,7 +266,7 @@
       "image": "https://i.servimg.com/u/f38/11/01/36/00/image560.png",
       "links": [
         {
-          "href": "https://www.dixily.com/",
+          "href": "https://dixily.forumactif.com/",
           "kind": "forum-link",
           "title": "Visiter le forum"
         },
@@ -284,9 +284,9 @@
       "recommended": "",
       "title": "Dixily",
       "status": "published",
-      "nativeUrl": null,
+      "nativeUrl": "https://dixily.forumactif.com/",
       "customDomain": "www.dixily.com",
-      "destinationUrl": "https://www.dixily.com/",
+      "destinationUrl": "https://dixily.forumactif.com/",
       "effectiveUrl": null,
       "lastAddressCheck": null,
       "lastCaptureUpdate": null
@@ -431,7 +431,7 @@
       "image": "https://i.servimg.com/u/f38/11/01/36/00/image568.png",
       "links": [
         {
-          "href": "https://www.never-utopia.com/",
+          "href": "https://never-utopia.actifforum.com/",
           "kind": "forum-link",
           "title": "Visiter le forum"
         },
@@ -451,7 +451,7 @@
       "status": "published",
       "nativeUrl": "https://never-utopia.actifforum.com/",
       "customDomain": "www.never-utopia.com",
-      "destinationUrl": "https://www.never-utopia.com/",
+      "destinationUrl": "https://never-utopia.actifforum.com/",
       "effectiveUrl": null,
       "lastAddressCheck": null,
       "lastCaptureUpdate": null
