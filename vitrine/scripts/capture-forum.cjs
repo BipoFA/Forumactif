@@ -5,6 +5,21 @@ function safeURL(value){try{const u=new URL(value);if(!['http:','https:'].includ
 const hostKey=u=>u.hostname.toLowerCase().replace(/^www\./,'');
 const loginPath=u=>/^\/(login|connexion|sign-in|signin)(\/|$)/i.test(u.pathname);
 function candidateURL(value){const u=safeURL(value);return u?u.origin+u.pathname:'';}
+function captureRequest(catalogue,input){
+ if(!catalogue||catalogue.schemaVersion!==1||!Array.isArray(catalogue.forums))throw Error('Catalogue invalide.');
+ if(typeof input!=='string'||input.length>2048||!input.trim())throw Error('Renseignez le code ou l’identifiant du forum.');
+ const raw=input.trim();if(!raw.startsWith('{')){if(raw.length>120||/[<>\x00-\x1f\x7f]/.test(raw))throw Error('Identifiant invalide.');const matches=catalogue.forums.filter(f=>f.id===raw&&f.status==='published');if(matches.length!==1)throw Error('Forum non publié ou identifiant inconnu.');return {id:raw,draft:false,catalogue:{schemaVersion:1,forums:matches}};}
+ let spec;try{spec=JSON.parse(raw);}catch{throw Error('Code de préparation invalide.');}
+ if(!spec||Object.keys(spec).sort().join(',')!=='id,url'||typeof spec.id!=='string'||!spec.id.trim()||spec.id.length>120||/[<>\x00-\x1f\x7f]/.test(spec.id)||typeof spec.url!=='string'||spec.url.length>600||/[\s\\]/.test(spec.url))throw Error('Code de préparation invalide.');
+ const u=safeURL(spec.url);if(!u||u.protocol!=='https:'||new URL(spec.url).hash||u.search||loginPath(u))throw Error('Adresse publique HTTPS sans paramètres ni connexion requise.');
+ const key=x=>{const y=safeURL(x);return y?hostKey(y)+y.pathname.replace(/\/+$/,'').replace(/^\/forum$/i,''):'';};
+ if(catalogue.forums.some(f=>f.id===spec.id||f.links?.some(l=>l.kind==='forum-link'&&key(l.href)===key(u.href))))throw Error('Le forum figure déjà au catalogue publié. Utilisez son identifiant seul.');
+ return {id:spec.id,draft:true,catalogue:{schemaVersion:1,forums:[{id:spec.id,title:'Préparation de capture',status:'published',links:[{kind:'forum-link',href:u.href}]}]}};
+}
+function stage(cataloguePath,input,outDir){
+ if(!outDir)throw Error('Répertoire temporaire manquant.');const request=captureRequest(JSON.parse(fs.readFileSync(cataloguePath,'utf8')),input);
+ fs.mkdirSync(outDir,{recursive:true});fs.writeFileSync(path.join(outDir,'catalogue.json'),JSON.stringify(request.catalogue));fs.writeFileSync(path.join(outDir,'id.txt'),request.id+'\n');if(request.draft)fs.writeFileSync(path.join(outDir,'draft.flag'),'1');else fs.rmSync(path.join(outDir,'draft.flag'),{force:true});
+}
 function eligible(catalogue,health,id){if(!id||typeof id!=='string')throw Error('Indiquez un identifiant public.');const matches=catalogue.forums.filter(f=>f.id===id&&f.status==='published');if(matches.length!==1)throw Error('Forum non publié ou identifiant inconnu.');const f=matches[0],links=f.links.filter(l=>l.kind==='forum-link'),u=links.length===1?safeURL(links[0].href):null;if(!u||u.protocol!=='https:')throw Error('Adresse HTTPS de catalogue invalide.');const h=health.forums[id];if(!Object.hasOwn(health.forums,id)||!h||h.status!=='accessible'||candidateURL(h.catalogueUrl)!==candidateURL(u.href)||!Number.isFinite(Date.parse(h.checkedAt))||Date.now()-Date.parse(h.checkedAt)>8*86400000)throw Error('Contrôle technique accessible et récent requis. Actualisez le contrôle du forum avant la capture.');return {id,url:u.href};}
 const block=new net.BlockList();for(const [ip,bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',3]])block.addSubnet(ip,bits,'ipv4');
 const ipv6Blocked=new net.BlockList();for(const [ip,bits] of [['2001:db8::',32],['2001::',32],['2002::',16]])ipv6Blocked.addSubnet(ip,bits,'ipv6');
@@ -72,5 +87,5 @@ async function main(){
   console.log('Capture candidate créée : '+WIDTH+' × '+HEIGHT+' px ; ressources chargées : '+loadedAssets+', échecs : '+failedAssets+'.');
  }finally{await browser.close();}
 }
-if(require.main===module)main().catch(e=>{console.error(e.message);process.exit(1);});
-module.exports={eligible,publicIP,validDestination,imageName,candidateURL};
+if(require.main===module){if(process.argv[2]==='--stage'){try{stage(...process.argv.slice(3));}catch(e){console.error(e.message);process.exit(1);}}else main().catch(e=>{console.error(e.message);process.exit(1);});}
+module.exports={eligible,publicIP,validDestination,imageName,candidateURL,captureRequest};
