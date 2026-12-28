@@ -185,7 +185,7 @@ function memberNode(name,id){
 }
 function quickPM(){
  if(window.FDFQuickPMFromSignalement)return Promise.resolve(window.FDFQuickPMFromSignalement);
- if(!quickPMLoading)quickPMLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://bipofa.github.io/Forumactif/espace-equipe/js/moderation-messages.js?v=20261227-equipe-v1';script.onload=()=>window.FDFQuickPMFromSignalement?resolve(window.FDFQuickPMFromSignalement):reject(Error('Module de MP rapide indisponible.'));script.onerror=()=>{script.remove();reject(Error('Impossible de charger le MP rapide.'));};document.head.append(script);}).finally(()=>{quickPMLoading=null;});
+ if(!quickPMLoading)quickPMLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/gh/BipoFA/Forumactif@d0f8b18bf2df7c33c98327754aba34d9e080e86a/espace-equipe/js/moderation-messages.js';script.onload=()=>window.FDFQuickPMFromSignalement?resolve(window.FDFQuickPMFromSignalement):reject(Error('Module de MP rapide indisponible.'));script.onerror=()=>{script.remove();reject(Error('Impossible de charger le MP rapide.'));};document.head.append(script);}).finally(()=>{quickPMLoading=null;});
  return quickPMLoading;
 }
 const ui=Object.freeze({vitrineDescription,member:memberNode,rememberMember,quickPM,
