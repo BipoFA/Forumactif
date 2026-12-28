@@ -17,3 +17,8 @@ Transport à concevoir : marqueur de version + charge JSON UTF-8 encodée en bas
 
 ## Tests
 `node tests/suggestions.test.cjs` : validation, URL, doublons connus, contrat V1. La simulation ne fait aucun POST et ne conserve ni ne transmet le texte de la suggestion. Le registre n'a pas été modifié.
+
+## Interface définitive — transmission native
+
+Les deux modales ont leur libellé définitif. Le transport commun `js/registry.js` ouvre le formulaire de réponse natif et ne transmet que ses champs d'authentification nécessaires, le message versionné et le bouton de publication. Il ne contourne pas les permissions. Aucun succès sans confirmation native positive et lien vers le message du sujet attendu. Les résultats incertains ne sont pas renvoyés automatiquement ; les doublons d'une même charge sont bloqués pendant la session de page.
+Le transport est autorisé sur Xoumi seulement ; le FdF reste désactivé jusqu'à la validation des droits pour les membres ordinaires. Aucun changement de permission.
