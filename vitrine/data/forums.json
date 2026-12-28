@@ -1,4 +1,510 @@
 {
   "schemaVersion": 1,
-  "forums": []
+  "forums": [
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2026-08-10",
+      "description": "Lors d'une ère glaciaire dans un futur alternatif, les vampires prennent le pouvoir. Après une guerre meurtrière, un traité est signé : le Caliçat. Mais sur les terres de Roncepourpre, la révolte gronde.",
+      "fav": true,
+      "id": "forum-roncepourpre",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image707.png",
+      "links": [
+        {
+          "href": "https://roncepourpre.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "Bipo",
+      "title": "Roncepourpre",
+      "status": "published",
+      "nativeUrl": "https://roncepourpre.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://roncepourpre.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2026-08-10",
+      "description": "Le forum irrésistible qui te retourne la tête.",
+      "fav": false,
+      "id": "forum-mondalenver",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image709.png",
+      "links": [
+        {
+          "href": "https://mondalenver.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "mondalenver",
+      "status": "published",
+      "nativeUrl": "https://mondalenver.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://mondalenver.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2026-08-10",
+      "description": "Forum RPG inspiré des univers de Cyberpunk, Nier: automata et Detroit: become human. Venez forger votre destin à Cloud City ! Interdit au -18 ans.",
+      "fav": false,
+      "id": "forum-cloud-city-2177",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image708.png",
+      "links": [
+        {
+          "href": "https://www.cloudcity2177.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "Cloud City 2177",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.cloudcity2177.com",
+      "destinationUrl": "https://www.cloudcity2177.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2026-08-10",
+      "description": "Venez retrouver du libre service divers en graphisme (avatars, icons, gifs, etc… ) ou codage (fiche rp, signatures, templates, etc… ) et ce sans inscription avec commande possible.",
+      "fav": false,
+      "id": "forum-pisrale",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image705.png",
+      "links": [
+        {
+          "href": "https://pisrale.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "PISRALE",
+      "status": "published",
+      "nativeUrl": "https://pisrale.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://pisrale.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2026-08-10",
+      "description": "Forum Roleplay Cyberpunk / Sci-Fi plongeant ses utilisateurs dans un univers sombre et futuriste où se mêlent technologie et horreurs cosmiques.",
+      "fav": false,
+      "id": "forum-nihilum",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image704.png",
+      "links": [
+        {
+          "href": "https://www.nihilum-rp.fr/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "NIHILUM",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.nihilum-rp.fr",
+      "destinationUrl": "https://www.nihilum-rp.fr/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-10-07",
+      "description": "La vie après la mort : découvrez un monde haut-en-couleur où l'ennui n'existe plus.",
+      "fav": false,
+      "id": "Peek a Boo",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image667.png",
+      "links": [
+        {
+          "href": "https://peekaboo-rpg.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/t412299-",
+          "kind": "forum-link-interview",
+          "title": "Lire l'interview"
+        },
+        {
+          "href": "https://forum.forumactif.com/u148499",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "Peek a Boo",
+      "status": "published",
+      "nativeUrl": "https://peekaboo-rpg.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://peekaboo-rpg.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2025-10-07",
+      "description": "Thème en libre-service pour Forumactif.",
+      "fav": false,
+      "id": "Blank Theme",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image542.png",
+      "links": [
+        {
+          "href": "https://blankthemerpg.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/u167753",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "Blank Theme",
+      "status": "published",
+      "nativeUrl": "https://blankthemerpg.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://blankthemerpg.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-10-07",
+      "description": "Forum rpg dark fantasy inspiré des jeux fromsoftware.",
+      "fav": false,
+      "id": "Seven Golden Rings",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image541.png",
+      "links": [
+        {
+          "href": "https://7goldenrings.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "Seven Golden Rings",
+      "status": "published",
+      "nativeUrl": "https://7goldenrings.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://7goldenrings.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2024-03-07",
+      "description": "One Piece Requiem, forum de jeu de rôle basé sur le monde de One Piece cent ans après. Créez votre personnage et redécouvrez l'univers de vos héros.",
+      "fav": false,
+      "id": "One Piece Requiem",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image544.png",
+      "links": [
+        {
+          "href": "https://www.onepiece-requiem.net/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/t409920-",
+          "kind": "forum-link-interview",
+          "title": "Lire l'interview"
+        },
+        {
+          "href": "https://forum.forumactif.com/u156850",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "One Piece Requiem",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.onepiece-requiem.net",
+      "destinationUrl": "https://www.onepiece-requiem.net/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-07-29",
+      "description": "Dùralas est un forum RPG dans un monde fantastique. Vous avez le choix d'incarner 13 races différentes, et vous évoluez à l'aide de vitalité, vitesse, dégâts et d'expérience. Rejoignez nous !",
+      "fav": false,
+      "id": "forum-le-monde-de-dralas",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image548.png",
+      "links": [
+        {
+          "href": "https://www.lemondededuralas.org/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/u58021",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "Le Monde de Dùralas",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.lemondededuralas.org",
+      "destinationUrl": "https://www.lemondededuralas.org/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Art",
+      "categoryLabel": "Art, culture et loisirs",
+      "date": "2023-10-28",
+      "description": "Forum littéraire qui connecte auteur·rices, écrivain·es, lecteur·rices et auto-édité·es. Publication d'écrits, partage de lectures et échange avec d'autres.",
+      "fav": false,
+      "id": "forum-dixily",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image560.png",
+      "links": [
+        {
+          "href": "https://www.dixily.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/t409368-forumactif-mag-n14-a-vous-les-webmasters",
+          "kind": "forum-link-interview",
+          "title": "Lire l'interview"
+        },
+        {
+          "href": "https://forum.forumactif.com/u166192",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "Dixily",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.dixily.com",
+      "destinationUrl": "https://www.dixily.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2025-08-07",
+      "description": "Forum d'entraide et de libres services en codage et graphisme. Service de commandes et aides aux forums offert. Tutoriels, astuces, entraide et cours sont à votre disposition. HTML, CSS, Templates FA ...",
+      "fav": false,
+      "id": "forum-epicode",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image561.png",
+      "links": [
+        {
+          "href": "https://www.epicode-entraide.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "Epicode",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.epicode-entraide.com",
+      "destinationUrl": "https://www.epicode-entraide.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2025-08-07",
+      "description": "Forum de libre-service de code.",
+      "fav": false,
+      "id": "forum-epsilon",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image562.png",
+      "links": [
+        {
+          "href": "https://epsilon-ls.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "epsilon",
+      "status": "published",
+      "nativeUrl": "https://epsilon-ls.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://epsilon-ls.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-08-07",
+      "description": "Forum rpg fantasy  Cendres - Forum RPG Fantasy.",
+      "fav": false,
+      "id": "forum-rp-cendres",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image563.png",
+      "links": [
+        {
+          "href": "https://www.rp-cendres.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "RP Cendres",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.rp-cendres.com",
+      "destinationUrl": "https://www.rp-cendres.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-10-07",
+      "description": "Forum RPG multifandom inspiré de l'univers d'Harry Potter. Venez incarner votre personnage préféré au sein d'une école sorcière de Nouvelle-Ecosse.",
+      "fav": false,
+      "id": "forum-ilukaan",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image564.png",
+      "links": [
+        {
+          "href": "https://ilukaan.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "Ilukaan",
+      "status": "published",
+      "nativeUrl": "https://ilukaan.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://ilukaan.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2025-10-07",
+      "description": "Astrebrume, un monde étrange où quelques cités survivent au milieu d'un océan de brume aux propriétés paranormales.",
+      "fav": false,
+      "id": "forum-astrebrume",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image565.png",
+      "links": [
+        {
+          "href": "https://www.astrebrume.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "",
+      "title": "Astrebrume",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.astrebrume.com",
+      "destinationUrl": "https://www.astrebrume.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2025-08-07",
+      "description": "Vous cherchez à faire connaitre votre forum ? L'Annuaire des forums vous prodigue des conseils, astuces, et mets à votre disposition de nombreux services pour donner à votre forum toutes les chances de réussir.",
+      "fav": false,
+      "id": "forum-lannuaire-de-forumactif",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image566.png",
+      "links": [
+        {
+          "href": "https://www.lesforumsdeforumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/u108944",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "L'annuaire de Forumactif",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.lesforumsdeforumactif.com",
+      "destinationUrl": "https://www.lesforumsdeforumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2011-06-15",
+      "description": "Forum proposant des tutoriels, astuces, libres services et commandes dans les domaines de l'infographie amateur, de l'intégration web (HTML et CSS) et du RPG.",
+      "fav": false,
+      "id": "forum-never-utopia",
+      "image": "https://i.servimg.com/u/f38/11/01/36/00/image568.png",
+      "links": [
+        {
+          "href": "https://www.never-utopia.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/t306796-forumactif-mag-n9-interview-de-sparrow-style-le-secret-de-sa-reussite",
+          "kind": "forum-link-interview",
+          "title": "Lire l'interview"
+        },
+        {
+          "href": "https://forum.forumactif.com/u33724",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "",
+      "title": "Never Utopia",
+      "status": "published",
+      "nativeUrl": null,
+      "customDomain": "www.never-utopia.com",
+      "destinationUrl": "https://www.never-utopia.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    }
+  ]
 }
