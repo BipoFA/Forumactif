@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', path==='js/espace-equipe.js' ? '20261228-ui-v3' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
+    url.searchParams.set('v', path==='js/espace-equipe.js' ? '20261228-ui-v4' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
@@ -362,6 +362,28 @@ if(!boot()&&document.readyState==='loading'){
       await script('config.js');
       cfg = window.FATeamConfig;
       setupPreferences();
+      // Registre de la vitrine : présentation locale, aucun changement des messages.
+      if(location.hostname==='forum.forumactif.com'&&window.top===window&&/^\/t401522(?:p\d+)?(?:-|$)/.test(location.pathname)){
+        for(const content of document.querySelectorAll('.post[id^="p"] .content')){
+          if(content.dataset.vitrineReadable)continue;
+          const matches=[...content.textContent.matchAll(/VITRINE-V1:([A-Za-z0-9_-]{1,45000}?)\s*FIN-VITRINE-V1\b/g)];
+          if(matches.length!==1)continue;
+          try{
+            let raw=matches[0][1].replace(/-/g,'+').replace(/_/g,'/');
+            const e=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
+            if(![1,2].includes(e?.version)||!['VIT-SUG','VIT-SIG','VIT-ACT'].includes(e.type)||!e.payload||typeof e.payload!=='object')continue;
+            const walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT);let node,found=false;
+            while((node=walker.nextNode())){
+              const m=node.textContent.match(/VITRINE-V1:([A-Za-z0-9_-]{1,45000}?)\s*FIN-VITRINE-V1\b/);if(!m||m[1]!==matches[0][1])continue;
+              const tail=node.splitText(m.index);tail.splitText(m[0].length);const hidden=document.createElement('span');hidden.hidden=true;hidden.style.display='none';tail.before(hidden);hidden.append(tail);found=true;break;
+            }
+            if(!found)continue;content.dataset.vitrineReadable='1';
+            if(e.version===2)continue;
+            const p=e.payload,fields=e.type==='VIT-SUG'?[['Adresse',p.url],['Lien avec le forum',p.relation],['Motivation',p.reason]]:e.type==='VIT-SIG'?[['Motif',p.motif],['Commentaire',p.comment],['Adresse',p.url]]:[['Action',({open:'Vote ouvert',close:'Vote clôturé',vote:'Avis enregistré',withdraw:'Ancien avis retiré',status:'Statut modifié'})[p.action]],['Avis',({yes:'Favorable',reserved:'Réservé',no:'Défavorable'})[p.opinion]],['Commentaire',p.comment],['Statut',({new:'Nouvelle',study:'En cours d’étude',waiting:'En attente',accepted:'Retenue',rejected:'Non retenue',reserved:'Réservée'})[p.status]]];
+            const block=document.createElement('div');block.className='fdf-vitrine-readable';for(const [label,value] of fields){if(typeof value!=='string'||!value.trim())continue;const line=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+' : ';line.append(strong,document.createTextNode(value));block.append(line);}content.append(block);
+          }catch(_){}
+        }
+      }
       const protectedTopic=window.FATeamProtect?.isProtected(window.FATeamProtect.pathId(location.pathname));
       if(protectedTopic){
         // Le registre continue à être lu et modifié uniquement via les outils dédiés.
