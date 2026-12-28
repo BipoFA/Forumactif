@@ -65,6 +65,46 @@ class Control(unittest.TestCase):
     def test_external_forum_links_are_not_evidence(self):
         body=FORUM_HTML.replace(b'href="/', b'href="https://other.example.net/')
         self.assertEqual(m.probe(URL,mocked(response(body=body)))["reason"],"forum_unconfirmed")
+    def test_dual_check_deduplicates_public_domain(self):
+        c=catalogue();c["forums"][0].update(nativeUrl="https://native.example.net/",customDomain="www.example.org")
+        calls=[]
+        def checker(url):
+            calls.append(url)
+            return result("ok") if "native" in url else {**result("blocked"),"reason":"domain_parked","httpStatus":200}
+        h,e=m.build(c,{},{}, "hash","commit",checker,lambda:"date",selected="f1")
+        self.assertEqual(calls,[URL,"https://native.example.net/"])
+        f=h["forums"]["f1"]
+        self.assertEqual(f["status"],"review")
+        self.assertEqual(f["addresses"]["native"]["status"],"accessible")
+        self.assertEqual(f["addresses"]["custom"]["reason"],"domain_parked")
+        self.assertEqual(len(e["events"]),1)
+    def test_dual_distinct_public_and_secondary_history(self):
+        c=catalogue();c["forums"][0].update(nativeUrl="https://native.example.net/",customDomain="custom.example.net")
+        calls=[]
+        def checker(url):
+            calls.append(url)
+            return result("blocked") if "custom" in url else result("ok")
+        h,e=m.build(c,{},{}, "hash","commit",checker,lambda:"date",selected="f1")
+        self.assertEqual(len(calls),3)
+        f=h["forums"]["f1"]
+        self.assertEqual(f["status"],"accessible")
+        self.assertEqual(f["addresses"]["custom"]["status"],"review")
+        self.assertEqual(e["events"][0]["addressRole"],"custom")
+        h2,e2=m.build(c,h,e,"hash","commit",lambda u:result("ok"),lambda:"date2",selected="f1")
+        self.assertEqual(e2["events"][-1]["addressRole"],"custom")
+        self.assertEqual(e2["events"][-1]["to"],"accessible")
+    def test_known_alias_requires_recognized_forum_and_known_peer(self):
+        redir=m.probe("https://native.example.net/",mocked(response(302,URL),response()))
+        rr={**redir,"status":"redirect","attempts":1}
+        self.assertEqual(m.known_alias(rr,URL)["reason"],"known_address_redirect")
+        self.assertEqual(m.known_alias(rr,"https://other.example.net/")["status"],"redirect")
+        self.assertEqual(m.known_alias({**rr,"forumRecognized":False},URL)["status"],"redirect")
+        self.assertEqual(m.known_alias({**rr,"effectiveUrl":URL+"login"},URL)["status"],"redirect")
+    def test_no_invented_address_or_unsafe_optional(self):
+        c=catalogue();c["forums"][0].update(nativeUrl="https://user:pass@example.org",customDomain="https://example.net:9100/")
+        calls=[]
+        h,_=m.build(c,{},{}, "hash","commit",lambda u:(calls.append(u) or result("ok")),lambda:"date",selected="f1")
+        self.assertEqual(calls,[URL]); self.assertEqual(h["forums"]["f1"]["addresses"],{})
     def test_https_ok(self):
         self.assertEqual(m.probe(URL,mocked(response()))["reason"],"ok")
     def test_redirect_canonical(self):
