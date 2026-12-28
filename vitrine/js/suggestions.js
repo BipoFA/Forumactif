@@ -1,4 +1,4 @@
-/* vitrine Forumactif — suggestions V1. Simulation uniquement : aucun POST. */
+/* vitrine Forumactif — suggestions V1. Transmission native conditionnée aux permissions. */
 (function () {
   'use strict';
   const VERSION = 1;
@@ -58,11 +58,11 @@
   const error = by('v-suggest-error'), notice = by('v-suggest-notice');
   const login = by('v-suggest-login'), submit = by('v-suggest-submit');
   let session = 'pending', rows = null, catalogueFailed = false;
-  let timer;
+  let timer, sending = false;
   function refresh() {
     const ready = session === 'member' && Array.isArray(rows);
     form.hidden = !ready;
-    submit.disabled = !ready;
+    submit.disabled = !ready || sending || !window.VitrineRegistry?.allowed();
     login.hidden = session !== 'guest';
     notice.hidden = ready;
     notice.textContent = session === 'guest' ? 'Connectez-vous au forum pour suggérer un forum.' :
@@ -78,30 +78,36 @@
   }
   function showError(field, message) {
     error.textContent = message; error.hidden = false;
+    if (!field) return;
     field.setAttribute('aria-invalid', 'true'); field.focus();
   }
-  open.addEventListener('click', () => { clearError(); refresh(); dialog.showModal(); });
+  open.addEventListener('click', () => { clearError(); refresh(); if (session === "member" && !window.VitrineRegistry?.allowed()) showError(null,"Les envois sont actuellement indisponibles."); dialog.showModal(); });
   for (const id of ['v-suggest-close', 'v-suggest-cancel', 'v-suggest-guest-close']) {
-    by(id).addEventListener('click', () => dialog.close());
+    by(id).addEventListener('click', () => { if (!sending) dialog.close(); });
   }
+  dialog.addEventListener('cancel', e => { if(sending) e.preventDefault(); });
   dialog.addEventListener('close', () => open.focus({ preventScroll: true }));
   form.addEventListener('input', clearError);
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault(); clearError();
-    if (session !== 'member' || !Array.isArray(rows)) return;
+    if (sending || session !== 'member' || !Array.isArray(rows)) return;
     const values = Object.fromEntries(new FormData(form));
     const checked = validate(values);
     if (!checked.payload) return showError(form.elements[checked.field], checked.error);
     if (isReferenced(checked.key, rows)) return showError(form.elements.url, 'Ce forum figure déjà dans la vitrine.');
-    // Valide le format du futur enregistrement sans l'écrire ni le conserver.
-    if (!globalThis.crypto?.randomUUID) return showError(form.elements.url, 'Ce navigateur ne permet pas de réaliser le test sécurisé.');
-    createRecord(checked.payload, 'VIT-SUG-' + crypto.randomUUID());
-    form.reset(); dialog.close();
-    const toast = by('v-suggest-toast');
-    clearTimeout(timer);
-    toast.textContent = 'Test terminé — aucune suggestion envoyée.';
-    toast.hidden = false;
-    timer = setTimeout(() => { toast.hidden = true; }, 4500);
+    if (!window.VitrineRegistry?.allowed()) return showError(null, 'Les envois sont actuellement indisponibles.');
+    sending = true; submit.disabled = true; submit.textContent = 'Envoi en cours…';
+    try {
+      const entry = createRecord(checked.payload, 'VIT-SUG-' + crypto.randomUUID());
+      await window.VitrineRegistry.send(entry);
+      form.reset(); dialog.close();
+      const toast = by('v-suggest-toast');
+      clearTimeout(timer);
+      toast.textContent = 'Merci pour votre suggestion ! L’équipe de Forumactif en prendra connaissance.';
+      toast.hidden = false;
+      timer = setTimeout(() => { toast.hidden = true; }, 6500);
+    } catch (e) { showError(null, e.message || 'Impossible de transmettre la suggestion.'); }
+    finally { sending = false; submit.textContent = 'Envoyer ma suggestion'; refresh(); }
   });
   refresh();
 })();
