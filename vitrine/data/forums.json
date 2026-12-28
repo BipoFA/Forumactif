@@ -6,9 +6,9 @@
       "categoryLabel": "Forums RPG",
       "date": "2026-08-10",
       "description": "Lors d'une ère glaciaire dans un futur alternatif, les vampires prennent le pouvoir. Après une guerre meurtrière, un traité est signé : le Caliçat. Mais sur les terres de Roncepourpre, la révolte gronde.",
-      "fav": true,
+      "fav": false,
       "id": "forum-roncepourpre",
-      "image": "https://i.servimg.com/u/f38/11/01/36/00/image707.png",
+      "image": "https://raw.githubusercontent.com/BipoFA/Forumactif/vitrine-v2027/vitrine/assets/captures/5ac97933ade3e479-3128c15d4d6e9b4d37b0c82f56c809da789f0671ce95514283320fef29a611b7.jpg",
       "links": [
         {
           "href": "https://roncepourpre.forumactif.com/",
@@ -16,7 +16,7 @@
           "title": "Visiter le forum"
         }
       ],
-      "recommended": "Bipo",
+      "recommended": "",
       "title": "Roncepourpre",
       "status": "published",
       "nativeUrl": "https://roncepourpre.forumactif.com/",
