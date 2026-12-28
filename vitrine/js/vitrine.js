@@ -1,8 +1,10 @@
 /* Vitrine V2027 : maquette Olympe, référentiel JSON externe. */
 (()=>{'use strict';
-const dataUrl=new URL('../data/forums.json',document.currentScript.src);
+const dataUrl=new URL('https://raw.githubusercontent.com/BipoFA/Forumactif/vitrine-v2027/vitrine/data/forums.json');
 async function start(){
-const response=await fetch(dataUrl,{cache:'no-cache'});
+// Le code reste versionné ; seul le catalogue suit la branche de publication.
+dataUrl.searchParams.set('v',String(Date.now()));
+const response=await fetch(dataUrl,{cache:'no-store',credentials:'omit'});
 if(!response.ok)throw new Error('HTTP '+response.status);
 const dataset=await response.json();
 if(dataset.schemaVersion!==1||!Array.isArray(dataset.forums))throw new Error('Référentiel invalide');
