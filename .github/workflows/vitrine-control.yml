@@ -1,5 +1,8 @@
 name: Vitrine - contrôle des forums
 on:
+  schedule:
+    - cron: '0 6 * * 0'
+      timezone: 'Europe/Paris'
   workflow_dispatch:
     inputs:
       forum_id:
