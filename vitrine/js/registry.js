@@ -35,6 +35,32 @@
       } catch { return false; }
     });
   }
+  function topicURL(url, topic) {
+    try {
+      const u = new URL(url, location.origin);
+      return u.origin===location.origin && new RegExp('^/t'+topic+'(?:p\\d+)?(?:-|$)').test(u.pathname);
+    } catch { return false; }
+  }
+  function containsEntry(doc, url, topic, entry) {
+    if (!topicURL(url,topic)) return false;
+    const marker = 'VITRINE-V1:' + encode(entry);
+    return Array.from(doc.querySelectorAll('.post[id^="p"] .content')).some(content => {
+      const post = content.closest('.post[id^="p"]');
+      const value = content.textContent;
+      return /^p\d+$/.test(post?.id || '') && value.includes(marker) &&
+        value.indexOf('FIN-VITRINE-V1',value.indexOf(marker)+marker.length)!==-1;
+    });
+  }
+  async function verify(result, responseURL, topic, entry) {
+    if (confirmed(result,topic,responseURL) || containsEntry(result,responseURL,topic,entry)) return true;
+    // Lecture native uniquement : aucun deuxième POST, aucun contournement des droits.
+    try {
+      const page = await fetch('/t'+topic+'-', {credentials:'same-origin',cache:'no-store'});
+      if (!page.ok || !topicURL(page.url,topic)) return false;
+      const doc = new DOMParser().parseFromString(await page.text(),'text/html');
+      return containsEntry(doc,page.url,topic,entry);
+    } catch { return false; }
+  }
   async function send(entry) {
     const target = targets[location.origin];
     if (!allowed()) throw new Error('L’envoi est actuellement indisponible pour votre compte.');
@@ -62,7 +88,7 @@
       const response = await fetch('/post',{method:'POST',credentials:'same-origin',body:fields,cache:'no-store'});
       if (!response.ok || new URL(response.url).origin!==location.origin) throw Error();
       const result = new DOMParser().parseFromString(await response.text(),'text/html');
-      if (!confirmed(result,target.topic,response.url)) throw Error();
+      if (!await verify(result,response.url,target.topic,entry)) throw Error();
       completed.add(key);
       return true;
     } catch (e) {
