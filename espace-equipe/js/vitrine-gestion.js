@@ -36,6 +36,17 @@ function eventFrom(post) {
  return {entry:e,post:id,author,name:text(a.textContent,100),date:cleanDate(text(post.querySelector('.author')?.textContent,200),text(a.textContent,100)),marker:matches[0][1]};
 }
 function urlKey(value){try{const u=new URL(value);return u.hostname.toLowerCase().replace(/^www\./,'')+u.pathname.replace(/\/+$/,'').replace(/^\/forum$/i,'');}catch{return '';}}
+const publicCatalogue2026=new Set(['roncepourpre.forumactif.com','mondalenver.forumactif.com','cloudcity2177.com','pisrale.forumactif.com','nihilum-rp.fr','peekaboo-rpg.forumactif.com','blankthemerpg.forumactif.com','7goldenrings.forumactif.com','onepiece-requiem.net','lemondededuralas.org','dixily.com','epicode-entraide.com','epsilon-ls.forumactif.com','rp-cendres.com','ilukaan.forumactif.com','astrebrume.com','lesforumsdeforumactif.com','never-utopia.actifforum.com']);
+function catalogueKey(url){const key=urlKey(url);return key==='never-utopia.com'?'never-utopia.actifforum.com':key;}
+function cataloguePlan(data){
+ if(data.suggestions.length!==80)throw Error('Le nombre de dossiers a changé depuis le rapprochement. Vérification requise.');
+ const refs=data.suggestions.filter(s=>publicCatalogue2026.has(catalogueKey(s.url)));
+ if(refs.length!==18||new Set(refs.map(s=>catalogueKey(s.url))).size!==18)throw Error('Rapprochement incomplet : les 18 adresses publiques doivent correspondre à 18 dossiers distincts.');
+ if(data.suggestions.some(s=>!refs.includes(s)&&s.status==='referenced'))throw Error('Un référencement non prévu existe déjà. Aucune modification.');
+ const items=data.suggestions.map(s=>({s,target:refs.includes(s)?'referenced':'study'})).filter(({s,target})=>s.status!==target);
+ if(items.some(({s,target})=>!staffAuthor(s.record.author)||s.record.entry.version!==2||typeof s.record.marker!=='string'||(target==='referenced'&&(s.status!=='done'||s.outcome!=='accepted'||s.open))||(target==='study'&&!['new','done'].includes(s.status))))throw Error('Un dossier exige une vérification individuelle ; aucune modification.');
+ return {refs,items};
+}
 function cleanDate(value,name){let v=String(value||'').trim();const prefix='Par '+name;if(v.toLowerCase().startsWith(prefix.toLowerCase()))v=v.slice(prefix.length).replace(/^\s*[-·:,]?\s*/,'');return v;}
 function applyEvent(s,r){
  const p=r.entry.payload;let label='';if(!mayApply(r.author,p))return label;
@@ -97,7 +108,7 @@ function message(e){
  lines.push('','[size=1][color=transparent]VITRINE-V1:'+code+' FIN-VITRINE-V1[/color][/size]');
  const result=lines.join('\n');if(result.length>60000)throw Error('Dossier trop volumineux : aucune donnée supprimée.');return result;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply,cataloguePlan};return;}
 if(!authorized()||root.FATeamVitrine)return;
 const sameTopic=url=>{try{let u=new URL(url,ORIGIN);return u.origin===ORIGIN&&/^\/t401522(?:p\d+)?(?:-|$)/.test(u.pathname);}catch{return false;}};
 const parse=s=>new DOMParser().parseFromString(s,'text/html');
@@ -165,6 +176,36 @@ async function publish(type,payload,expected){
  });}catch(error){if(attempted){uncertain=true;throw Error('Enregistrement non confirmé. '+(nativeHint?nativeHint+' ':'')+'Aucun renvoi automatique ; consultez le registre avant de continuer.');}throw error;}
  finally{busy=false;}
 }
+async function repartitionCatalogue(expected,progress){
+ if(!authorized()||busy||uncertain||!navigator.locks)throw Error('Opération indisponible.');
+ busy=true;let attempted=false,completed=0;
+ try{return await navigator.locks.request('fdf-vitrine-'+PILOT,{ifAvailable:true},async lock=>{
+  if(!lock)throw Error('Une intervention est déjà en cours.');
+  const fresh=await loadRegister(),plan=cataloguePlan(reduceEvents(fresh));
+  if(JSON.stringify(plan.items.map(({s,target})=>[s.id,s.record.marker,target]))!==JSON.stringify(expected.items.map(({s,target})=>[s.id,s.record.marker,target])))throw Error('Le registre a changé depuis la prévisualisation. Actualisez.');
+  const total=plan.items.length,legacyThrough=Math.max(...fresh.map(r=>r.post));
+  // Existing messages only. The native edit marker protects concurrent changes.
+  for(const {s,target} of [...plan.items].sort((a,b)=>a.target==='referenced'?-1:b.target==='referenced'?1:0)){
+   progress(completed,total,s.title);
+   const date=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date());
+   const x={id:'VIT-ACT-'+crypto.randomUUID(),action:'workflow',status:target,author:PILOT,name:text(root._userdata?.username,100)||'Bipo',date};
+   const history=s.events.slice();if(!applyEvent(s,{entry:{id:x.id,payload:x},author:PILOT,name:x.name,date,post:s.record.post}))throw Error('Transition non autorisée : '+s.title);
+   const e=snapshot(s,[...history,x],Math.max(s.legacyThrough,legacyThrough)),body=message(e);
+   const prepared=await prepare(s.record.post,s.record.marker);prepared.fields.set('message',body);
+   if(!authorized())throw Error('Session non autorisée.');
+   attempted=true;
+   const res=await fetch(prepared.action,{method:'POST',credentials:'same-origin',body:prepared.fields,redirect:'follow'});
+   if(!res.ok||new URL(res.url).origin!==ORIGIN)throw Error('Retour natif non confirmé.');
+   const nativeText=parse(await res.text()).body?.textContent||'';
+   if(/anti[- ]?flood|flood control|attendre (?:encore |au moins )?\d+ secondes?|trop (?:rapidement|de messages)|délai entre (?:deux|les) messages/i.test(nativeText))throw Error('Restriction de fréquence signalée par Forumactif.');
+   // Reopen the native edit form in read-only mode to confirm the exact saved marker.
+   await prepare(s.record.post,encode(e));attempted=false;completed++;
+   progress(completed,total,'');
+  }
+  const final=await loadRegister();if(cataloguePlan(reduceEvents(final)).items.length)throw Error('Contrôle final incomplet.');
+  return final;
+ });}catch(e){if(attempted)uncertain=true;throw Error(completed+' dossier(s) confirmé(s). '+e.message+' Actualisez avant toute reprise ; aucun renvoi automatique.');}finally{busy=false;}
+}
 function mount(container){
  if(!authorized()||!container||container.dataset.vitrineMounted)return;container.dataset.vitrineMounted='1';
  const d=container.ownerDocument,el=(tag,txt,cls)=>{let n=d.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;};
@@ -175,9 +216,9 @@ function mount(container){
  style.textContent+='.vg .vg-state{font-weight:650}.vg-history-fold{margin:18px 0;border:1px solid var(--line);border-radius:8px}.vg-history-fold summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;font-weight:650;list-style:none}.vg-history-fold summary::-webkit-details-marker{display:none}.vg-history-fold summary:after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px 0}.vg-history-fold[open] summary:after{transform:rotate(225deg);margin-top:5px}.vg-history-fold summary small{margin-left:auto;color:var(--muted);font-weight:500}.vg-history-fold .vg-scroll{padding:0 12px 10px}.vg-pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;flex-wrap:wrap;font-size:13px}.vg-pager span{margin-right:auto;color:var(--muted)}.vg-pager button{font-size:13px;padding:7px 11px}';
  const box=el('div',undefined,'vg');box.append(style,el('h1','Gestion de la vitrine'));
  const bar=el('div',undefined,'vg-tabs');bar.setAttribute('role','tablist');const feedback=el('p','Chargement du registre…','vg-note');feedback.setAttribute('role','status');const body=el('div');box.append(bar,feedback,body);container.append(box);
- let active='Suggestions',data=null,rows=[],focus=null,filter='',query='',writing=false,evaluating=false,page=0;
+ let active='Suggestions',data=null,rows=[],focus=null,filter='',query='',writing=false,evaluating=false,page=0,migrationPreview=false;
  function setFeedback(t,error=false){feedback.textContent=t;feedback.className=error?'vg-error':'vg-note';}
- function drawTabs(){bar.replaceChildren();tabs.forEach(t=>{let b=button(t,()=>{active=t;focus=null;evaluating=false;render();});b.setAttribute('role','tab');b.setAttribute('aria-selected',String(active===t));bar.append(b);});}
+ function drawTabs(){bar.replaceChildren();tabs.forEach(t=>{let b=button(t,()=>{active=t;focus=null;evaluating=false;render();});b.disabled=writing;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(active===t));bar.append(b);});}
  function link(url,label){let a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
  function table(headers,lines){let scroll=el('div',undefined,'vg-scroll'),t=el('table'),h=el('thead'),tr=el('tr');headers.forEach(v=>tr.append(el('th',v)));h.append(tr);t.append(h);let tb=el('tbody');for(const line of lines){let tr=el('tr');for(const v of line){let td=el('td');td.append(v?.nodeType?v:d.createTextNode(String(v??'')));tr.append(td);}tb.append(tr);}t.append(tb);scroll.append(t);return scroll;}
  async function refresh(){if(writing)return;setFeedback('Actualisation…');try{rows=await loadRegister();data=reduceEvents(rows);uncertain=false;setFeedback('Registre synchronisé.');render();}catch(e){data=null;setFeedback(e.message,true);render();}}
@@ -188,6 +229,23 @@ function mount(container){
  function decorate(b,label,name,compact=false){if(ui?.paths[name])return ui.decorate(b,label,name,compact);b.replaceChildren(graphic(name));const span=el('span',label,compact?'tr-btn-label':undefined);b.append(span);b.title=label;b.setAttribute('aria-label',label);if(compact)b.classList.add('tr-compact-responsive');return b;}
  function styled(b,label,icon,tone){if(ui?.action)return ui.action(b,label,icon,tone);decorate(b,label,icon);b.classList.add('tr-shared-action','tr-shared-'+tone);return b;}
  function tools(){let wrap=el('div',undefined,'vg-tools'),reload=button('Actualiser',refresh,'tr-btn'),reg=link('/t401522-','Registre');reg.className='tr-btn';wrap.append(decorate(reload,'Actualiser','refresh',true),decorate(reg,'Registre','external',true));return wrap;}
+ function migrationControls(){
+  if(!data||writing||uncertain||!decisionOwner(root._userdata?.user_id))return null;
+  let plan;try{plan=cataloguePlan(data);}catch(e){return null;}
+  if(!plan.items.length)return null;
+  const panel=el('div',undefined,'vg-panel'),start=button('Répartir les dossiers existants',()=>{migrationPreview=true;render();},'tr-btn');
+  if(!migrationPreview){panel.append(start);return panel;}
+  const count=plan.items.length;
+  panel.append(el('h3','Répartition initiale des dossiers'),el('p',plan.refs.length+' forums référencés (vote fermé), '+(data.suggestions.length-plan.refs.length)+' en cours d’étude. '+count+' messages existants à modifier. Aucun nouveau message, aucune suppression, aucun avis réinitialisé.'));
+  panel.append(table(['Forums publics à rapprocher','Adresse du dossier'],plan.refs.map(s=>[s.title,s.url])));
+  const apply=styled(button('Appliquer la répartition',async()=>{
+   if(writing||uncertain)return;writing=true;setFeedback('Vérification du registre…');render();
+   try{rows=await repartitionCatalogue(plan,(n,total,title)=>setFeedback('Répartition : '+n+' / '+total+' dossiers confirmés'+(title?' — '+title:'')+'.'));data=reduceEvents(rows);migrationPreview=false;setFeedback('Répartition terminée : '+data.suggestions.filter(s=>s.status==='referenced').length+' forums référencés, '+data.suggestions.filter(s=>s.status==='study').length+' en cours d’étude.');}
+   catch(e){data=null;setFeedback(e.message,true);}finally{writing=false;render();}
+  },'tr-btn'),'Appliquer la répartition','check','save');
+  panel.append(apply,styled(button('Annuler',()=>{migrationPreview=false;render();},'tr-btn'),'Annuler','cancel','cancel'));return panel;
+ }
+ function studyButton(s){const b=button('Étudier',()=>{if(s.status==='referenced')return;focus=s.id;evaluating=false;render();});b.disabled=s.status==='referenced';if(b.disabled)b.title='Géré dans l’onglet Forums référencés';return b;}
  function counters(){const grid=el('div',undefined,'vg-stats');Object.entries(statuses).forEach(([v,label],i)=>{const b=button('',()=>{filter=filter===v?'':v;page=0;focus=null;render();},'vg-stat vg-tone-'+i);b.setAttribute('aria-pressed',String(filter===v));const ic=el('span',undefined,'vg-stat-icon'),copy=el('span',undefined,'vg-stat-copy');ic.append(graphic(v));copy.append(el('span',String(data.suggestions.filter(s=>s.status===v).length),'vg-stat-number'),el('span',label,'vg-stat-label'));b.append(ic,copy);grid.append(b);});return grid;}
 
  function addForm(){let panel=el('form',undefined,'vg-panel'),title=el('input'),url=el('input'),reason=el('textarea');title.required=url.required=reason.required=true;title.maxLength=120;url.maxLength=300;url.type='url';reason.maxLength=1500;for(let [label,field] of [['Nom du forum *',title],['Adresse du forum *',url],['Motivation *',reason]]){let l=el('label',label);l.append(field);panel.append(l);}let submit=styled(button('Enregistrer',()=>{},'tr-btn'),'Enregistrer','check','save');submit.type='submit';submit.disabled=uncertain||writing;let cancel=styled(button('Annuler',()=>{focus=null;render();},'tr-btn'),'Annuler','cancel','cancel');let actions=el('div',undefined,'tr-actions');actions.append(submit,cancel);panel.append(actions);panel.onsubmit=e=>{e.preventDefault();const p={title:text(title.value,120),url:webURL(url.value),relation:'Équipe Forumactif',reason:text(reason.value,1500),source:'internal'};if(!p.title||!p.url||!p.reason){setFeedback('Complétez les trois champs avec une adresse HTTP ou HTTPS valide.',true);return;}if(data.suggestions.some(s=>s.url===p.url)){setFeedback('Ce forum possède déjà une suggestion.',true);return;}focus=null;action('VIT-SUG',p);};return panel;}
@@ -210,7 +268,8 @@ function mount(container){
  if(s.historical.length){const fold=el('details',undefined,'vg-history-fold'),summary=el('summary','Évaluations historiques – Excel');const nums=s.historical.map(v=>v.score).filter(v=>typeof v==='number'&&Number.isFinite(v));if(nums.length)summary.append(el('small','Moyenne historique : '+(nums.reduce((a,b)=>a+b,0)/nums.length).toLocaleString('fr-FR',{maximumFractionDigits:2})));fold.append(summary,table(['Membre','Note historique'],s.historical.map(v=>[v.name,String(v.score)])));p.append(fold);}p.append(el('h3','Signalements associés'));if(s.reports.length)p.append(table(['Motif','Commentaire','Auteur'],s.reports.map(r=>[r.motif,r.comment,r.author.name])));else p.append(el('p','Aucun signalement associé.','vg-note'));return p;}
  function render(){drawTabs();body.replaceChildren(tools());if(!data)return;
   if(active==='Suggestions'){body.append(counters());
-   if(focus==='add'){body.append(addForm());return;}if(focus){let s=data.suggestions.find(s=>s.id===focus);if(s){body.append(detail(s));return;}}
+   if(focus==='add'){body.append(addForm());return;}if(focus){let s=data.suggestions.find(s=>s.id===focus);if(s&&s.status!=='referenced'){body.append(detail(s));return;}focus=null;}
+   const migration=migrationControls();if(migration)body.append(migration);
    const opts=el('div',undefined,'vg-tools'),search=el('input'),select=el('select');search.type='search';search.placeholder='Rechercher un forum…';search.setAttribute('aria-label','Rechercher un forum');search.value=query;
    for(const [v,l] of [['','Tous les états'],...Object.entries(statuses)]){const o=el('option',l);o.value=v;o.selected=v===filter;select.append(o);}
    select.setAttribute('aria-label','Filtrer par état');
@@ -220,7 +279,7 @@ function mount(container){
     const term=query.trim().toLocaleLowerCase('fr');const list=data.suggestions.filter(s=>(!filter||s.status===filter)&&(!term||(s.title+' '+s.url+' '+s.author.name).toLocaleLowerCase('fr').includes(term)));
     const pagination=ui?.paginate?ui.paginate(list,page):(()=>{const pages=Math.max(1,Math.ceil(list.length/25)),index=Math.max(0,Math.min(page,pages-1));return {page:index,pages,items:list.slice(index*25,(index+1)*25),label:list.length+' résultat(s) · Page '+(index+1)+' sur '+pages};})();
     page=pagination.page;pageText.textContent=pagination.label;prev.disabled=page===0||writing||uncertain;next.disabled=page>=pagination.pages-1||writing||uncertain;
-    const listing=table(['Forum','Proposé par','Provenance','État de traitement','Résultat du vote','Favorables','Réservés','Défavorables',''],pagination.items.map(s=>[s.title,s.author.name,s.source,statuses[s.status],outcomeLabel(s),...Object.keys(opinions).map(v=>result(s,v)),button('Étudier',()=>{focus=s.id;evaluating=false;render();})]));listing.classList.add('vg-list');area.replaceChildren(listing);if(!list.length)area.append(el('p','Aucune suggestion à afficher.','vg-note'));
+    const listing=table(['Forum','Proposé par','Provenance','État de traitement','Résultat du vote','Favorables','Réservés','Défavorables',''],pagination.items.map(s=>[s.title,s.author.name,s.source,statuses[s.status],outcomeLabel(s),...Object.keys(opinions).map(v=>result(s,v)),studyButton(s)]));listing.classList.add('vg-list');area.replaceChildren(listing);if(!list.length)area.append(el('p','Aucune suggestion à afficher.','vg-note'));
     for(const [i,v] of Object.keys(statuses).entries())body.querySelectorAll('.vg-stat')[i]?.setAttribute('aria-pressed',String(filter===v));
     if(writing||uncertain)for(const b of area.querySelectorAll('button'))b.disabled=true;
    }
