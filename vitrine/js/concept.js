@@ -1,0 +1,10 @@
+(function(){'use strict';
+const by=id=>document.getElementById(id);
+const dialog=by('v-concept'),open=by('v-concept-open'),close=by('v-concept-close'),suggest=by('v-concept-suggest'),suggestOpen=by('v-suggest-open');
+if(!dialog||!open||!close||!suggest||!suggestOpen)return;
+let goSuggest=false;
+open.addEventListener('click',()=>{if(!dialog.open){goSuggest=false;dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});}});
+close.addEventListener('click',()=>dialog.close());
+suggest.addEventListener('click',()=>{goSuggest=true;dialog.close();});
+dialog.addEventListener('close',()=>{if(goSuggest){goSuggest=false;suggestOpen.click();}else open.focus({preventScroll:true});});
+})();
