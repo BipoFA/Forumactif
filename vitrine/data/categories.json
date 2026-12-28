@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {
+      "id": "Air",
+      "label": "Air du temps et société"
+    },
+    {
+      "id": "Animaux",
+      "label": "Animaux"
+    },
+    {
+      "id": "Art",
+      "label": "Art, culture et loisirs"
+    },
+    {
+      "id": "Autos",
+      "label": "Autos"
+    },
+    {
+      "id": "Cinéma",
+      "label": "Cinéma, télévision"
+    },
+    {
+      "id": "Economie",
+      "label": "Economie, droit, finance"
+    },
+    {
+      "id": "Rpg",
+      "label": "Forums RPG"
+    },
+    {
+      "id": "Informatique",
+      "label": "Informatique et Internet"
+    },
+    {
+      "id": "Jeux",
+      "label": "Jeux"
+    },
+    {
+      "id": "Jeuxvideo",
+      "label": "Jeux vidéo"
+    },
+    {
+      "id": "Motos",
+      "label": "Motos"
+    },
+    {
+      "id": "Musique",
+      "label": "Musique"
+    },
+    {
+      "id": "Nature",
+      "label": "Nature et évasion"
+    },
+    {
+      "id": "Sciences",
+      "label": "Sciences et savoirs"
+    },
+    {
+      "id": "Sports",
+      "label": "Sports et passions"
+    }
+  ]
+}
