@@ -136,8 +136,12 @@ def probe(url, send=request):
                 return outcome("insecure_http", status, final, secure, redirected)
             a, b = destination_key(original), destination_key(url)
             # HTTPS upgrades and www/slash canonicalization are not warnings.
-            if a[1:] != b[1:]:
+            if a[1] != b[1]:
                 return outcome("address_changed", status, final, secure, redirected)
+            if redirected and b[2].lower() in ("/login", "/connexion", "/signin", "/sign-in"):
+                return outcome("login_required", status, final, secure, redirected)
+            if a[2] != b[2]:
+                return outcome("internal_redirect", status, final, secure, redirected)
             return outcome("ok", status, final, secure, redirected)
         return outcome("redirect_limit", final=final, https=secure, redirected=True)
     except UnsafeURL:
@@ -159,7 +163,7 @@ def check(url, check_once=probe, pause=time.sleep):
         attempts.append(check_once(url))
     last = attempts[-1]
     reason = last["reason"]
-    status = "accessible" if reason == "ok" else "redirect" if reason == "address_changed" else "unreachable" if len(attempts) == 2 and all(a["reason"] in HARD for a in attempts) else "review"
+    status = "accessible" if reason in ("ok", "internal_redirect") else "redirect" if reason == "address_changed" else "unreachable" if len(attempts) == 2 and all(a["reason"] in HARD for a in attempts) else "review"
     return {**last, "status": status, "attempts": len(attempts), "initialReason": first["reason"] if len(attempts) == 2 else None}
 
 def catalogue_rows(dataset):
