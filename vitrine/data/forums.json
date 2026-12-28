@@ -285,7 +285,7 @@
       "title": "Dixily",
       "status": "published",
       "nativeUrl": "https://dixily.forumactif.com/",
-      "customDomain": "www.dixily.com",
+      "customDomain": null,
       "destinationUrl": "https://dixily.forumactif.com/",
       "effectiveUrl": null,
       "lastAddressCheck": null,
@@ -450,8 +450,33 @@
       "title": "Never Utopia",
       "status": "published",
       "nativeUrl": "https://never-utopia.actifforum.com/",
-      "customDomain": "www.never-utopia.com",
+      "customDomain": null,
       "destinationUrl": "https://never-utopia.actifforum.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2026-01-15",
+      "description": "Forum rpg en devenir Shiverstone.",
+      "fav": true,
+      "id": "forum-v2027-37aa1ce0",
+      "image": "https://raw.githubusercontent.com/BipoFA/Forumactif/vitrine-v2027/vitrine/assets/captures/92b20b2738107274-590f47fdd1b99527cbf7ac050f5d7b4a7f41b84bd850019c72bdc35078b15897.jpg",
+      "links": [
+        {
+          "href": "https://shiverstone.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "Bipo",
+      "title": "Shiverstone",
+      "status": "published",
+      "nativeUrl": "https://shiverstone.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://shiverstone.forumactif.com/",
       "effectiveUrl": null,
       "lastAddressCheck": null,
       "lastCaptureUpdate": null
