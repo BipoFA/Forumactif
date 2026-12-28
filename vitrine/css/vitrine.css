@@ -89,3 +89,7 @@ body.v-a11y-contrast
 :is(#report,#v-suggest) :is(input,textarea,select)[aria-invalid="true"]{border-color:#e4a0a0}
 body.v-a11y-contrast :is(#report,#v-suggest) :is(input,textarea,select):focus-visible{border-color:#ffd86c}
 :is(#report,#v-suggest) button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Harmonisation actions fiche */
+#catalogue .card-footer .primary{color:#dfbb83}
+body.v-a11y-contrast #catalogue .card-footer .primary{color:#fff}
