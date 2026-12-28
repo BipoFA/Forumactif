@@ -165,7 +165,10 @@ function rememberMember(anchor){
  const colored=anchor.querySelector('[style*="color"]')||anchor;
  const color=colored.style?.color||'';
  if(!uid||! /^(?:#[0-9a-f]{3,8}|rgba?\([0-9., %]+\))$/i.test(color))return;
- const name=String(colored.textContent||anchor.textContent||'').trim().replace(/\s+verified$/i,'');
+ const clean=colored.cloneNode(true);
+ // Les badges de groupe Forumactif (verified_user, check_circle_outline, color_lens…) ne sont pas des pseudos.
+ clean.querySelectorAll('.group-icon').forEach(icon=>icon.remove());
+ const name=String(clean.textContent||'').trim();
  if(!name)return;
  memberIDs.set(uid,color);const key=memberKey(name),previous=memberNames.get(key);
  if(previous===undefined||previous?.uid===uid)memberNames.set(key,{uid,color});else memberNames.set(key,null);
