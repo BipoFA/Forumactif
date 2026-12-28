@@ -260,7 +260,7 @@ def probe(url, send=request):
             if a[1] != b[1]:
                 # A cross-domain redirect is still a change to investigate,
                 # regardless of whether its destination can be identified.
-                return outcome("address_changed", status, final, secure, redirected)
+                return {**outcome("address_changed", status, final, secure, redirected), "forumRecognized": identity == "forum"}
             if identity != "forum":
                 return outcome(identity, status, final, secure, redirected)
             if a[2] != b[2]:
@@ -289,6 +289,22 @@ def check(url, check_once=probe, pause=time.sleep):
     status = "accessible" if reason in ("ok", "internal_redirect") else "redirect" if reason == "address_changed" else "unreachable" if len(attempts) == 2 and all(a["reason"] in HARD for a in attempts) else "review"
     return {**last, "status": status, "attempts": len(attempts), "initialReason": first["reason"] if len(attempts) == 2 else None}
 
+def optional_address(value, domain=False):
+    if not value or not isinstance(value, str):
+        return None
+    if domain and "://" not in value:
+        value = "https://" + value
+    try:
+        p, host, port = parsed_url(value)
+        if domain:
+            # The catalogue stores the custom domain as a host, not a path.
+            if p.path not in ("", "/") or p.query or p.fragment:
+                return None
+            return urlunsplit(("https", host, "/", "", ""))
+        return value
+    except UnsafeURL:
+        return None
+
 def catalogue_rows(dataset):
     if dataset.get("schemaVersion") != 1 or not isinstance(dataset.get("forums"), list) or not dataset["forums"]:
         raise ValueError("Invalid catalogue")
@@ -306,7 +322,7 @@ def catalogue_rows(dataset):
         if len(visit) != 1:
             raise ValueError("Invalid primary link for " + fid)
         parsed_url(visit[0])
-        rows.append((fid, title, visit[0]))
+        rows.append((fid, title, visit[0], optional_address(row.get("nativeUrl")), optional_address(row.get("customDomain"), domain=True)))
     return rows
 
 def load_report(path, key):
@@ -317,6 +333,31 @@ def load_report(path, key):
         raise ValueError("Invalid previous report: " + path.name)
     return value
 
+def known_alias(result, peer):
+    # Only the configured alternate host and a positively recognized forum
+    # qualify. A parking site or an arbitrary external redirect never does.
+    if not peer or result.get("reason") != "address_changed" or result.get("forumRecognized") is not True:
+        return result
+    try:
+        _, target, path = destination_key(result["effectiveUrl"])
+        _, expected, _ = destination_key(peer)
+        if target == expected and path.lower() not in ("/login", "/connexion", "/signin", "/sign-in"):
+            return {**result, "reason": "known_address_redirect", "status": "accessible"}
+    except (UnsafeURL, KeyError, TypeError):
+        pass
+    return result
+
+def log_change(events, fid, title, current, previous, role=None):
+    comparable = previous if previous and previous.get("catalogueUrl") == current["catalogueUrl"] else None
+    before = comparable.get("status") if comparable else None
+    changed = before != current["status"] and (current["status"] != "accessible" or before is not None)
+    changed = changed or (comparable and current["status"] != "accessible" and (comparable.get("reason"), comparable.get("effectiveUrl")) != (current["reason"], current["effectiveUrl"]))
+    if changed:
+        e = {"forumId": fid, "title": title, "at": current["checkedAt"], "from": before, "to": current["status"], "reason": current["reason"], "httpStatus": current["httpStatus"]}
+        if role:
+            e["addressRole"] = role
+        events.append(e)
+
 def build(dataset, previous, history, digest, source_commit, checker=check, clock=now, selected=None):
     rows = catalogue_rows(dataset)
     if selected and selected not in {row[0] for row in rows}:
@@ -324,23 +365,40 @@ def build(dataset, previous, history, digest, source_commit, checker=check, cloc
     previous = previous.get("forums", {})
     results = {}
     events = list(history.get("events", []))
-    for fid, title, url in rows:
+    for fid, title, url, native, custom in rows:
         old = previous.get(fid)
         public_url = safe_display(url)
         if selected and fid != selected:
             if old and old.get("catalogueUrl") == public_url:
                 results[fid] = {**old, "title": title}
             continue
-        current = {"title": title, "catalogueUrl": public_url, "checkedAt": clock(), **checker(url)}
-        if current["status"] not in STATUS:
-            raise ValueError("Unknown result")
+        cache = {}
+        def get(address):
+            # Preserve the actual public URL and cache only equivalent requests
+            # within this forum. Never infer an unconfigured native address.
+            p, host, _ = parsed_url(address)
+            key = (p.scheme, host, p.path or "/", p.query)
+            if key not in cache:
+                stamp = clock()
+                check_result = checker(address)
+                if check_result["status"] not in STATUS:
+                    raise ValueError("Unknown result")
+                cache[key] = {"catalogueUrl": safe_display(address), "checkedAt": stamp, **check_result}
+            return dict(cache[key])
+        current = {"title": title, **get(url)}
+        log_change(events, fid, title, current, old)
+        addresses = {}
+        for role, address, peer in (("native", native, custom), ("custom", custom, native)):
+            if not address:
+                continue
+            result = known_alias(get(address), peer)
+            addresses[role] = result
+            # Public events already track the identical URL; avoid double history.
+            if result["catalogueUrl"] != public_url:
+                prior = (old or {}).get("addresses", {}).get(role)
+                log_change(events, fid, title, result, prior, role)
+        current["addresses"] = addresses
         results[fid] = current
-        comparable = old if old and old.get("catalogueUrl") == public_url else None
-        before = comparable.get("status") if comparable else None
-        if before != current["status"] and (current["status"] != "accessible" or before is not None):
-            events.append({"forumId": fid, "title": title, "at": current["checkedAt"], "from": before, "to": current["status"], "reason": current["reason"], "httpStatus": current["httpStatus"]})
-        elif comparable and current["status"] != "accessible" and (comparable.get("reason"), comparable.get("effectiveUrl")) != (current["reason"], current["effectiveUrl"]):
-            events.append({"forumId": fid, "title": title, "at": current["checkedAt"], "from": before, "to": current["status"], "reason": current["reason"], "httpStatus": current["httpStatus"]})
     health = {"schemaVersion": SCHEMA, "generatedAt": clock(), "catalogueSha256": digest, "sourceCommit": source_commit, "scope": "single" if selected else "all", "forumCount": len(rows), "forums": results}
     return health, {"schemaVersion": SCHEMA, "events": events}
 
