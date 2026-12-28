@@ -45,6 +45,26 @@
       "to": "review",
       "reason": "forum_unconfirmed",
       "httpStatus": 200
+    },
+    {
+      "forumId": "forum-dixily",
+      "title": "Dixily",
+      "at": "2026-12-28T19:32:40Z",
+      "from": null,
+      "to": "review",
+      "reason": "forum_unconfirmed",
+      "httpStatus": 200,
+      "addressRole": "custom"
+    },
+    {
+      "forumId": "forum-never-utopia",
+      "title": "Never Utopia",
+      "at": "2026-12-28T19:32:47Z",
+      "from": null,
+      "to": "redirect",
+      "reason": "address_changed",
+      "httpStatus": 200,
+      "addressRole": "custom"
     }
   ]
 }
