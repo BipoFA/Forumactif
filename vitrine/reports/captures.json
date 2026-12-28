@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "forums": {
+    "forum-roncepourpre": {
+      "forumId": "forum-roncepourpre",
+      "catalogueUrl": "https://roncepourpre.forumactif.com/",
+      "effectiveUrl": "https://roncepourpre.forumactif.com/",
+      "file": "5ac97933ade3e479-3128c15d4d6e9b4d37b0c82f56c809da789f0671ce95514283320fef29a611b7.jpg",
+      "sha256": "3128c15d4d6e9b4d37b0c82f56c809da789f0671ce95514283320fef29a611b7",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-28T18:35:40.234Z"
+    }
+  },
+  "generatedAt": "2026-12-28T18:36:25.514Z"
+}
