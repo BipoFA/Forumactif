@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', ['js/espace-equipe.js','js/suggestions-statistiques.js'].includes(path) ? '20261228-ui-v28' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
+    url.searchParams.set('v', ['js/espace-equipe.js','js/suggestions-statistiques.js'].includes(path) ? '20261228-ui-v29' : ['js/suggestions.js','js/moderation-notifications-bipo.js'].includes(path) ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261227-protect-v1' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
