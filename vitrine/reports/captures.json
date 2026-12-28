@@ -40,7 +40,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-28T18:54:31.834Z"
+    },
+    "forum-v2027-37aa1ce0": {
+      "forumId": "forum-v2027-37aa1ce0",
+      "catalogueUrl": "https://shiverstone.forumactif.com/",
+      "effectiveUrl": "https://shiverstone.forumactif.com/",
+      "file": "92b20b2738107274-590f47fdd1b99527cbf7ac050f5d7b4a7f41b84bd850019c72bdc35078b15897.jpg",
+      "sha256": "590f47fdd1b99527cbf7ac050f5d7b4a7f41b84bd850019c72bdc35078b15897",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-28T21:14:20.695Z"
     }
   },
-  "generatedAt": "2026-12-28T18:55:06.546Z"
+  "generatedAt": "2026-12-28T21:14:32.572Z"
 }
