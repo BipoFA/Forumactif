@@ -480,6 +480,31 @@
       "effectiveUrl": null,
       "lastAddressCheck": null,
       "lastCaptureUpdate": null
+    },
+    {
+      "category": "Rpg",
+      "categoryLabel": "Forums RPG",
+      "date": "2027-01-04",
+      "description": "Port-Fidel accuse les mutations de son peuple. Alors que les sorcières ont enfin obtenu une place, l'arrivée des Cristallisés rebat les cartes. En mer les marins disparaissent...",
+      "fav": true,
+      "id": "forum-v2027-6689a82f",
+      "image": "https://i38.servimg.com/u/f38/11/01/36/00/image796.png",
+      "links": [
+        {
+          "href": "https://arsin-rpg.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        }
+      ],
+      "recommended": "Bipo",
+      "title": "Arsin",
+      "status": "published",
+      "nativeUrl": "https://arsin-rpg.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://arsin-rpg.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
     }
   ]
 }
