@@ -50,7 +50,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-28T21:14:20.695Z"
+    },
+    "forum-v2027-6689a82f": {
+      "forumId": "forum-v2027-6689a82f",
+      "catalogueUrl": "https://arsin-rpg.forumactif.com/",
+      "effectiveUrl": "https://arsin-rpg.forumactif.com/",
+      "file": "f0ac92988db9d9ce-ffc9ac031d6fefc9d3c052669e558ce614a83a8017deb7c401df7aba964c2082.jpg",
+      "sha256": "ffc9ac031d6fefc9d3c052669e558ce614a83a8017deb7c401df7aba964c2082",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-29T08:29:02.034Z"
     }
   },
-  "generatedAt": "2026-12-28T21:14:32.572Z"
+  "generatedAt": "2026-12-29T08:29:16.809Z"
 }
