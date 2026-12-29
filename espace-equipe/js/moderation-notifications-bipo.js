@@ -86,8 +86,19 @@ function ensureStyle(root,launcher){if(root.getElementById('fdf-notice-css'))ret
 function hideRegistryPayload(){if(!/^\/t390845(?:p\d+)?(?:-|$)/.test(location.pathname))return;for(const el of document.querySelectorAll('.post .content span')){if(/^FDFSIG(?:STATE)?[12]:[a-f0-9]+$/i.test(el.textContent.trim())){el.hidden=true;el.style.setProperty('display','none','important');}}}
 
 function navigateSignalements(e,hub){if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const nav=hub.querySelector('[data-page="signalements"]');if(!nav)return;e.preventDefault();nav.click();const panel=hub.getElementById('signalementsContent');if(data.signalements>0&&panel?.dataset.initialized&&!panel.querySelector('textarea:not(:disabled)')?.value&&!Array.from(panel.querySelectorAll('textarea')).some(t=>t.value.trim())){const refresh=panel.querySelector('[data-refresh]');if(refresh&&!refresh.disabled)refresh.click();}}
+function paintNativeReport(){
+ const links=document.querySelectorAll('a.mainmenu[href="/report"]');
+ if(!links.length)return;
+ if(!document.getElementById('fdf-native-report-css')){
+  const style=document.createElement('style');style.id='fdf-native-report-css';
+  // Même couleur que la règle native a.mainmenu.new-message du FdF.
+  style.textContent='a.mainmenu[href="/report"].fdf-report-unread{color:#eebb33!important}';
+  (document.head||document.documentElement).append(style);
+ }
+ for(const link of links)link.classList.toggle('fdf-report-unread',positive(data.reports));
+}
 function paint(){
- if(!allowed())return;hideRegistryPayload();const root=document.querySelector('#fdf-intervention-launcher')?.shadowRoot,hub=document.querySelector('#faTeamWorkspace')?.shadowRoot;
+ if(!allowed())return;paintNativeReport();hideRegistryPayload();const root=document.querySelector('#fdf-intervention-launcher')?.shadowRoot,hub=document.querySelector('#faTeamWorkspace')?.shadowRoot;
  if(root){const settings=root.getElementById('settings'),toggle=root.getElementById('toggle');ensureStyle(root,true);if(settings)for(const k of kinds){let el=root.querySelector('[data-kind="'+k+'"]');if(!el){el=make(k,false);settings.before(el);}updateBadge(el,data[k],k);}const active=kinds.filter(k=>positive(data[k]));toggle?.classList.toggle('fdf-new',active.length>0);if(toggle){const title='Interventions'+(active.length?' — '+active.map(k=>labels[k]+' : '+data[k]).join(' · '):'');toggle.title=title;toggle.setAttribute('aria-label',title);}}
  if(hub){ensureStyle(hub,false);const report=hub.getElementById('staffReports');if(report){report.classList.add('fdf-notice');report.dataset.kind='reports';updateBadge(report,data.reports,'reports');for(const k of ['signalements','vitrine']){let el=hub.querySelector('.top [data-kind="'+k+'"]');if(!el){el=make(k,true);report.before(el);if(k==='signalements')el.addEventListener('click',e=>navigateSignalements(e,hub));}updateBadge(el,data[k],k);}}const pm=hub.getElementById('staffPm');if(pm)updateBadge(pm,data.pm,'pm');}
 }
