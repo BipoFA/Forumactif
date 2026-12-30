@@ -347,8 +347,92 @@ if(!boot()&&document.readyState==='loading'){
     };
   }
 
+
+  // Mentions de l'équipe : habillage local, sans option individuelle.
+  function startStaffMentions() {
+    if(location.hostname!=='forum.forumactif.com'||window.top!==window||![1,2].includes(Number(window._userdata?.user_level)))return;
+    if(!/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)&&location.pathname!=='/privmsg')return;
+    const groups=new Set(['32067','497','31959','31960','32083','31969']);
+    const mentions='.postbody .content a.mentiontag[data-id]';
+    const authors='.postprofile dt a[href] .usr_grp_clr, .postbody p.author a[href] .usr_grp_clr';
+    const known=new Map(),pending=new Map(),queue=[];
+    let active=0,scheduled=false,requests=0;
+    function idOf(a){
+      try{const u=new URL(a.getAttribute('href'),location.origin);return u.origin===location.origin&&u.pathname.match(/^\/u([1-9]\d*)\/?$/)?.[1]||null;}catch{return null;}
+    }
+    function groupColor(el){
+      if(!el)return null;
+      const group=[...el.classList].some(c=>c.startsWith('group-')&&groups.has(c.slice(6)));
+      const color=el.style.color;
+      return group&&color&&CSS.supports('color',color)?color:null;
+    }
+    function rememberAuthors(){
+      for(const el of document.querySelectorAll(authors)){
+        const id=idOf(el.closest('a'));
+        if(id)known.set(id,groupColor(el));
+      }
+    }
+    function pump(){
+      while(active<3&&queue.length){
+        const task=queue.shift(),id=task.id;
+        active++;
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+        fetch('/u'+id,{credentials:'same-origin',signal:controller.signal})
+          .then(async r=>{
+            if(!r.ok||new URL(r.url).origin!==location.origin||!new RegExp('^/u'+id+'/?$').test(new URL(r.url).pathname))return null;
+            const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+            return groupColor(doc.querySelector('h1.page-title .usr_grp_clr'));
+          }).catch(()=>null).then(color=>{
+            clearTimeout(timer);
+            if(!known.has(id))known.set(id,color);
+            pending.delete(id);active--;task.resolve(known.get(id));pump();
+          });
+      }
+    }
+    function lookup(id){
+      if(known.has(id))return Promise.resolve(known.get(id));
+      if(pending.has(id))return pending.get(id);
+      // Un sujet exceptionnellement long ne doit pas saturer le forum.
+      if(requests>=40)return Promise.resolve(null);
+      requests++;
+      let resolve;const promise=new Promise(r=>{resolve=r;});
+      pending.set(id,promise);queue.push({id,resolve});pump();return promise;
+    }
+    const seen=new WeakSet();
+    function paint(a,color){
+      if(!color||!a.isConnected||idOf(a)!==a.dataset.id)return;
+      a.style.setProperty('--fdf-staff-mention-color',color);
+      a.classList.add('fdf-staff-mention');
+    }
+    function scan(){
+      scheduled=false;
+      const list=[...document.querySelectorAll(mentions)].filter(a=>!seen.has(a));
+      if(!list.length)return;
+      rememberAuthors();
+      for(const a of list){
+        const id=idOf(a);
+        if(!id||id!==a.dataset.id||!a.textContent.trim().startsWith('@'))continue;
+        seen.add(a);
+        if(known.has(id))paint(a,known.get(id));else lookup(id).then(color=>paint(a,color));
+      }
+    }
+    const style=document.createElement('style');style.id='fdf-staff-mentions-style';
+    style.textContent='a.mentiontag.fdf-staff-mention{color:var(--fdf-staff-mention-color)!important;background-color:color-mix(in srgb,var(--fdf-staff-mention-color) 15%,transparent)!important}';
+    document.head.append(style);
+    scan();
+    const root=document.querySelector('#main-content')||document.body;
+    new MutationObserver(records=>{
+      if(scheduled)return;
+      for(const record of records)for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        if(node.matches(mentions)||node.querySelector(mentions)){scheduled=true;requestAnimationFrame(scan);return;}
+      }
+    }).observe(root,{childList:true,subtree:true});
+  }
+
   const start = async () => {
     if (![1,2].includes(Number(window._userdata?.user_level))) {releaseTopicMask();return;}
+    try { startStaffMentions(); } catch(e) { console.warn('[Mentions équipe]',e); }
     if(autoRedirect())return;
     startPM(); // secours si les données natives n'étaient pas encore prêtes
     maskLegacyTools();
