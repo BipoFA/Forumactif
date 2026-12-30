@@ -28,6 +28,7 @@
     qmTimer=setTimeout(releaseTopicMask,12000);
   }
   maskLegacyTools();
+  try { startStaffMentions(); } catch(e) { console.warn('[Mentions équipe]',e); }
   const script = path => new Promise((resolve,reject) => {
     const el = document.createElement('script'); el.src = assetUrl(path).href;
     el.onload = resolve; el.onerror = () => reject(new Error('Module indisponible : '+path));
@@ -348,15 +349,38 @@ if(!boot()&&document.readyState==='loading'){
   }
 
 
-  // Mentions de l'équipe : habillage local, sans option individuelle.
+  // Mentions de l'équipe : initialisation anticipée, habillage local sans préférence.
   function startStaffMentions() {
     if(location.hostname!=='forum.forumactif.com'||window.top!==window||![1,2].includes(Number(window._userdata?.user_level)))return;
     if(!/^\/t\d+(?:p\d+)?(?:-|$)/.test(location.pathname)&&location.pathname!=='/privmsg')return;
+    if(document.getElementById('fdf-staff-mentions-style'))return;
     const groups=new Set(['32067','497','31959','31960','32083','31969']);
     const mentions='.postbody .content a.mentiontag[data-id]';
     const authors='.postprofile dt a[href] .usr_grp_clr, .postbody p.author a[href] .usr_grp_clr';
-    const known=new Map(),pending=new Map(),queue=[];
-    let active=0,scheduled=false,requests=0;
+    const known=new Map(),pending=new Map(),queue=[],seen=new WeakSet();
+    const cacheKey='fdf-staff-mention-colors-v2:'+String(window._userdata.user_id);
+    const ttl=300000,deadlineMs=3000;
+    let active=0,scheduled=false,requests=0,dirty=false,cacheTimer=0;
+    const cache=new Map();
+    const validColor=c=>typeof c==='string'&&c.length<64&&/^(?:#[\da-f]{3,8}|rgba?\([\d., %]+\))$/i.test(c)&&CSS.supports('color',c);
+    try{
+      const data=JSON.parse(sessionStorage.getItem(cacheKey)||'[]');
+      if(Array.isArray(data))for(const item of data.slice(-200)){
+        if(!Array.isArray(item))continue;
+        const [id,color,time]=item;
+        if(/^[1-9]\d*$/.test(id)&&Number.isFinite(time)&&Date.now()-time>=0&&Date.now()-time<ttl&&(color===null||validColor(color)))cache.set(id,{color,time});
+      }
+    }catch{}
+    function remember(id,color){
+      known.set(id,color);
+      const old=cache.get(id);
+      if(old?.color===color&&Date.now()-old.time<ttl/2)return;
+      cache.delete(id);cache.set(id,{color,time:Date.now()});dirty=true;
+      if(!cacheTimer)cacheTimer=setTimeout(()=>{
+        cacheTimer=0;if(!dirty)return;dirty=false;
+        try{sessionStorage.setItem(cacheKey,JSON.stringify([...cache].slice(-200).map(([id,x])=>[id,x.color,x.time])));}catch{}
+      },100);
+    }
     function idOf(a){
       try{const u=new URL(a.getAttribute('href'),location.origin);return u.origin===location.origin&&u.pathname.match(/^\/u([1-9]\d*)\/?$/)?.[1]||null;}catch{return null;}
     }
@@ -364,45 +388,49 @@ if(!boot()&&document.readyState==='loading'){
       if(!el)return null;
       const group=[...el.classList].some(c=>c.startsWith('group-')&&groups.has(c.slice(6)));
       const color=el.style.color;
-      return group&&color&&CSS.supports('color',color)?color:null;
+      return group&&validColor(color)?color:null;
     }
     function rememberAuthors(){
       for(const el of document.querySelectorAll(authors)){
         const id=idOf(el.closest('a'));
-        if(id)known.set(id,groupColor(el));
+        if(id)remember(id,groupColor(el));
       }
     }
     function pump(){
       while(active<3&&queue.length){
         const task=queue.shift(),id=task.id;
+        const remaining=task.deadline-Date.now();
+        if(remaining<=0){pending.delete(id);task.resolve(null);continue;}
         active++;
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),remaining);
         fetch('/u'+id,{credentials:'same-origin',signal:controller.signal})
           .then(async r=>{
-            if(!r.ok||new URL(r.url).origin!==location.origin||!new RegExp('^/u'+id+'/?$').test(new URL(r.url).pathname))return null;
-            const doc=new DOMParser().parseFromString(await r.text(),'text/html');
-            return groupColor(doc.querySelector('h1.page-title .usr_grp_clr'));
-          }).catch(()=>null).then(color=>{
+            if(!r.ok||new URL(r.url).origin!==location.origin||!new RegExp('^/u'+id+'/?$').test(new URL(r.url).pathname))return undefined;
+            const doc=new DOMParser().parseFromString(await r.text(),'text/html'),heading=doc.querySelector('h1.page-title');
+            return heading?groupColor(heading.querySelector('.usr_grp_clr')):undefined;
+          }).catch(()=>undefined).then(color=>{
             clearTimeout(timer);
-            if(!known.has(id))known.set(id,color);
-            pending.delete(id);active--;task.resolve(known.get(id));pump();
+            if(!known.has(id)&&color!==undefined)remember(id,color);
+            pending.delete(id);active--;task.resolve(known.get(id)||null);pump();
           });
       }
     }
     function lookup(id){
       if(known.has(id))return Promise.resolve(known.get(id));
       if(pending.has(id))return pending.get(id);
-      // Un sujet exceptionnellement long ne doit pas saturer le forum.
       if(requests>=40)return Promise.resolve(null);
       requests++;
       let resolve;const promise=new Promise(r=>{resolve=r;});
-      pending.set(id,promise);queue.push({id,resolve});pump();return promise;
+      pending.set(id,promise);queue.push({id,resolve,deadline:Date.now()+deadlineMs});pump();return promise;
     }
-    const seen=new WeakSet();
     function paint(a,color){
-      if(!color||!a.isConnected||idOf(a)!==a.dataset.id)return;
-      a.style.setProperty('--fdf-staff-mention-color',color);
-      a.classList.add('fdf-staff-mention');
+      if(!a.isConnected)return;
+      if(color&&idOf(a)===a.dataset.id){
+        a.style.setProperty('--fdf-staff-mention-color',color);
+        a.classList.add('fdf-staff-mention');
+      }
+      a.setAttribute('data-fdf-mention-ready','');
+      a.classList.remove('fdf-mention-pending');
     }
     function scan(){
       scheduled=false;
@@ -411,21 +439,29 @@ if(!boot()&&document.readyState==='loading'){
       rememberAuthors();
       for(const a of list){
         const id=idOf(a);
-        if(!id||id!==a.dataset.id||!a.textContent.trim().startsWith('@'))continue;
-        seen.add(a);
-        if(known.has(id))paint(a,known.get(id));else lookup(id).then(color=>paint(a,color));
+        if(!id||id!==a.dataset.id||!a.textContent.trim().startsWith('@')){paint(a,null);continue;}
+        if(known.has(id)){seen.add(a);paint(a,known.get(id));continue;}
+        if(cache.has(id)){seen.add(a);paint(a,cache.get(id).color);continue;}
+        if(document.readyState==='loading')continue;
+        seen.add(a);a.classList.add('fdf-mention-pending');
+        let done=false;
+        const finish=color=>{if(done)return;done=true;clearTimeout(timer);paint(a,color);};
+        const timer=setTimeout(()=>finish(null),deadlineMs);
+        lookup(id).then(finish);
       }
     }
     const style=document.createElement('style');style.id='fdf-staff-mentions-style';
-    style.textContent='a.mentiontag.fdf-staff-mention{color:var(--fdf-staff-mention-color)!important;background-color:color-mix(in srgb,var(--fdf-staff-mention-color) 15%,transparent)!important}';
-    document.head.append(style);
+    style.textContent='a.mentiontag.fdf-staff-mention{color:var(--fdf-staff-mention-color)!important;background-color:color-mix(in srgb,var(--fdf-staff-mention-color) 15%,transparent)!important}'+
+      '.postbody .content a.mentiontag.fdf-mention-pending{visibility:hidden;animation:fdfMentionFallback 0s 3s forwards}@keyframes fdfMentionFallback{to{visibility:visible}}';
+    (document.head||document.documentElement).append(style);
     scan();
-    const root=document.querySelector('#main-content')||document.body;
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});
+    const root=document.querySelector('#main-content')||document.documentElement;
     new MutationObserver(records=>{
       if(scheduled)return;
       for(const record of records)for(const node of record.addedNodes){
         if(node.nodeType!==1)continue;
-        if(node.matches(mentions)||node.querySelector(mentions)){scheduled=true;requestAnimationFrame(scan);return;}
+        if(node.matches(mentions)||node.querySelector(mentions)){scheduled=true;queueMicrotask(scan);return;}
       }
     }).observe(root,{childList:true,subtree:true});
   }
