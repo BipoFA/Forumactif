@@ -20,7 +20,7 @@ const validPM=v=>typeof v==='string'&&/^[1-9]\d*$/.test(v);
 function readFavorites(){const raw=localStorage.getItem(favoriteKey);if(raw===null)return new Set();const list=JSON.parse(raw);if(!Array.isArray(list)||!list.every(validPM))throw Error('Favoris invalides');return new Set(list);}
 let favorites=new Set();if(favoritesEnabled){try{favorites=readFavorites();}catch(e){favoritesEnabled=false;console.warn('[Favoris MP V2027] Données conservées.',e.message);}}
 if(!followupEnabled&&!favoritesEnabled)return;
-const key='fdf-mp-followup-v1:'+uid, labels={pending:'A traiter',progress:'En cours',done:'Traiter'};
+const key='fdf-mp-followup-v1:'+uid, labels={pending:'À traiter',progress:'En cours',done:'Traité'};
 const stateIds=Object.keys(labels);
 const legacyHash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(31*h+s.charCodeAt(i))|0;return String(h);};
 function groupKey(subject,profile){
