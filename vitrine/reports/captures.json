@@ -70,7 +70,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-29T09:00:30.082Z"
+    },
+    "forum-v2027-1d37e87f": {
+      "forumId": "forum-v2027-1d37e87f",
+      "catalogueUrl": "https://dreamlife.forumactif.com/",
+      "effectiveUrl": "https://dreamlife.forumactif.com/",
+      "file": "8b6e94ba36446801-6b1ef03bc479c3ab835604e1f9241e6571e0d483a14a68ddfd023c99347cb1c9.jpg",
+      "sha256": "6b1ef03bc479c3ab835604e1f9241e6571e0d483a14a68ddfd023c99347cb1c9",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-31T16:47:48.670Z"
     }
   },
-  "generatedAt": "2026-12-29T09:00:46.025Z"
+  "generatedAt": "2026-12-31T16:48:04.751Z"
 }
