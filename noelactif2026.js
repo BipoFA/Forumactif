@@ -3792,7 +3792,7 @@ $(function () {
         if (!panel.length) return;
         const report = closingBalanceReport;
         const ready = Boolean(report && report.closed && !report.issues.length && finalDrawIsOpen());
-        panel.find("[data-closing-action=analyze]").prop("disabled",closingBalanceBusy);
+        panel.find("[data-closing-action=analyze],[data-closing-action=history-export]").prop("disabled",closingBalanceBusy);
         panel.find("[data-closing-action=export],[data-closing-action=copy]").prop("disabled",!ready || closingBalanceBusy);
         panel.find("[data-closing-action=draft]").prop("disabled",!report || closingBalanceBusy);
         panel.find("[data-closing-action=topic]").prop("hidden",!ready || closingBalanceBusy);
@@ -3862,6 +3862,46 @@ $(function () {
           const link=$("<a>",{href:url,download:filename}).appendTo("body");
           link[0].click();link.remove();window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
         }
+        // Export ponctuel du deuxième registre pour intégrer l'historique
+        // au script après contrôle. Aucune écriture dans les registres.
+        button("history-export","Exporter les rotations 2026",function(){
+          if (!isDebugOwner() || !remoteLoggingIsAvailable() || closingBalanceBusy || finalDrawBusy) return;
+          const topicId = 414159;
+          closingBalanceBusy = true; closingBalanceRender();
+          status.text("Lecture du deuxième registre des rotations…");
+          fetchPaginatedPages("/t414159-noelactif-2026-participation-des-membres",function(url){
+            return rotationRegistryMatcher(url,topicId);
+          },150).then(function(pages){
+            if (!pages.length || !validRotationRegistrySuccessor(pages[0])) throw new Error("Registre non identifiable.");
+            const records = new Map();
+            pages.forEach(function(html){
+              const texts=closingPosts(html).map(closingText);
+              const rows=rotationEntriesFromPage(html);
+              if (texts.filter(function(t){return t.indexOf("[NOELACTIF 2026 — ROTATION CENTRALE]")>=0;}).length !== rows.length) throw new Error("Bulletin central non reconnu : export interrompu.");
+              rows.forEach(function(e){
+                if (!Number.isSafeInteger(e.id)||e.id<1||!Number.isInteger(e.day)||e.day<1||e.day>25||
+                    !CONFIG.wheel.some(function(r){return r.tickets===e.tickets;})||
+                    [0,CONFIG.albumCompletionBonus].indexOf(e.bonusTickets)<0||
+                    !Number.isSafeInteger(e.postId)||e.postId===Number.MAX_SAFE_INTEGER||e.postId<1||!e.timestamp||!e.token) throw new Error("Rotation incomplète — message "+e.postId);
+                const record={id:e.id,row:[e.day,e.tickets,e.bonusTickets,e.postId,e.timestamp,e.token,e.lutinsBonusTickets]};
+                if(records.has(e.postId)&&JSON.stringify(records.get(e.postId))!==JSON.stringify(record)) throw new Error("Rotation divergente — message "+e.postId);
+                records.set(e.postId,record);
+              });
+            });
+            if (!records.size) throw new Error("Aucune rotation exportable.");
+            const rotations={};
+            Array.from(records.values()).sort(function(a,b){return a.row[3]-b.row[3];}).forEach(function(r){
+              (rotations[r.id]||(rotations[r.id]=[])).push(r.row);
+            });
+            const payload={version:2,topicId:topicId,exportedAt:new Date().toISOString(),pageCount:pages.length,
+              rotationCount:records.size,memberCount:Object.keys(rotations).length,
+              fields:["day","tickets","albumBonus","postId","timestamp","technicalToken","lutinsBonus"],rotations:rotations};
+            downloadReport(payload,"noelactif2026-registre-414159.json");
+            status.text("Export terminé : "+records.size+" rotations, "+payload.memberCount+" membres, "+pages.length+" pages.");
+          }).fail(function(err){
+            status.text("Export interrompu : "+readableLotteryError(err)+". Aucun fichier partiel généré.");
+          }).always(function(){closingBalanceBusy=false;closingBalanceRender();});
+        });
         button("export","Exporter le JSON 2027",function(){
           downloadReport(getReady(),"noelactif-2026-soldes-definitifs.json");
         });
