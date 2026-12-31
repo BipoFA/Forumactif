@@ -453,7 +453,7 @@ $(function () {
 
       // Après la clôture, le carnet ne dépend plus de l’accessibilité des registres.
       function finalArchiveIsActive() {
-        return !CONFIG.testMode && Date.now() >= Date.parse("2027-01-01T00:00:00+01:00");
+        return !CONFIG.testMode; // Clôture définitive : indépendante de l’horloge du navigateur.
       }
 
       function finalArchiveFor(memberId) {
@@ -818,6 +818,7 @@ $(function () {
       }
 
       function rotationWindowIsOpen() {
+        if (finalArchiveIsActive()) return false;
         if (CONFIG.testMode) {
           return state.simulatedDay >= 1 && state.simulatedDay <= 25;
         }
@@ -1079,6 +1080,7 @@ $(function () {
       }
 
       function openForumModal(isEditing) {
+        if (finalArchiveIsActive()) return;
         $("#noelactif-forum-url").val(state.forumUrl || "");
         $("#noelactif-forum-error").text("");
         $("#noelactif-cancel-forum").prop("hidden", !isEditing || !state.forumUrl);
@@ -2356,6 +2358,7 @@ $(function () {
       }
 
       function allocationWindowIsOpen() {
+        if (finalArchiveIsActive()) return false;
         if (hasEarlyShopAccess()) {
           return true;
         }
@@ -2371,6 +2374,7 @@ $(function () {
       }
 
       function allocationWindowIsPast() {
+        if (finalArchiveIsActive()) return true;
         if (hasEarlyShopAccess()) {
           return false;
         }
@@ -2650,6 +2654,7 @@ $(function () {
       }
 
       function publishRecoveryRequest() {
+        if (finalArchiveIsActive()) return $.Deferred().reject(new Error("Les demandes de restauration sont closes.")).promise();
         if (!remoteLoggingIsAvailable()) {
           return $.Deferred().resolve({ mode: "simulation locale", topicId: null }).promise();
         }
@@ -4396,7 +4401,10 @@ $(function () {
             || cooldownRemaining > 0 || Boolean(pendingAllocationJournal)))
         );
 
-        if (isDepositUnlockMember() && isOpen && currentForumPause() > Date.now()) {
+        if (finalArchiveIsActive()) {
+          $depositButton.text("Hottes définitivement fermées").prop("disabled", true);
+          $("#noelactif-allocation-state").text("Les hottes sont définitivement fermées depuis le 31 décembre 2026 à 23h59. Les dépôts effectués restent archivés.");
+        } else if (isDepositUnlockMember() && isOpen && currentForumPause() > Date.now()) {
           $("#noelactif-allocation-state").text("Le serveur demande une pause temporaire. Le bouton se réactivera automatiquement après le délai de sécurité.");
         } else if (isDepositUnlockMember() && isOpen && (centralSyncInProgress || journalPublicationInProgress)) {
           $("#noelactif-allocation-state").text("Vérification en cours, patiente quelques instants.");
@@ -4483,7 +4491,13 @@ $(function () {
           else openForumModal(false);
         }
 
-        if (state.recoveryRequestSentAt) {
+        if (finalArchiveIsActive()) {
+          $("#noelactif-request-recovery").prop("disabled", true).html('<i class="fa fa-envelope" aria-hidden="true"></i> Contacter les Lutins');
+          $("#noelactif-restore-participation, #noelactif-recovery-code").prop("disabled", true);
+          $("#noelactif-recovery-request-status").text("Les demandes de restauration sont closes. Ton carnet est conservé dans les archives.");
+          $("#noelactif-recovery-status").text("La restauration manuelle n’est plus disponible.");
+          $("#noelactif-edit-forum, #noelactif-save-forum").prop("disabled", true);
+        } else if (state.recoveryRequestSentAt) {
           $("#noelactif-request-recovery")
             .prop("disabled", true)
             .text("Demande déjà envoyée");
@@ -4531,7 +4545,10 @@ $(function () {
         $("#noelactif-next-day")
           .prop("disabled", spinning || state.simulatedDay >= 31);
 
-        if (!eventStarted) {
+        if (finalArchiveIsActive()) {
+          $("#noelactif-spin").prop("disabled", spinning).text("Faire tourner la roue");
+          $("#noelactif-status").text(spinning ? "La roue tourne pour le plaisir…" : "Noëlactif 2026 est terminé. Joue pour le plaisir : aucun ticket ne sera crédité ni enregistré.");
+        } else if (!eventStarted) {
           $("#noelactif-status").text(
             "La grande loterie ouvrira le 1er décembre 2026 à 00h00."
           );
@@ -4682,7 +4699,33 @@ $(function () {
           + (error && error.responseURL ? " — " + error.responseURL : "");
       }
 
+      // Rotation récréative : aucun accès à state, aux registres ou au stockage.
+      function spinArchiveWheel() {
+        if (!finalArchiveIsActive() || spinning) return;
+        spinning = true;
+        const result = weightedDraw();
+        $("#noelactif-spin").prop("disabled", true);
+        $("#noelactif-result").stop(true, true).hide();
+        const segmentAngle = 360 / CONFIG.wheel.length;
+        const targetCenter = result.index * segmentAngle + segmentAngle / 2;
+        const normalizedRotation = ((currentRotation % 360) + 360) % 360;
+        const adjustment = ((360 - targetCenter) % 360 - normalizedRotation + 360) % 360;
+        currentRotation += 6 * 360 + adjustment;
+        $("#noelactif-wheel").css("transform", "rotate(" + currentRotation + "deg)");
+        $("#noelactif-status").text("La roue tourne pour le plaisir…");
+        window.setTimeout(function () {
+          $("#noelactif-result-text").text(result.label + " (résultat fictif, non crédité)");
+          const image = CONFIG.rewardImages[Number(result.tickets)] || "";
+          $("#noelactif-result-image").off("error.noelactif").on("error.noelactif", function () { $(this).hide(); }).attr({src:image, alt:result.label}).toggle(Boolean(image));
+          $("#noelactif-result").fadeIn(250);
+          spinning = false;
+          $("#noelactif-spin").prop("disabled", false);
+          $("#noelactif-status").text("Rotation récréative terminée. Aucun ticket ajouté à ton carnet ; tu peux rejouer.");
+        }, 5300);
+      }
+
       function spinWheel() {
+        if (finalArchiveIsActive()) { spinArchiveWheel(); return; }
         synchronizeParticipationDay();
         if (
           spinning
@@ -4956,6 +4999,7 @@ $(function () {
       $("#noelactif-cancel-forum").on("click", closeForumModal);
 
       $("#noelactif-save-forum").on("click", function () {
+        if (finalArchiveIsActive()) return;
         try {
           const forumUrl = normalizeForumUrl($("#noelactif-forum-url").val());
           state.forumUrl = forumUrl;
@@ -5186,6 +5230,7 @@ $(function () {
       });
 
       $("#noelactif-request-recovery").on("click", function () {
+        if (finalArchiveIsActive()) return;
         const $button = $(this);
         const $status = $("#noelactif-recovery-request-status");
 
@@ -5233,6 +5278,7 @@ $(function () {
       });
 
       $("#noelactif-restore-participation").on("click", function () {
+        if (finalArchiveIsActive()) return;
         const $status = $("#noelactif-recovery-status");
         const code = $("#noelactif-recovery-code").val();
 
@@ -5455,7 +5501,7 @@ $(function () {
           synchronizeParticipationFromCentral()
             .done(function (result) {
               render();
-              if (result.updated) {
+              if (result.updated && !finalArchiveIsActive()) {
                 $("#noelactif-status").text(
                   result.archived
                     ? "Ton historique est archivé : " + result.rotations + " rotation(s), solde définitif de " + result.balance + " ticket(s)."
@@ -5466,6 +5512,7 @@ $(function () {
             })
             .fail(function (error) {
               render();
+              if (finalArchiveIsActive()) return;
               $("#noelactif-status").text(
                 "La synchronisation automatique est momentanément indisponible : "
                 + readableLotteryError(error)
