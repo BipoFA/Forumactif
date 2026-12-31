@@ -80,7 +80,17 @@
       "width": 1280,
       "height": 800,
       "capturedAt": "2026-12-31T16:47:48.670Z"
+    },
+    "forum-v2027-b036c131": {
+      "forumId": "forum-v2027-b036c131",
+      "catalogueUrl": "https://www.i-love-harvard.com/",
+      "effectiveUrl": "https://www.i-love-harvard.com/",
+      "file": "fab5fce12fac146e-178feeebe010865a40845d9574ce5be971ba9a98ac8fd768c80e0be20b756e8d.jpg",
+      "sha256": "178feeebe010865a40845d9574ce5be971ba9a98ac8fd768c80e0be20b756e8d",
+      "width": 1280,
+      "height": 800,
+      "capturedAt": "2026-12-31T17:17:58.115Z"
     }
   },
-  "generatedAt": "2026-12-31T16:48:04.751Z"
+  "generatedAt": "2026-12-31T17:18:08.576Z"
 }
