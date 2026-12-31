@@ -3737,6 +3737,7 @@ $(function () {
           !finalDrawSnapshot || Boolean(report) || finalDrawConflict || localError || Boolean(pending && pending.attempted))
           .text(pending ? "Publier le tirage déjà figé" : "Lancer les trois tirages au sort");
         $panel.find("#noelactif-final-export").prop("disabled", !report || finalDrawConflict);
+        $panel.find("#noelactif-final-backup").prop("disabled", !pending || localError || finalDrawConflict || getMember().id !== 112158);
         $panel.find("#noelactif-final-bbcode").prop("hidden", !report || finalDrawConflict).val(report && !finalDrawConflict ? finalDrawBBCode(report) : "");
         if (localError) $panel.find("#noelactif-final-status").text("Tirage local illisible : arrêt de sécurité.");
       }
@@ -3844,6 +3845,17 @@ $(function () {
             }
             return operation();
           });
+        });
+        // Sauvegarde privée du bulletin déjà figé, sans tirage ni publication.
+        button("noelactif-final-backup","Sauvegarder le tirage figé (JSON)",function () {
+          if (!isDebugOwner() || getMember().id !== 112158 || finalDrawConflict) return;
+          const pending=finalDrawPending();
+          if (!pending) return;
+          const blob=new Blob([JSON.stringify({status:"fige-non-confirme",attempted:pending.attempted,payload:pending.payload},null,2)],{type:"application/json;charset=utf-8"});
+          const url=URL.createObjectURL(blob);
+          const $link=$("<a>",{href:url,download:"noelactif-2026-tirage-fige.json"}).appendTo("body");
+          $link.get(0).click(); $link.remove();
+          window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
         });
         button("noelactif-final-export","Exporter les résultats",function () {
           if (!isDebugOwner() || !finalDrawOfficial || finalDrawConflict) return;
