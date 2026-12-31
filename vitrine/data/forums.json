@@ -530,6 +530,36 @@
       "effectiveUrl": null,
       "lastAddressCheck": null,
       "lastCaptureUpdate": null
+    },
+    {
+      "category": "Informatique",
+      "categoryLabel": "Informatique et Internet",
+      "date": "2027-01-25",
+      "description": "FORUM - DIVERTISSEMENTS · ÉCHANGES · DÉCOUVERTES.",
+      "fav": true,
+      "id": "forum-v2027-1d37e87f",
+      "image": "https://raw.githubusercontent.com/BipoFA/Forumactif/vitrine-v2027/vitrine/assets/captures/8b6e94ba36446801-6b1ef03bc479c3ab835604e1f9241e6571e0d483a14a68ddfd023c99347cb1c9.jpg",
+      "links": [
+        {
+          "href": "https://dreamlife.forumactif.com/",
+          "kind": "forum-link",
+          "title": "Visiter le forum"
+        },
+        {
+          "href": "https://forum.forumactif.com/u178285",
+          "kind": "forum-link-profil",
+          "title": "Voir le profil du fondateur"
+        }
+      ],
+      "recommended": "Bipo",
+      "title": "dreamlife",
+      "status": "published",
+      "nativeUrl": "https://dreamlife.forumactif.com/",
+      "customDomain": null,
+      "destinationUrl": "https://dreamlife.forumactif.com/",
+      "effectiveUrl": null,
+      "lastAddressCheck": null,
+      "lastCaptureUpdate": null
     }
   ]
 }
