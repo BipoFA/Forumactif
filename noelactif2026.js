@@ -5483,6 +5483,12 @@ $(function () {
           }
         });
 
+      if (finalArchiveIsActive()) {
+        $(".noelactif-header > p").text("Retrouve les souvenirs de Noëlactif 2026 et fais tourner la roue pour le plaisir !");
+        $(".noelactif-schedule > p").eq(0).text("La grande loterie de Noël s’est déroulée du 1er au 25 décembre 2026. La roue reste accessible à titre récréatif, sans gain réel.");
+        $(".noelactif-schedule > p").eq(1).text("Les dépôts de tickets sont clos depuis le 31 décembre 2026 à 23h59 (heure de Paris). Ton carnet conserve l’historique officiel.");
+        $("#noelactif-allocation .noelactif-allocation-intro p").text("Les hottes du Père Noël sont définitivement fermées. Retrouve ici les dépôts enregistrés pendant Noëlactif 2026.");
+      }
       initAtelierStory();
       render();
       if (window.location.hostname === CONFIG.remoteLog.hostname) {
