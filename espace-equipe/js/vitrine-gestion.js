@@ -65,6 +65,16 @@ function matchPublished(s,items){if(!Array.isArray(items))return null;const matc
 // Un dossier suspendu n'a plus nécessairement de fiche dans le catalogue public.
 // La vérification GitHub doit être positive et sans rapprochement ambigu ; le registre reste la source de l'état.
 function canRetireSuspended(s,items){return s.status==='referenced'&&s.publicationState==='suspended'&&Array.isArray(items)&&items.filter(item=>rowMatches(s,item)).length<=1;}
+// Le JSON GitHub est la source publique de référence. Une absence vérifiée est un résultat valide,
+// contrairement à une lecture impossible ou à un rapprochement ambigu.
+function editorCatalogue(s,items,suggestions=[]){
+ if(!Array.isArray(items))throw Error('Catalogue GitHub non vérifié. Actualisez avant de modifier la fiche.');
+ const matches=items.filter(item=>rowMatches(s,item));
+ if(matches.length>1)throw Error('Plusieurs fiches GitHub correspondent à ce forum. Vérifiez le rapprochement.');
+ const item=matches[0]||null;
+ if(item&&(s.publicId&&s.publicId!==item.row.id||suggestions.some(other=>other.id!==s.id&&rowMatches(other,item))))throw Error('Rapprochement GitHub ambigu ou identifiant incohérent. Vérifiez le registre.');
+ return item;
+}
 function publicRow(s,draft,previous){
  const p=checkedDraft(draft);if(!p)throw Error('Fiche incomplète : '+s.title);
  const old=previous?.row,id=old?.id||s.publicId||stablePublicId(s),links=[{href:p.url,kind:'forum-link',title:'Visiter le forum'}];if(p.interview)links.push({href:p.interview,kind:'forum-link-interview',title:"Lire l'interview"});if(p.profile)links.push({href:p.profile,kind:'forum-link-profil',title:'Voir le profil du fondateur'});
@@ -347,7 +357,7 @@ function message(e,postAuthor=PILOT){
  lines.push('','[size=1][color=transparent]VITRINE-V1:'+code+' FIN-VITRINE-V1[/color][/size]');
  const result=lines.join('\n');if(result.length>60000)throw Error('Dossier trop volumineux : aucune donnée supprimée.');return result;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={vitrineNotificationPostIds,visibleTabs,decisionOwner,staffAuthor,nativeEdition,sealReason,verifiedMemberSeal,verifyMemberRecord,trustedSnapshot,canEditRecord,reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply,checkedDraft,filteredHistory,historyKind,publicationState,actualPublic,isPendingReference,suggestionFilter,teamExchanges,rowDraft,readDataset,syncPlan,publicRow,stablePublicId,matchPublished,canRetireSuspended,readHealthReport,readHealthHistory,controlledForums,readCaptureReport,captureRows,draftCaptureCode,voteCount,sortByVote,mods7Domain,suggestionAddress,identityFields,identityChangeLabel,reportStates,reportActionFields,connectReports,suggestionTitleFromAddress,suggestionLookupURL};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={vitrineNotificationPostIds,visibleTabs,decisionOwner,staffAuthor,nativeEdition,sealReason,verifiedMemberSeal,verifyMemberRecord,trustedSnapshot,canEditRecord,reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply,checkedDraft,filteredHistory,historyKind,publicationState,actualPublic,isPendingReference,suggestionFilter,teamExchanges,rowDraft,readDataset,syncPlan,publicRow,stablePublicId,matchPublished,canRetireSuspended,editorCatalogue,readHealthReport,readHealthHistory,controlledForums,readCaptureReport,captureRows,draftCaptureCode,voteCount,sortByVote,mods7Domain,suggestionAddress,identityFields,identityChangeLabel,reportStates,reportActionFields,connectReports,suggestionTitleFromAddress,suggestionLookupURL};return;}
 if(!authorized()||root.FATeamVitrine)return;
 const sameTopic=url=>{try{let u=new URL(url,ORIGIN);return u.origin===ORIGIN&&/^\/t401522(?:p\d+)?(?:-|$)/.test(u.pathname);}catch{return false;}};
 const parse=s=>new DOMParser().parseFromString(s,'text/html');
@@ -405,7 +415,7 @@ async function publish(type,payload,expected){
    if(payload.action==='publication'){if(!Object.hasOwn(publicationStates,payload.publicationState))throw Error('État inconnu.');x.publicationState=payload.publicationState;if(payload.draft){x.draft=checkedDraft(payload.draft);if(!x.draft)throw Error('Champs de la fiche invalides.');}if(payload.baseline){x.baseline=checkedDraft(payload.baseline);if(!x.baseline)throw Error('Fiche publique non archivable.');}if(!x.comment)throw Error('Motif du changement d’état obligatoire.');if(x.publicationState==='published'&&!s.publicDraft&&!s.publicBaseline&&!x.baseline&&!x.draft)throw Error('Enregistrez la fiche avant de demander sa publication.');}
    if(['publicDraft','publication'].includes(payload.action)&&payload.publicId){if(!validPublicId(payload.publicId)||s.publicId&&s.publicId!==payload.publicId)throw Error('Identifiant public incohérent. Actualisez.');x.publicId=payload.publicId;}
    if(payload.action==='comment'&&!x.comment)throw Error('Renseignez le commentaire.');
-   if(payload.action==='publicDraft'){x.draft=checkedDraft(payload.draft);if(!x.draft)throw Error('Champs de la fiche invalides.');if(!decisionOwner(actor)){let baseline=s.publicDraft;if(!baseline){const items=await loadPublishedCatalogue();baseline=matchPublished(s,items)?.draft||s.publicBaseline||actualPublic(s,await loadCatalogue())||null;}if(webURL(x.draft.image)!==webURL(baseline?.image))throw Error('La capture est réservée à Bipo. Actualisez la fiche avant de la modifier.');}}
+   if(payload.action==='publicDraft'){x.draft=checkedDraft(payload.draft);if(!x.draft)throw Error('Champs de la fiche invalides.');if(!decisionOwner(actor)){let baseline=s.publicDraft;if(!baseline){const items=await loadPublishedCatalogue();baseline=editorCatalogue(s,items,data.suggestions)?.draft||s.publicBaseline||null;}if(webURL(x.draft.image)!==webURL(baseline?.image))throw Error('La capture est réservée à Bipo. Actualisez la fiche avant de la modifier.');}}
    if(payload.action==='rename'){x.title=text(payload.title,120);x.previousTitle=s.title;if(!x.title||x.title===s.title)throw Error('Saisissez un nouveau nom de forum.');}
    if(payload.action==='editForum')Object.assign(x,identityFields(payload,s,data.suggestions));
    if(reportActions.includes(payload.action))Object.assign(x,reportActionFields(payload,s,data));
@@ -568,21 +578,24 @@ function mount(container){
 
  function result(s,v,withLabel=false){const n=voteCount(s,v),r=el('div',undefined,'vg-result');r.dataset.vote=v;if(withLabel)r.append(el('span',voteLabels[v]));r.append(el('strong',String(n)),el('small',(s.votes.size?Math.round(n/s.votes.size*100):0)+' %'));return r;}
  function publicEditor(s){const section=el('section',undefined,'vg-public-editor'),status=el('p','Lecture de la fiche publique…','vg-note');section.append(status);
-  async function populate(){let current=null,error='';try{if(!catalogue){if(!catalogueLoading)catalogueLoading=loadCatalogue();catalogue=await catalogueLoading;}current=actualPublic(s,catalogue)||null;}catch(e){error=e.message;catalogueLoading=null;}if(!section.isConnected)return;
+  async function populate(){
+   let matched=null;
+   try{if(!Array.isArray(publishedItems)){publishedItems=await loadPublishedCatalogue();publishedError='';}matched=editorCatalogue(s,publishedItems,data?.suggestions||[]);}
+   catch(e){if(section.isConnected){status.className='vg-error';status.textContent=e.message||'Catalogue GitHub inaccessible. Actualisez avant de modifier la fiche.';}return;}
+   if(!section.isConnected)return;
    status.remove();
    const canDecide=decisionOwner(root._userdata?.user_id);
-   const matched=matchPublished(s,publishedItems),planned=matched?.draft||null,publicId=matched?.row.id||s.publicId||stablePublicId(s);
-   const suspendedRetirement=canRetireSuspended(s,publishedItems);
-   const stateBox=el('div',undefined,'vg-public-state'),stateLabel=el('h4','État du référencement'),state=el('select');state.setAttribute('aria-label','État du référencement');const saved=error&&!s.publicationState&&!matched?'':s.publicationState||(matched||current?'published':'prepare');if(!saved){const o=el('option','Non vérifié');o.value='';o.selected=true;o.disabled=true;state.append(o);}
+   const planned=matched?.draft||null,current=planned,publicId=matched?.row.id||s.publicId||stablePublicId(s);
+   const stateBox=el('div',undefined,'vg-public-state'),stateLabel=el('h4','État du référencement'),state=el('select');state.setAttribute('aria-label','État du référencement');const saved=s.publicationState||(matched?'published':'prepare');if(!saved){const o=el('option','Non vérifié');o.value='';o.selected=true;o.disabled=true;state.append(o);}
    for(const [v,t] of Object.entries(publicationStates)){const o=el('option',t);o.value=v;o.selected=v===saved;state.append(o);}
-   const observed=el('p',error&&Array.isArray(publishedItems)?(matched?'Fiche présente dans le catalogue GitHub.':'Aucune fiche correspondante dans le catalogue GitHub.')+' Lecture de l’ancienne page HTML indisponible.':error?'Présence sur la vitrine actuelle non vérifiée : '+error:current?'La fiche est actuellement visible dans la vitrine du FdF.':'La fiche n’est pas actuellement visible dans la vitrine du FdF.','vg-note');
+   const observed=el('p',matched?'Fiche présente dans le catalogue public GitHub.':'Ce forum ne figure pas dans le catalogue public GitHub.','vg-note');
    const reasonWrap=el('label','Motif *'),reason=el('textarea');reason.maxLength=1000;reason.setAttribute('aria-label','Motif');reasonWrap.append(reason);reasonWrap.hidden=true;
    const note=el('p','L’état souhaité est enregistré dans le registre. La synchronisation du catalogue Olympe est effectuée depuis la liste des forums référencés.','vg-note');
    const pending=pendingDraft?.id===s.id?pendingDraft:null;
    if(pending?.state)state.value=pending.state;if(pending?.comment)reason.value=pending.comment;
    const syncState=()=>{reasonWrap.hidden=state.value===saved;reason.required=!reasonWrap.hidden;reason.setAttribute('aria-required',String(reason.required));};state.addEventListener('change',syncState);syncState();
    stateBox.classList.add('vg-public-part');stateBox.append(stateLabel,canDecide?downSelect(state):el('p',publicationStates[saved]||'Non vérifié','vg-note'),observed,reasonWrap,note);state.disabled=!canDecide;
-   const initial=(pendingDraft?.id===s.id?pendingDraft.value:null)||s.publicDraft||planned||current||s.publicBaseline||{title:s.title,url:s.url,category:'',description:'',date:'',favorite:false};if(error&&!planned&&!s.publicDraft&&!s.publicBaseline&&!suspendedRetirement){section.append(el('p','Actualisez avant de préparer une fiche afin de ne pas perdre ses données publiques.','vg-error'));return;}
+   const initial=(pendingDraft?.id===s.id?pendingDraft.value:null)||s.publicDraft||planned||current||s.publicBaseline||{title:s.title,url:s.url,category:'',description:'',date:'',favorite:false};
    const form=el('form'),fields=el('div',undefined,'vg-public-sections'),controls={},preview=el('div'),fold=el('details',undefined,'vg-history-fold vg-preview-fold'),actions=el('div',undefined,'vg-tools');fold.append(el('summary','Prévisualisation de la fiche'),preview);let resizePreview=null;
    let group;function part(title){const p=el('section',undefined,'vg-public-part');group=el('div',undefined,'vg-public-grid');p.append(el('h4',title),group);fields.append(p);return p;}
    function field(key,label,type='text',wide=false,required=false,max=600){const l=el(type==='select'?'div':'label',label,wide?'vg-wide':undefined);if(type==='select')l.classList.add('vg-field');let input;if(type==='select'){input=el('select');const o=el('option','Choisir une catégorie');o.value='';input.append(o);for(const [v,t] of Object.entries(publicCategories)){const o=el('option',t);o.value=v;input.append(o);}}else if(type==='textarea'){input=el('textarea');input.rows=5;input.maxLength=max;}else{input=el('input');input.type=type;if(type!=='date'&&type!=='checkbox')input.maxLength=max;}input.required=required;input.setAttribute('aria-label',label);if(type==='checkbox'){input.checked=!!initial[key];input.setAttribute('role','switch');l.classList.add('vg-switch');const track=el('span',undefined,'vg-switch-track');l.prepend(input,track,graphic('heart'));}else{input.value=initial[key]||'';l.append(type==='select'?downSelect(input):input);}controls[key]=input;group.append(l);return l;}
@@ -602,12 +615,12 @@ function mount(container){
    form.onsubmit=e=>{e.preventDefault();const raw=get(),p=checkedDraft(raw),old=checkedDraft(originalRaw),dirty=JSON.stringify(raw)!==JSON.stringify(originalRaw),changed=state.value!==saved;const draftChanged=dirty&&JSON.stringify(p)!==JSON.stringify(old);
     if(!canDecide&&(changed||raw.image!==originalRaw.image)){setFeedback('Cette modification est réservée à Bipo.',true);return;}
     if(dirty&&!p||!changed&&!p){setFeedback('Vérifiez les champs de la fiche (description, catégorie, date et URLs).',true);return;}
-    if(changed&&(!state.value||(error&&!planned&&!(suspendedRetirement&&state.value==='retired')))){setFeedback('Actualisez le catalogue avant de modifier l’état. Le catalogue public n’a pas pu être vérifié.',true);return;}
+    if(changed&&!Object.hasOwn(publicationStates,state.value)){setFeedback('Sélectionnez un état de référencement valide.',true);return;}
     if(changed&&!text(reason.value,1000)){setFeedback('Renseignez le motif du changement d’état.',true);reason.focus();return;}
     if(changed&&state.value==='published'&&!p&&!s.publicDraft&&!s.publicBaseline&&!current&&!planned){setFeedback('Complétez la fiche avant de demander sa publication.',true);return;}
     if(!changed&&!draftChanged&&s.publicDraft){setFeedback('Aucune modification à enregistrer.',false,'info');return;}
     pendingDraft={id:s.id,value:raw,state:state.value,comment:reason.value};
-    if(changed)act(s.id,'publication',{publicationState:state.value,comment:reasonWrap.hidden?'':reason.value,baseline:s.publicBaseline?undefined:planned||current||undefined,draft:draftChanged?p:undefined,...(publishedItems&&(!suspendedRetirement||state.value!=='retired'||matched||s.publicId)?{publicId}:{})});else act(s.id,'publicDraft',{draft:p,...(publishedItems?{publicId}:{})});
+    if(changed)act(s.id,'publication',{publicationState:state.value,comment:reasonWrap.hidden?'':reason.value,baseline:s.publicBaseline?undefined:planned||current||undefined,draft:draftChanged?p:undefined,...(state.value!=='retired'||matched||s.publicId?{publicId}:{})});else act(s.id,'publicDraft',{draft:p,publicId});
    };form.append(fields,actions,fold);section.append(form);
   }queueMicrotask(populate);return section;}
  function detail(s){acknowledgeVitrine(s.record?.post||s.author.post);let p=el('section',undefined,'vg-panel');const head=el('div',undefined,'vg-detail-head'),actions=el('div',undefined,'vg-detail-actions');actions.append(visitButton(s.url),mods7Button(s.url));head.append(el('h2',s.title),actions);p.append(head);if(s.status!=='referenced')p.append(named('',s.author.name,s.source==='Import Excel'?null:s.author.author,' · '+s.source+' · '+cleanDate(s.author.date,s.author.name),'p','vg-note'),el('p',s.reason));if(s.status!=='referenced')p.append(el('p',(s.publicationState==='retired'&&s.status==='done'?'État : Retiré · ':'État : '+statuses[s.status]+' · ')+'Vote '+(s.open?'ouvert':'fermé')+' · Résultat : '+outcomeLabel(s)));
