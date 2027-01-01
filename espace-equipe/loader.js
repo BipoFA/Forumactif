@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', path==='js/espace-equipe.js' ? '20261231-vitrine-editor-v2' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20261229-native-report-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
+    url.searchParams.set('v', path==='js/espace-equipe.js' ? '20270101-vitrine-format-v1' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20261229-native-report-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
@@ -492,6 +492,37 @@ if(!boot()&&document.readyState==='loading'){
             let raw=matches[0][1].replace(/-/g,'+').replace(/_/g,'/');
             const e=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
             if(![1,2].includes(e?.version)||!['VIT-SUG','VIT-SIG','VIT-ACT'].includes(e.type)||!e.payload||typeof e.payload!=='object')continue;
+            // Les formulaires publics V1 contiennent uniquement leur titre et la trace machine.
+            // Reconstituer la même fiche lisible que les dossiers V2, sans réécrire le message.
+            if(e.version===1&&e.type==='VIT-SUG'){
+              const p=e.payload,relations={founder:'Fondateur du forum',staff:'Membre de son équipe',member:'Membre du forum',visitor:'Souhaite faire découvrir ce forum'};
+              const normalize=value=>String(value??'').normalize('NFC').replace(/\s+/gu,' ').trim();
+              const clean=value=>String(value??'').replace(/[\u200b-\u200d\ufeff]/g,'').trim();
+              const safe=value=>String(value??'').replace(/VITRINE-V1:/g,'VITRINE V1 :');
+              const original=normalize(content.textContent.replace(matches[0][0],''));
+              const title=typeof p.title==='string'?p.title.trim():'',reason=typeof p.reason==='string'?p.reason.trim():'';
+              const post=content.closest('.post[id^="p"]'),author=post?.querySelector('.author a[href^="/u"]')||post?.querySelector('.postprofile dt strong a[href^="/u"]');
+              const name=clean(author?.textContent);
+              let address=null;
+              try{const u=new URL(p.url);if(typeof p.url==='string'&&p.url.length<=300&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.port&&u.hostname.includes('.')&&/^\/?(?:forum|portal|index\.php)?\/?$/i.test(u.pathname)&&!u.search&&!u.hash)address=u.href;}catch(_){}
+              if(/^VIT-SUG-[a-f0-9-]{36}$/i.test(e.id)&&/^p\d+$/.test(post?.id||'')&&/^\/u[1-9]\d*$/.test(author?.getAttribute('href')||'')&&name&&title&&title.length<=120&&reason&&reason.length<=1500&&address&&Object.hasOwn(relations,p.relation)&&original===normalize('Suggestion de forum : '+title.replace(/[\r\n]/g,' '))){
+                const escaped=name.split(/\s+/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+');
+                const date=clean(post.querySelector('.author')?.textContent).replace(new RegExp('^par\\s+'+escaped+'(?:\\s*[-–—·:,]\\s*|\\s+|(?=aujourd|hier|\\d)|$)','i'),'').trim();
+                const block=document.createElement('div');block.className='fdf-vitrine-readable';
+                function line(value,bold=false){if(block.childNodes.length)block.append(document.createElement('br'));if(value==='')return;if(bold){const strong=document.createElement('strong');strong.textContent=safe(value);block.append(strong);}else block.append(document.createTextNode(safe(value)));}
+                line('Suggestion de forum : '+title,true);
+                line('Adresse : ');const link=document.createElement('a');link.href=address;link.textContent=address;link.target='_blank';link.rel='noopener noreferrer';block.append(link);
+                line('Proposé par : '+name);line('Origine : Membre');line('Catégorie historique : Non renseignée');line('Lien avec le forum : '+relations[p.relation]);line('Date initiale : '+(date||'Date du message'));
+                line('État de traitement : Nouvelle');line('Résultat du vote : —');line('Vote : fermé');
+                line('');line('Motivation',true);
+                // Conserver les sauts de ligne de la motivation comme dans un message natif.
+                for(const item of reason.split(/\r?\n/))line(item);
+                line('');line('Avis de l’équipe',true);line('Favorable : 0 (0 %)');line('Réservé : 0 (0 %)');line('Défavorable : 0 (0 %)');line('');line('Historique des interventions',true);
+                const raw=document.createElement('div');raw.hidden=true;raw.style.display='none';
+                while(content.firstChild)raw.append(content.firstChild);
+                content.append(raw,document.createTextNode('\n'),block);content.dataset.vitrineReadable='1';continue;
+              }
+            }
             const walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT);let node,found=false;
             while((node=walker.nextNode())){
               const m=node.textContent.match(/VITRINE-V1:([A-Za-z0-9_-]{1,45000}?)\s*FIN-VITRINE-V1\b/);if(!m||m[1]!==matches[0][1])continue;
