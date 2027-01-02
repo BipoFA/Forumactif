@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', ['js/espace-equipe.js','js/workspace-shell.js','js/notifications.js'].includes(path) ? '20270102-workspace-v1' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20270102-workspace-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
+    url.searchParams.set('v', path==='js/workspace-shell.js' ? '20270102-sidebar-v2' : ['js/espace-equipe.js','js/notifications.js'].includes(path) ? '20270102-workspace-v1' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20270102-workspace-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
