@@ -1,0 +1,15 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const script=fs.readFileSync(require('node:path').join(__dirname,'../js/moderation-notifications-bipo.js'),'utf8');
+const uid=112158,cache='fdf-mod-alerts-v5:'+uid;
+const store=new Map([[cache,JSON.stringify({at:Date.now(),data:{reports:2,pm:1,signalements:1,vitrine:1,ids:[3446001],vitrineIds:[3446002],vitrineKinds:{3446002:'suggestion'},signalDetails:{3446001:{name:'Alice',href:'/u10'}},vitrineDetails:{3446002:{member:{name:'Bert',href:'/u11'},title:'Forum test'}}}})]]);
+const doc={hidden:true,body:{},querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
+const loc={origin:'https://forum.forumactif.com',pathname:'/h16-espace-equipe-forumactif'};
+const win={_userdata:{user_id:uid,user_level:2},dispatchEvent(){},addEventListener(){}};win.top=win;
+const context={window:win,document:doc,location:loc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},MutationObserver:class{observe(){}},Event:class{},setInterval(){},setTimeout,Date,JSON,Number,Array,Set,Map};
+vm.runInNewContext(script,context);
+const api=win.FDFModNotifications;assert.ok(api);
+let snap=api.snapshot();assert.equal(snap.entries.length,2);assert.equal(snap.entries[0].member.name,'Bert');assert.equal(snap.entries[1].member.name,'Alice');
+api.markSeen([3446001]);snap=api.snapshot();assert.equal(snap.counts.signalements,0);assert.equal(snap.entries.find(e=>e.id===3446001).unread,false);assert.equal(snap.counts.reports,2);assert.equal(snap.counts.pm,1);
+api.markVitrineSeen([3446002]);assert.equal(api.snapshot().counts.vitrine,0);assert.equal(api.snapshot().entries.length,2);
+win._userdata.user_level=0;assert.equal(api.snapshot(),null);
+console.log('PASS : identité, lecture individuelle, compteurs natifs inchangés, restriction staff');
