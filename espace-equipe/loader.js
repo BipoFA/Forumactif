@@ -18,6 +18,15 @@
   if (base.href !== allowedBase) return;
   // Évite le flash des anciens outils pendant l’initialisation de la liste des sujets.
   const forumList = location.hostname === 'forum.forumactif.com' && window.top === window && /^\/f\d+(?:p\d+)?(?:-|$)/.test(location.pathname);
+  // Les badges sont positionnés avant les lectures asynchrones des droits du module.
+  // Le style reste en place toute la durée de la page pour empêcher un saut lors de sa relève.
+  function alignTopicBadges(){
+    if(!forumList || ![1,2].includes(Number(window._userdata?.user_level)) || document.getElementById('fa-qm-badge-early'))return;
+    const style=document.createElement('style');style.id='fa-qm-badge-early';
+    style.textContent='li.row dd.dterm[style*="background-image"]{background-position:right 5px top 4px!important}';
+    (document.head||document.documentElement).append(style);
+  }
+  alignTopicBadges();
   let qmMask, qmObserver, qmTimer;
   function releaseTopicMask(){clearTimeout(qmTimer);qmObserver?.disconnect();qmMask?.remove();qmMask=null;}
   function maskLegacyTools(){
@@ -472,6 +481,7 @@ if(!boot()&&document.readyState==='loading'){
     if(autoRedirect())return;
     startPM(); // secours si les données natives n'étaient pas encore prêtes
     maskLegacyTools();
+    alignTopicBadges();
     if(forumList){const forum=location.pathname.match(/^\/f(\d+)/)?.[1];const native=[...document.querySelectorAll('a[href]')].some(a=>{try{const u=new URL(a.getAttribute('href'),location.origin);return /^\/modcp(?:\.forum)?$/.test(u.pathname)&&u.searchParams.get('f')===forum;}catch(e){return false;}});if(!native)releaseTopicMask();}
     document.addEventListener('fa-qm-ready',releaseTopicMask,{once:true});
     const gate = document.getElementById('faTeamWorkspaceGate');
