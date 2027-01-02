@@ -29,12 +29,20 @@ async function signalIds(){
  }if(visited.size<total)throw Error('Registre incomplet');return {ids:[...ids],details};
 }
 
+function postDate(p){
+ const time=p.querySelector('time[datetime]'),raw=time?.getAttribute('datetime');
+ if(raw&&/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)){const date=new Date(raw);if(Number.isFinite(date.getTime()))return new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(date);}
+ const header=p.querySelector('.author, .post-date, time');if(!header)return '';
+ const copy=header.cloneNode(true);for(const node of copy.querySelectorAll('a[href^="/u"],img,svg'))node.remove();
+ const text=(copy.textContent||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').replace(/^par\s*[-–—·:,]?\s*/i,'').replace(/^[-–—·:,]\s*/,'').trim();
+ return /\b\d{1,2}[:h]\d{2}\b/i.test(text)?text.slice(0,120):'';
+}
 function postIdentity(p,author){
  const a=p.querySelector('.author a[href^="/u"]')||author;
  const href=a?.getAttribute('href')||'',name=(a?.textContent||a?.querySelector('img')?.alt||'').trim().slice(0,100);
  const color=a?.querySelector('[style*="color"]')?.style.color||a?.style.color||'';
  const avatar=p.querySelector('.postprofile img[alt="avatar" i],.postprofile dt a[href^="/u"] img')?.getAttribute('src')||'';
- return {href:/^\/u[1-9]\d*$/.test(href)?href:'',name,color,avatar};
+ return {href:/^\/u[1-9]\d*$/.test(href)?href:'',name,color,avatar,date:postDate(p)};
 }
 function vitrineNotificationPost(p){
  const id=Number(p.id?.match(/^p(\d+)$/)?.[1]);if(!Number.isSafeInteger(id)||id<=vitrineBaseline)return null;
@@ -125,7 +133,7 @@ async function refresh(force=false){if(!allowed()||busy||document.hidden||Date.n
 function snapshot(){
  if(!allowed())return null;
  const signalUnread=new Set(unseen(data.ids,seenKey)),vitrineUnread=new Set(unseen(data.vitrineIds,vitrineSeenKey));
- const entries=[...data.ids.map(id=>({id,kind:'signalements',unread:signalUnread.has(id),member:data.signalDetails[id]||null})),...data.vitrineIds.map(id=>({id,kind:'vitrine',unread:vitrineUnread.has(id),type:data.vitrineKinds[id],member:data.vitrineDetails[id]?.member||null,title:data.vitrineDetails[id]?.title||''}))].sort((a,b)=>b.id-a.id);
+ const entries=[...data.ids.map(id=>({id,kind:'signalements',unread:signalUnread.has(id),member:data.signalDetails[id]||null,date:data.signalDetails[id]?.date||''})),...data.vitrineIds.map(id=>({id,kind:'vitrine',unread:vitrineUnread.has(id),type:data.vitrineKinds[id],member:data.vitrineDetails[id]?.member||null,title:data.vitrineDetails[id]?.title||'',date:data.vitrineDetails[id]?.member?.date||''}))].sort((a,b)=>b.id-a.id);
  return {counts:Object.fromEntries(['pm',...kinds].map(k=>[k,data[k]])),entries,vitrineAccess};
 }
 window.FDFModNotifications=Object.freeze({refresh,markSeen,notifySignal,markVitrineSeen,snapshot});
