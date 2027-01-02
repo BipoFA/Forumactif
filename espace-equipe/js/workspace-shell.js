@@ -39,7 +39,7 @@ function mount({root,host,select,applyTheme,frames,livePrefs,uid}){
  .sidebar .nav-item[aria-current=page]{background:transparent;color:#fff;box-shadow:inset 3px 0 #fff;font-weight:700}
  :host([data-theme=dark]) .sidebar .nav-item[aria-current=page]{background:transparent;color:#78c9e8;box-shadow:inset 3px 0 #369fcf}
  .sidebar .nav-item[aria-current=page] svg{color:inherit}
- .sidebar .nav-item:not([aria-current=page]):hover{background:transparent;color:#fff;box-shadow:none}.sidebar .nav-item:not([aria-current=page]):hover span{text-decoration:underline;text-underline-offset:3px}
+ .sidebar .nav-item:not([aria-current=page]):hover{background:transparent;color:#16445d;box-shadow:none}.sidebar .nav-item:not([aria-current=page]):hover svg{color:inherit}.sidebar .nav-item span{text-decoration:none}
  :host([data-theme=dark]) .sidebar .nav-item:not([aria-current=page]):hover{color:#78c9e8;background:transparent}
  .sidebar .nav-item:focus-visible,.sidebar #menuToggle:focus-visible{outline-color:#fff;outline-offset:-2px}
  .sidebar #menuToggle{margin:8px auto 0;width:38px;height:36px;min-height:36px;background:transparent;color:#fff;border:0;border-radius:0}
