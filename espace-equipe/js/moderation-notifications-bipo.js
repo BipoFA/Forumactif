@@ -34,7 +34,7 @@ function postDate(p){
  if(raw&&/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)){const date=new Date(raw);if(Number.isFinite(date.getTime()))return new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(date);}
  const header=p.querySelector('.author, .post-date, time');if(!header)return '';
  const copy=header.cloneNode(true);for(const node of copy.querySelectorAll('a[href^="/u"],img,svg'))node.remove();
- const text=(copy.textContent||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').replace(/^par\s*[-–—·:,]?\s*/i,'').replace(/^[-–—·:,]\s*/,'').trim();
+ const text=(copy.textContent||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim().replace(/^(?:(?:par\b|[-–—·:,])\s*)+/i,'').trim();
  return /\b\d{1,2}[:h]\d{2}\b/i.test(text)?text.slice(0,120):'';
 }
 function postIdentity(p,author){

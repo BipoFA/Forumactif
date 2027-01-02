@@ -17,8 +17,8 @@ function mount({root,host,select,applyTheme,frames,livePrefs,uid}){
  if(root.getElementById('teamMemberMenu'))return;
  const q=id=>root.getElementById(id),top=root.querySelector('.top'),brand=root.querySelector('.brand'),logo=brand.querySelector('.brandmark'),member=root.querySelector('.member');
  const style=document.createElement('style');style.textContent=`
- :host{--group-contrast:#fff;--sidebar-blue:#369fcf;--nav-tone:#267c9f;--brand-actif:#2e3133;--toolbar-button:#2e3133;--toolbar-hover:#44484a;--welcome-bg:#e4e9ec;--welcome-line:#bdc9d0}
- :host([data-theme=dark]){--sidebar-blue:#1c2936;--nav-tone:transparent;--brand-actif:#e5e7eb;--toolbar-button:#41474d;--toolbar-hover:#555d65;--welcome-bg:#20343f;--welcome-line:#39515e}
+ :host{--group-contrast:#fff;--sidebar-blue:#369fcf;--brand-actif:#2e3133;--toolbar-button:#2e3133;--toolbar-hover:#44484a;--welcome-bg:#e4e9ec;--welcome-line:#bdc9d0}
+ :host([data-theme=dark]){--sidebar-blue:#1c2936;--brand-actif:#e5e7eb;--toolbar-button:#41474d;--toolbar-hover:#555d65;--welcome-bg:#20343f;--welcome-line:#39515e}
  .shell{grid-template-columns:94px minmax(0,1fr);grid-template-rows:66px minmax(0,1fr)}
  .shell:has(.layout.collapsed){grid-template-columns:58px minmax(0,1fr)}
  .layout,.layout.collapsed{display:contents}
@@ -34,16 +34,16 @@ function mount({root,host,select,applyTheme,frames,livePrefs,uid}){
  .sidebar,.layout.collapsed .sidebar{grid-column:1;grid-row:1/3;min-height:0;min-width:0;background:var(--sidebar-blue);color:#fff;border:0;padding:5px 5px 8px;display:flex;flex-direction:column;overflow:hidden}
  .team-nav-list{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
  .sidebar .nav-group{display:contents;margin:0}.sidebar .nav-label{display:none!important}
- .sidebar .nav-item,.layout.collapsed .sidebar .nav-item{width:100%;flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:9px 3px;font-size:11px;min-height:63px;line-height:1.18;border-radius:5px;color:#fff;background:var(--nav-tone);text-shadow:0 1px 1px #0003}
+ .sidebar .nav-item,.layout.collapsed .sidebar .nav-item{width:100%;flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:9px 3px;font-size:11px;min-height:63px;line-height:1.18;border-radius:0;color:#fff;background:transparent;text-shadow:0 1px 2px #16445d90}
  .sidebar .nav-item svg{color:#fff;width:23px;height:23px;filter:drop-shadow(0 1px 1px #0002)}
- .sidebar .nav-item[aria-current=page]{background:color-mix(in srgb,var(--sidebar-blue) 64%,#000);color:#fff;box-shadow:inset 3px 0 #fff;font-weight:700}
- :host([data-theme=dark]) .sidebar .nav-item[aria-current=page]{background:#246b8e}
- .sidebar .nav-item[aria-current=page] svg{color:#fff}
- .sidebar .nav-item:not([aria-current=page]):hover{background:color-mix(in srgb,var(--sidebar-blue) 65%,#000)}
- :host([data-theme=dark]) .sidebar .nav-item:not([aria-current=page]):hover{background:#304659}
+ .sidebar .nav-item[aria-current=page]{background:transparent;color:#fff;box-shadow:inset 3px 0 #fff;font-weight:700}
+ :host([data-theme=dark]) .sidebar .nav-item[aria-current=page]{background:transparent;color:#78c9e8;box-shadow:inset 3px 0 #369fcf}
+ .sidebar .nav-item[aria-current=page] svg{color:inherit}
+ .sidebar .nav-item:not([aria-current=page]):hover{background:transparent;color:#fff;box-shadow:none}.sidebar .nav-item:not([aria-current=page]):hover span{text-decoration:underline;text-underline-offset:3px}
+ :host([data-theme=dark]) .sidebar .nav-item:not([aria-current=page]):hover{color:#78c9e8;background:transparent}
  .sidebar .nav-item:focus-visible,.sidebar #menuToggle:focus-visible{outline-color:#fff;outline-offset:-2px}
- .sidebar #menuToggle{margin:8px auto 0;width:38px;height:36px;min-height:36px;background:color-mix(in srgb,var(--sidebar-blue) 64%,#000);color:#fff;border:0;border-radius:5px}
- .sidebar #menuToggle:hover{background:color-mix(in srgb,var(--sidebar-blue) 55%,#000)}
+ .sidebar #menuToggle{margin:8px auto 0;width:38px;height:36px;min-height:36px;background:transparent;color:#fff;border:0;border-radius:0}
+ .sidebar #menuToggle:hover{background:transparent;color:#e5f4fc;opacity:.8}
  .layout.collapsed .sidebar .nav-item span{display:none}.layout.collapsed .sidebar .nav-item{min-height:48px}
  .sidebar #menuToggle svg{width:20px;height:20px}
  .shell:has(.layout.collapsed) .sidebar #menuToggle svg{transform:rotate(180deg)}
