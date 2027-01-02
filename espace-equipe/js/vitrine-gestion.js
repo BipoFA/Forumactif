@@ -357,7 +357,7 @@ function message(e,postAuthor=PILOT){
  lines.push('','[size=1][color=transparent]VITRINE-V1:'+code+' FIN-VITRINE-V1[/color][/size]');
  const result=lines.join('\n');if(result.length>60000)throw Error('Dossier trop volumineux : aucune donnée supprimée.');return result;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={vitrineNotificationPostIds,visibleTabs,decisionOwner,staffAuthor,nativeEdition,sealReason,verifiedMemberSeal,verifyMemberRecord,trustedSnapshot,canEditRecord,reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply,checkedDraft,filteredHistory,historyKind,publicationState,actualPublic,isPendingReference,suggestionFilter,teamExchanges,rowDraft,readDataset,syncPlan,publicRow,stablePublicId,matchPublished,canRetireSuspended,editorCatalogue,readHealthReport,readHealthHistory,controlledForums,readCaptureReport,captureRows,draftCaptureCode,voteCount,sortByVote,mods7Domain,suggestionAddress,identityFields,identityChangeLabel,reportStates,reportActionFields,connectReports,suggestionTitleFromAddress,suggestionLookupURL};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={dashboardSummary,vitrineNotificationPostIds,visibleTabs,decisionOwner,staffAuthor,nativeEdition,sealReason,verifiedMemberSeal,verifyMemberRecord,trustedSnapshot,canEditRecord,reduceEvents,eventFrom,encode,decode,webURL,authorized,snapshot,message,cleanDate,mayApply,checkedDraft,filteredHistory,historyKind,publicationState,actualPublic,isPendingReference,suggestionFilter,teamExchanges,rowDraft,readDataset,syncPlan,publicRow,stablePublicId,matchPublished,canRetireSuspended,editorCatalogue,readHealthReport,readHealthHistory,controlledForums,readCaptureReport,captureRows,draftCaptureCode,voteCount,sortByVote,mods7Domain,suggestionAddress,identityFields,identityChangeLabel,reportStates,reportActionFields,connectReports,suggestionTitleFromAddress,suggestionLookupURL};return;}
 if(!authorized()||root.FATeamVitrine)return;
 const sameTopic=url=>{try{let u=new URL(url,ORIGIN);return u.origin===ORIGIN&&/^\/t401522(?:p\d+)?(?:-|$)/.test(u.pathname);}catch{return false;}};
 const parse=s=>new DOMParser().parseFromString(s,'text/html');
@@ -463,6 +463,18 @@ function olympePreview(p){
  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/BipoFA/Forumactif@644fb66aa3f60a7fe31515e039e469d0e5cca5ac/vitrine/css/vitrine.css"><style>html,body{height:auto!important;min-height:0!important;margin:0!important;overflow:hidden!important;background:#2c1b31!important}#catalogue{padding:10px 0!important;min-height:0!important;margin:0!important;background:none!important}#catalogue:before,#catalogue:after{display:none!important}#catalogue .grid{display:block!important;width:min(100%,356px)!important;margin:0 auto!important;padding:0!important}#catalogue .card{margin:0!important;width:100%!important}#catalogue .card:hover{transform:none}@media(min-width:350px){#catalogue .card-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:9px 0 0}#catalogue .card-footer .primary{flex:1 0 90px!important;min-width:0;min-height:38px;height:38px;justify-content:flex-start;text-align:left;padding:8px 0}#catalogue .card-footer .iconbtn{flex:0 0 36px!important;min-width:0;min-height:38px;width:36px;height:38px;padding:0}}</style></head><body><main id="catalogue"><div class="grid">'+card({...p,id:'preview',fav:p.favorite,categoryLabel:publicCategories[p.category],recommended:p.favorite?p.recommendedBy:'',links})+'</div></main></body></html>';
 }
 
+
+// Synthèse en lecture seule : même réducteur et mêmes critères que les compteurs métier.
+function dashboardSummary(data,catalogue,publishedItems){
+ const counts=Object.fromEntries(Object.keys(suggestionFilters).map(v=>[v,v==='referenced'&&!catalogue&&!publishedItems?null:data.suggestions.filter(s=>suggestionFilter(s,v,catalogue,publishedItems)).length]));
+ return {counts,at:Date.now()};
+}
+let dashboardPending=null;
+function summary(){
+ if(!authorized())return Promise.reject(Error('Accès réservé.'));
+ if(!dashboardPending)dashboardPending=(async()=>{const rows=await loadRegister(),data=reduceEvents(rows),[legacy,git]=await Promise.allSettled([loadCatalogue(),loadPublishedCatalogue()]);return dashboardSummary(data,legacy.status==='fulfilled'?legacy.value:null,git.status==='fulfilled'?git.value:null);})().finally(()=>{dashboardPending=null;});
+ return dashboardPending;
+}
 function mount(container){
  if(!authorized()||!container||container.dataset.vitrineMounted)return;container.dataset.vitrineMounted='1';
  let requestedPost=Number(new URLSearchParams(root.location.search).get('vitrinePost'))||0;
@@ -757,7 +769,7 @@ function mount(container){
   function display(){const term=normalize(captureQuery),filtered=rows.filter(r=>(!captureFilter||r.state===captureFilter)&&(!term||normalize(r.title+' '+r.id).includes(term))).sort((a,b)=>(a.state==='candidate'?-1:0)-(b.state==='candidate'?-1:0)||a.title.localeCompare(b.title,'fr')),p=pg.update(filtered,capturePage);capturePage=p.page;const fmt=v=>v?new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeZone:'Europe/Paris'}).format(new Date(v)):'Date inconnue';const gridTable=table(['Forum','Capture actuelle','Proposition','État',''],p.items.map(r=>{const current=el('div'),proposal=el('div'),label=el('span',CAPTURE_STATES[r.state],'vg-capture-label');label.dataset.state=r.state;current.append(captureImage(r.current,'Capture actuelle de '+r.title,true));if(r.current&&!r.draft)current.append(el('small',fmt(r.publishedDate),'vg-health-note'));proposal.append(captureImage(r.candidate?.url,'Proposition de '+r.title,true));if(r.candidate)proposal.append(el('small',fmt(r.candidate.capturedAt),'vg-health-note'));const matches=data?.suggestions.filter(s=>r.draft?s.id===r.recordId:rowMatches(s,r.item))||[],record=matches.length===1?matches[0]:null,name=el('div',r.title);if(r.draft){name.append(el('small','Non publié','vg-report-link-note'));if(r.state==='ready')label.textContent='Capture préparée';}else if(r.state==='ready')label.textContent='Capture publiée';return [name,current,proposal,label,decorate(button('Gérer la capture',()=>captureDialog(r,record),'tr-btn'),'Gérer la capture','fileSearch')];}));gridTable.classList.add('vg-list','vg-capture-table');area.replaceChildren(gridTable);if(!filtered.length)area.append(el('p','Aucune capture ne correspond à la recherche.','vg-note'));for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.capture===captureFilter));}
   query.oninput=()=>{captureQuery=query.value;capturePage=0;display();};filter.onchange=()=>{captureFilter=filter.value;capturePage=0;display();};display();body.append(el('p','Les propositions sont stockées sur GitHub. Elles ne remplacent jamais automatiquement les captures publiées.','vg-note'));
  }
- function render(){if(!visibleTabs(root._userdata?.user_id).includes(active)){active='Suggestions';focus=null;}drawTabs();body.replaceChildren(tools());if(active==='Contrôle des forums'){controlView();return;}if(active==='Captures'){capturesView();return;}if(!data)return;
+ function render(){if(data&&authorized())root.dispatchEvent(new CustomEvent('fdf:vitrine-summary',{detail:dashboardSummary(data,catalogue,publishedItems)}));if(!visibleTabs(root._userdata?.user_id).includes(active)){active='Suggestions';focus=null;}drawTabs();body.replaceChildren(tools());if(active==='Contrôle des forums'){controlView();return;}if(active==='Captures'){capturesView();return;}if(!data)return;
   if(active==='Suggestions'){body.append(counters());
    if(focus==='add'){body.append(addForm());return;}if(focus){let s=data.suggestions.find(s=>s.id===focus);if(s&&s.status!=='referenced'){body.append(detail(s));return;}focus=null;}
    const opts=el('div',undefined,'vg-tools vg-suggestion-tools'),search=el('input'),select=el('select'),sort=el('select');search.type='search';search.placeholder='Rechercher un forum…';search.setAttribute('aria-label','Rechercher un forum');search.value=query;
@@ -792,5 +804,6 @@ function mount(container){
  }
  render();refresh(true);
 }
-root.FATeamVitrine=Object.freeze({mount});
+root.FATeamVitrine=Object.freeze({mount,summary});
 })(typeof window==='undefined'?globalThis:window);
+

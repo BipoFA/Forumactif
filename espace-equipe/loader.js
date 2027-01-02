@@ -11,7 +11,7 @@
   const version = /^[a-f0-9]{7,64}$|^\d{10,16}$/.test(requestedVersion) ? requestedVersion : String(Date.now());
   const assetUrl = path => {
     const url = new URL(path, base);
-    url.searchParams.set('v', path==='js/workspace-shell.js' ? '20270102-sidebar-v2' : ['js/espace-equipe.js','js/notifications.js'].includes(path) ? '20270102-workspace-v1' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20270102-workspace-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
+    url.searchParams.set('v', ['js/workspace-shell.js','js/signalements-staff-bipo.js','js/vitrine-gestion.js'].includes(path) ? '20270102-dashboard-v3' : ['js/espace-equipe.js','js/notifications.js'].includes(path) ? '20270102-workspace-v1' : path==='js/suggestions-statistiques.js' ? '20261228-vitrine-v39' : path==='js/moderation-notifications-bipo.js' ? '20270102-workspace-v1' : path==='js/interventions.js' ? '20261230-lock-url-v1' : path==='js/suggestions.js' ? '20261228-ui-v2' : location.hostname==='forum.forumactif.com' && ['js/espace-equipe.js','js/signalements-membres-bipo.js'].includes(path) ? '20261227-signalements-fixes-v1' : location.hostname==='forum.forumactif.com' && path==='js/moderation-messages.js' ? '20261230-edit-check-v2' : version);
     return url;
   };
   const allowedBase = 'https://bipofa.github.io/Forumactif/espace-equipe/';
@@ -561,6 +561,9 @@ if(!boot()&&document.readyState==='loading'){
       } else {
         if (gate && validHub) {
           if(location.hostname==='forum.forumactif.com'&&window.top===window){try{await script('js/moderation-notifications-bipo.js');}catch(e){console.warn('[Notifications]',e);}}
+          if(location.hostname==='forum.forumactif.com'&&window.top===window){
+            await Promise.all(['signalements-staff-bipo','vitrine-gestion'].map(mod=>script('js/'+mod+'.js').catch(e=>console.warn('[Tableau de bord]',mod,e))));
+          }
           for(const mod of ['workspace-shell','notifications']){try{await script('js/'+mod+'.js');}catch(e){console.warn('[Espace équipe]',mod,e);}}
           await script('js/espace-equipe.js');
         }

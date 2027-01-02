@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const signals=require('../js/signalements-staff-bipo.js');
+const vitrine=require('../js/vitrine-gestion.js');
+const r=signals.dashboardSummary([{title:'A',topic:1,type:'tutorial',state:'En attente',post:2},{title:'B',topic:2,type:'support',state:'Traité',post:1},{title:'C',topic:3,type:'archive',state:'Traité',post:3}]);
+assert.deepEqual(r.counts,{'En attente':1,'En cours':0,'Traité':2,'Rejeté':0});
+assert.equal(r.recent.length,2);
+assert.equal(r.recent[0].title,'A');
+const suggestions=[{status:'new',url:'https://demo1.forumactif.com'},{status:'study',url:'https://demo2.forumactif.com'},{status:'done',outcome:'rejected',url:'https://demo3.forumactif.com'},{status:'done',outcome:'accepted',url:'https://demo4.forumactif.com',publicationState:'prepare'}];
+assert.deepEqual(vitrine.dashboardSummary({suggestions},[],[]).counts,{new:1,study:1,done:1,referenced:1});
+assert.equal(vitrine.dashboardSummary({suggestions},null,null).counts.referenced,null);
+console.log('PASS : compteurs métier, données de catalogue indisponibles, récents');
